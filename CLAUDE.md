@@ -30,7 +30,7 @@ If a spec and the FR doc disagree, the FR doc wins. Ask the founder when somethi
 - **Git: commit and push every task (founder's rule since 2026-11-30).**
   - The repo is `AayushOO7/UI-starlitinvites` on GitHub. Work on `main`.
   - When a task is done (build passes, CLAUDE.md updated), **commit and push to `main`** without asking. Use one commit per task with a clear message (e.g. "B3 editor: …"). Also commit small fixes the founder asks for.
-  - Before pushing, run `git pull --rebase origin main` in case the founder pushed from their laptop. If it conflicts, stop and ask.
+  - Order: `git add -A` → `git commit` → `git pull --rebase origin main` (in case the founder pushed from their laptop) → `git push origin main`. If the rebase conflicts, stop and ask.
   - Never force-push, rewrite history, or delete branches. Never commit `node_modules`, `.next`, `.env*` or secrets (`.gitignore` already covers these and `_backup/`).
   - If a push fails, say so plainly and leave the commit in place. Never report work as pushed until `git push` has succeeded.
   - Backups in `_backup/<date>/` are still made before big rewrites (they're git-ignored and stay on the machine).
