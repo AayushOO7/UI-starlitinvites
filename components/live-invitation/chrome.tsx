@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Lock, Settings2 } from 'lucide-react'
 import { BottomSheet } from '@/components/bottom-sheet'
-import { CapizMark } from '@/components/motifs'
+import { StarMark } from '@/components/motifs'
 import type { InvitationConfig, InvitationState } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { Eyebrow, serifDisplay } from './motion'
@@ -94,18 +94,19 @@ export function PreviewRibbon() {
 const reasons = ['It’s spam or a scam', 'Someone is pretending to be someone else', 'Offensive photos or words', 'Something else']
 
 export function FooterCredit({ config }: { config: InvitationConfig }) {
+  const markId = useId()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
 
   return (
-    <footer className="bg-ink px-6 pb-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] pt-6 text-center text-paper/60">
+    <footer className="bg-ink px-6 pb-[max(6.5rem,calc(env(safe-area-inset-bottom)+6rem))] pt-6 text-center text-paper/60">
       {/* FR-58: links to the occasion's page with ?ref=<slug>. Points home until B9 adds /ph/<category>. */}
       <a
         href={`/?ref=${config.slug}`}
         className="inline-flex min-h-11 items-center gap-2 text-sm hover:text-paper"
       >
-        <CapizMark className="size-4" />
+        <StarMark id={markId} className="size-5" />
         made with <span className="font-serif italic text-paper">starlit invites</span> · create your own
       </a>
       <div>

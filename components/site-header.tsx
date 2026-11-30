@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Menu } from 'lucide-react'
 import { BottomSheet } from '@/components/bottom-sheet'
 import { CreateButton } from '@/components/create-sheet'
-import { Banderitas, CapizMark } from '@/components/motifs'
+import { StarMark } from '@/components/motifs'
+import { cn } from '@/lib/utils'
 
 const links = [
   { href: '#occasions', label: 'occasions' },
@@ -14,15 +15,27 @@ const links = [
   { href: '#faq', label: 'faq' },
 ]
 
-export function Logo() {
+// The wordmark: a foil star, "starlit" in italic Fraunces, and INVITES in small spaced capitals.
+export function Logo({ className, size = 'md' }: { className?: string; size?: 'md' | 'lg' }) {
+  const id = useId()
   return (
-    <a href="#top" className="inline-flex items-center gap-2" aria-label="starlit invites home">
-      <CapizMark />
-      <span
-        className="font-serif text-2xl italic leading-none tracking-tight"
-        style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}
-      >
-        starlit invites
+    <a href="/" className={cn('group inline-flex items-center gap-2', className)} aria-label="starlit invites, home">
+      <StarMark id={id} className={cn(size === 'lg' ? 'size-10' : 'size-8', 'transition-transform duration-500 group-hover:rotate-[15deg]')} />
+      <span className="flex flex-col leading-none">
+        <span
+          className={cn('font-serif italic tracking-tight', size === 'lg' ? 'text-[2.4rem]' : 'text-[1.7rem]')}
+          style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1, "opsz" 72' }}
+        >
+          starlit
+        </span>
+        <span
+          className={cn(
+            'pl-[0.1em] font-semibold uppercase opacity-70',
+            size === 'lg' ? 'mt-1 text-[0.72rem] tracking-[0.46em]' : 'mt-0.5 text-[0.58rem] tracking-[0.44em]',
+          )}
+        >
+          invites
+        </span>
       </span>
     </a>
   )
@@ -32,9 +45,8 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-40 bg-paper/90 backdrop-blur-md">
-      <Banderitas count={40} className="px-2 pt-0" />
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
+    <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper/90 backdrop-blur-md">
+      <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between px-5 md:px-8">
         <Logo />
         <nav aria-label="Main" className="hidden lg:block">
           <ul className="flex items-center gap-7 text-[0.95rem]">

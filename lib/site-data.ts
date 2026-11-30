@@ -1,4 +1,19 @@
-export const occasions = [
+export type Occasion = {
+  slug: string
+  name: string
+  local: string
+  note: string
+  /** Designs live in this group now. 0 = a new group whose designs are being made. */
+  designs: number
+  image: string
+  alt: string
+  /** The kinds of celebrations in this group (sub-categories). */
+  types: string[]
+}
+
+// Occasion groups (founder, 2026-11-30): the launch four plus parties & holidays, each with
+// sub-types, in the style of Greetings Island's grouped catalog. Slugs match /ph/<slug>.
+export const occasions: Occasion[] = [
   {
     slug: 'debut',
     name: 'Debut',
@@ -7,43 +22,88 @@ export const occasions = [
     designs: 2,
     image: '/images/occasion-debut.png',
     alt: 'A debutante in a pink gown laughing as she dances with her father',
-  },
-  {
-    slug: 'christening',
-    name: 'Binyag',
-    local: 'christening',
-    note: 'for the ninongs, ninangs, and every tita',
-    designs: 2,
-    image: '/images/occasion-binyag.png',
-    alt: 'A baby in a white embroidered christening gown held by her mother in a stone church',
-  },
-  {
-    slug: 'birthday',
-    name: '1st & 7th birthdays',
-    local: 'kids’ parties',
-    note: 'balloons, banderitas, and a lot of spaghetti',
-    designs: 1,
-    image: '/images/occasion-birthday.png',
-    alt: 'A little girl blowing out birthday candles surrounded by cousins under colorful bunting',
+    types: ['debut', 'cotillion & grand entrance', 'debut save the date'],
   },
   {
     slug: 'wedding',
     name: 'Weddings',
-    local: 'kasal',
+    local: 'kasal, and everything before it',
     note: 'with the entourage and principal sponsors',
     designs: 1,
     image: '/images/occasion-wedding.png',
     alt: 'A bride and groom in a piña barong walking out of church under falling petals',
+    types: ['wedding', 'save the date', 'engagement party', 'bridal shower', 'despedida de soltera', 'anniversary & vow renewal'],
   },
+  {
+    slug: 'christening',
+    name: 'Baby & binyag',
+    local: 'christening and little ones',
+    note: 'for the ninongs, ninangs, and every tita',
+    designs: 2,
+    image: '/images/occasion-binyag.png',
+    alt: 'A baby in a white embroidered christening gown held by her mother in a stone church',
+    types: ['binyag / christening', 'baby shower', 'gender reveal', 'baby dedication'],
+  },
+  {
+    slug: 'birthday',
+    name: 'Birthdays',
+    local: '1st and 7th, all the way to lola’s 80th',
+    note: 'balloons, banderitas, and a lot of spaghetti',
+    designs: 1,
+    image: '/images/occasion-birthday.png',
+    alt: 'A little girl blowing out birthday candles surrounded by cousins under colorful bunting',
+    types: ['1st birthday', '7th birthday', 'kids’ party', 'milestone birthday (30th, 50th, 60th)'],
+  },
+  {
+    slug: 'parties',
+    name: 'Parties & holidays',
+    local: 'any excuse to gather',
+    note: 'from the barkada to the whole barangay',
+    designs: 0,
+    image: '/images/reel-3.png',
+    alt: 'A garden party at night under banderitas and star lanterns',
+    types: [
+      'housewarming & house blessing',
+      'barkada / friends’ night',
+      'Christmas party',
+      'Noche Buena',
+      'New Year / Media Noche',
+      'Kris Kringle exchange gift',
+      'despedida (farewell)',
+      'welcome home / balikbayan',
+      'family & class reunion',
+      'fiesta',
+      'graduation party',
+      'retirement',
+    ],
+  },
+]
+
+/** Popular quick picks shown as big tappable rows (Greetings Island style). */
+export const quickOccasions = [
+  { label: 'Christmas party', group: 'parties' },
+  { label: 'housewarming & house blessing', group: 'parties' },
+  { label: 'save the date', group: 'wedding' },
+  { label: 'baby shower', group: 'christening' },
+  { label: 'despedida', group: 'parties' },
+  { label: 'family & class reunion', group: 'parties' },
+  { label: 'New Year / Media Noche', group: 'parties' },
+  { label: 'milestone birthday', group: 'birthday' },
 ] as const
 
-export const comingSoon = ['graduation', 'Christmas parties', 'baby showers']
+// Greeting cards are a separate product line, later (docs/plan.md decision log).
+export const comingSoon = ['thank-you cards', 'greeting cards']
 
 // Honest launch counts (docs/plan.md §2: 6 designs at launch). Update as templates go live.
 export const totalDesigns = occasions.reduce((sum, o) => sum + o.designs, 0)
 
 export function designCount(n: number) {
   return `${n} ${n === 1 ? 'design' : 'designs'}`
+}
+
+/** "2 designs", or "new" for a group whose first designs are still being made. */
+export function occasionBadge(o: Occasion) {
+  return o.designs > 0 ? designCount(o.designs) : 'new'
 }
 
 // Every design comes as the complete set.

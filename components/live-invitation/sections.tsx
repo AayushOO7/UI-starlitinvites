@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
-import { Check, Flame, Flower2, Gem, MapPin, Navigation, Plus, X } from 'lucide-react'
+import { CalendarPlus, Check, Flame, Flower2, Gem, Heart, MapPin, Navigation, Plus, X } from 'lucide-react'
 import type { InvitationConfig, PhotoShape } from '@/lib/invitations'
-import { mapsUrls } from '@/lib/invitations'
+import { downloadIcs, googleCalendarUrl, mapsUrls } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { Eyebrow, Rise, serifDisplay, useInView } from './motion'
 
@@ -80,7 +80,7 @@ export function Hero({
         <p className="font-serif text-3xl italic text-primary" style={serifDisplay}>
           <WriteOn text={afterEvent ? 'thank you for celebrating' : 'you’re invited'} play={play} />
         </p>
-        <h1 id="li-name" className="mt-2 font-serif text-6xl italic leading-[0.92] tracking-tight" style={serifDisplay}>
+        <h1 id="li-name" className="mt-1 font-script text-7xl leading-[0.95]">
           {celebrant.name}
         </h1>
         <p className="mt-2 font-serif text-2xl">{afterEvent ? celebrant.pastLine : celebrant.line}</p>
@@ -211,7 +211,7 @@ export function Gallery({ config }: { config: InvitationConfig }) {
   return (
     <section ref={nearRef} aria-label="Photos" className="py-12">
       <div className="px-6">
-        <SectionTitle eyebrow="eighteen years in pictures">
+        <SectionTitle eyebrow={config.content.galleryEyebrow}>
           a few of our <em className="text-primary">favorite</em> moments.
         </SectionTitle>
       </div>
@@ -250,9 +250,10 @@ export function Gallery({ config }: { config: InvitationConfig }) {
 const listIcons = { roses: Flower2, candles: Flame, treasures: Gem } as const
 
 export function DebutLists({ config }: { config: InvitationConfig }) {
-  const lists = config.content.lists
+  const lists = config.content.lists ?? []
   const [active, setActive] = useState(0)
   const list = lists[active]
+  if (!list) return null
   const Icon = listIcons[list.key]
 
   return (
@@ -312,7 +313,12 @@ export function Schedule({ config }: { config: InvitationConfig }) {
               <span aria-hidden="true" className="absolute bottom-0 left-[1.4rem] top-12 w-px border-l-2 border-dotted border-ink/25" />
             )}
             <Rise delay={i * 80} className="flex gap-4">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-paper font-serif text-sm italic leading-none">
+              <span
+                className={cn(
+                  'flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-paper font-serif italic leading-none',
+                  s.time.replace(':00', '').length > 4 ? 'text-[0.72rem]' : 'text-sm',
+                )}
+              >
                 {s.time.replace(':00', '')}
               </span>
               <div className="pt-2.5">
@@ -452,6 +458,125 @@ export function Faq({ config }: { config: InvitationConfig }) {
   )
 }
 
+/* ─── save the date: calendar + countdown ──────────────────────────────── */
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+export function SaveTheDate({ config }: { config: InvitationConfig }) {
+  // Read the date straight from the ISO string, so it is the PH date wherever the guest is.
+  const [y, m, d] = config.event.start.slice(0, 10).split('-').map(Number)
+  const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay()
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const cells = [...Array.from({ length: firstWeekday }, () => 0), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)]
+
+  return (
+    <section aria-label="Save the date" className="px-6 py-12">
+      <SectionTitle eyebrow="save the date">
+        mark your <em className="text-primary">calendar.</em>
+      </SectionTitle>
+      <Rise delay={100} className="mx-auto mt-7 max-w-sm rounded-[1.5rem] border border-foil/40 bg-card p-5 shadow-[0_20px_40px_-28px_oklch(0.23_0.028_20/0.5)]">
+        <p className="text-center font-script text-5xl leading-none">{MONTHS[m - 1]}</p>
+        <p className="mt-1 text-center text-xs uppercase tracking-[0.3em] text-muted-foreground">{y}</p>
+        <div className="mt-4 grid grid-cols-7 gap-y-1 text-center" role="grid" aria-label={`${MONTHS[m - 1]} ${y}`}>
+          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w, i) => (
+            <span key={i} className="pb-1 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground">
+              {w}
+            </span>
+          ))}
+          {cells.map((day, i) => (
+            <span
+              key={i}
+              role="gridcell"
+              aria-current={day === d ? 'date' : undefined}
+              className="relative flex aspect-square items-center justify-center font-serif text-[0.95rem]"
+            >
+              {day === d ? (
+                <>
+                  <span className="absolute inset-0.5 rounded-full border-2 border-primary" />
+                  <span className="relative font-semibold text-primary">{day}</span>
+                  <Heart className="absolute -right-0.5 -top-0.5 size-3 fill-primary text-primary" aria-hidden="true" />
+                </>
+              ) : (
+                day || ''
+              )}
+            </span>
+          ))}
+        </div>
+      </Rise>
+      <CountdownRow config={config} />
+      <Rise delay={200} className="mt-5 grid grid-cols-2 gap-2">
+        <a
+          href={googleCalendarUrl(config)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border-2 border-ink px-3 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper"
+        >
+          <CalendarPlus className="size-4" aria-hidden="true" />
+          Google
+        </a>
+        <button
+          type="button"
+          onClick={() => downloadIcs(config)}
+          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border-2 border-ink px-3 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper"
+        >
+          <CalendarPlus className="size-4" aria-hidden="true" />
+          Apple
+        </button>
+      </Rise>
+    </section>
+  )
+}
+
+function CountdownRow({ config }: { config: InvitationConfig }) {
+  const target = new Date(config.event.start).getTime()
+  const [now, setNow] = useState<number | null>(null)
+  const [ref, inView] = useInView<HTMLDivElement>('0px')
+  useEffect(() => {
+    setNow(Date.now())
+    if (!inView) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [inView])
+  return (
+    <div ref={ref} className="mt-6 grid grid-cols-4 divide-x divide-foil/40 border-y border-foil/40 py-3" aria-label="Countdown">
+      {remaining(target, now ?? target).map(([n, label]) => (
+        <div key={label} className="text-center">
+          <p className="font-serif text-3xl leading-none tabular-nums">{now === null ? '–' : String(n).padStart(2, '0')}</p>
+          <p className="mt-1.5 text-[0.65rem] uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/* ─── entourage (weddings) ─────────────────────────────────────────────── */
+
+export function Entourage({ config }: { config: InvitationConfig }) {
+  const groups = config.content.entourage ?? []
+  if (!groups.length) return null
+  return (
+    <section aria-label="The entourage" className="px-6 py-12">
+      <SectionTitle eyebrow="with the blessing of">
+        our <em className="text-primary">entourage.</em>
+      </SectionTitle>
+      <div className="mt-8 flex flex-col gap-7">
+        {groups.map((g, i) => (
+          <Rise key={g.label} delay={i * 60} className="text-center">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-primary">{g.label}</p>
+            <ul className="mx-auto mt-3 grid max-w-sm grid-cols-2 gap-x-4 gap-y-1.5">
+              {g.names.map((n) => (
+                <li key={n} className={cn('font-serif text-[1.02rem] leading-snug', g.names.length === 1 && 'col-span-2')}>
+                  {n}
+                </li>
+              ))}
+            </ul>
+          </Rise>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 /* ─── 13 · closing ─────────────────────────────────────────────────────── */
 
 const closingStars = [[10, 22], [24, 62], [40, 14], [62, 70], [76, 28], [90, 56], [52, 40]] as const
@@ -475,16 +600,8 @@ export function Closing({ config, afterEvent }: { config: InvitationConfig; afte
           <Eyebrow tone="dark" className="justify-center">
             {afterEvent ? 'until the next one' : config.event.dateLabel}
           </Eyebrow>
-          <p className="mt-4 font-serif text-6xl leading-[0.95] tracking-tight" style={serifDisplay}>
-            {afterEvent ? (
-              <>
-                thank <em className="text-foil">you!</em>
-              </>
-            ) : (
-              <>
-                {words.join(' ')} <em className="text-foil">{last}</em>
-              </>
-            )}
+          <p className="mt-5 font-script text-6xl leading-[1.05] text-foil">
+            {afterEvent ? 'thank you!' : `${words.join(' ')} ${last}`}
           </p>
           <p className="mt-4 font-serif text-lg italic text-paper/70">love, {config.celebrant.firstName}</p>
         </Rise>

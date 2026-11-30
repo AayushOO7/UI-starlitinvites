@@ -18,7 +18,7 @@
 ### 1.1 Free (no payment, no account)
 | Offer | Details |
 |---|---|
-| Browse templates | Gallery by category (debut, christening, 1st/7th birthday, wedding, plus seasonal categories) |
+| Browse templates | Gallery by occasion group, each with sub-types (founder, 2026-11-30): **Debut** · **Weddings** (wedding, save the date, engagement party, bridal shower, despedida de soltera, anniversary & vow renewal) · **Baby & binyag** (christening, baby shower, gender reveal, baby dedication) · **Birthdays** (1st, 7th, kids' party, milestone) · **Parties & holidays** (housewarming & house blessing, barkada night, Christmas party, Noche Buena, New Year / Media Noche, Kris Kringle, despedida, welcome home / balikbayan, reunions, fiesta, graduation, retirement). Groups without designs yet show "new". |
 | Customize | Fill in event details, upload photos, pick a color palette and reel music |
 | Watermarked preview | Live preview of the image and the reel (watermark across the center) **and of the full Live Invitation** (with a "PREVIEW" ribbon and the RSVP disabled) |
 | Invitation page + RSVP | Included with **orders that include the Live Invitation** (Live Invitation or Complete bundle): one page at `starlitinvites.com/<slug>` with details, map and RSVP. The host sees the RSVP list and totals. Image-only / reel-only orders are **files only** (no page, no RSVP). |
@@ -36,7 +36,7 @@
 
 Files from orders that include the Live Invitation carry a small QR code and short link (`starlitinvites.com/<slug>`) to it. Guests can be sent the link instead of, or alongside, the files. Image-only and reel-only files carry only a small "Made with starlitinvites.com" credit.
 
-**Promotion rule (DECIDED): always promote the Complete bundle (₱499).** Ads, posts, landing pages, the home page, template cards and Messenger replies lead with it. Single items appear only as secondary options on the checkout product picker. ⚠ Each ₱49 order still takes the partner 1–2 min to verify.
+**Promotion rule (DECIDED): always promote the Complete bundle (₱499).** Ads, posts, landing pages, the home page, template cards and Messenger replies lead with it. Single items appear only as secondary options: on the checkout product picker, and (founder, 2026-11-30) as clear, readable cards **under** the complete set in the home pricing section, each showing what it includes, "file only" where it applies, and the price difference to the complete set. The complete set stays first, biggest and the default CTA. ⚠ Each ₱49 order still takes the partner 1–2 min to verify.
 
 ### 1.3 Free vs RSVP Plus
 | Feature | Basic (included with the Live Invitation / bundle) | RSVP Plus |

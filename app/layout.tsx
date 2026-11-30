@@ -1,6 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Fraunces, Hanken_Grotesk } from 'next/font/google'
+import { Fraunces, Hanken_Grotesk, Pinyon_Script } from 'next/font/google'
 import './globals.css'
 
 const fraunces = Fraunces({
@@ -9,6 +9,15 @@ const fraunces = Fraunces({
   axes: ['SOFT', 'WONK', 'opsz'],
   style: ['normal', 'italic'],
   display: 'swap',
+})
+
+// Script lettering for names on Live Invitations only (not preloaded, so other pages don't pay for it).
+const script = Pinyon_Script({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-pinyon',
+  display: 'swap',
+  preload: false,
 })
 
 const hanken = Hanken_Grotesk({
@@ -46,7 +55,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${hanken.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${hanken.variable} ${script.variable}`}>
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

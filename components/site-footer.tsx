@@ -41,7 +41,7 @@ export function SiteFooter() {
 
         <div className="mt-16 flex flex-col gap-8 border-t border-paper/15 pt-8 md:flex-row md:items-center md:justify-between">
           <div className="[&_a]:text-paper">
-            <Logo />
+            <Logo size="lg" />
             <p className="mt-2 text-sm text-paper/60">Made with love (and a lot of kape) for Filipino families.</p>
           </div>
           <ul className="flex flex-wrap gap-x-6 gap-y-3 text-sm">

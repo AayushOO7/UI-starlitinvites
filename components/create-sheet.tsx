@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 import { BottomSheet } from '@/components/bottom-sheet'
 import { prices } from '@/lib/pricing'
-import { comingSoon, designCount, occasions } from '@/lib/site-data'
+import { comingSoon, occasionBadge, occasions } from '@/lib/site-data'
 import { cn } from '@/lib/utils'
 
 type CreateSheetContextValue = { openSheet: () => void }
@@ -35,7 +35,7 @@ export function CreateSheetProvider({ children }: { children: React.ReactNode })
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-serif text-lg leading-tight">{o.name}</span>
                   <span className="text-sm text-muted-foreground">
-                    {o.local} · {designCount(o.designs)}
+                    {o.local} · {occasionBadge(o)}
                   </span>
                 </span>
                 <ArrowRight className="size-5 shrink-0 text-primary" aria-hidden="true" />
@@ -44,7 +44,7 @@ export function CreateSheetProvider({ children }: { children: React.ReactNode })
           ))}
         </ul>
         <p className="mt-5 text-sm text-muted-foreground">
-          coming soon: {comingSoon.join(', ')}.
+          later: {comingSoon.join(' and ')}.
         </p>
       </BottomSheet>
     </CreateSheetContext.Provider>
@@ -58,7 +58,7 @@ export function CreateButton({
 }: {
   children?: React.ReactNode
   className?: string
-  variant?: 'primary' | 'ink'
+  variant?: 'primary' | 'ink' | 'outline'
 }) {
   const ctx = useContext(CreateSheetContext)
   return (
@@ -69,6 +69,7 @@ export function CreateButton({
         'group inline-flex min-h-13 items-center justify-center gap-2 rounded-full px-6 text-base font-semibold transition-transform active:scale-[0.98]',
         variant === 'primary' && 'bg-primary text-primary-foreground shadow-[0_3px_0_0_var(--ink)] hover:-translate-y-0.5',
         variant === 'ink' && 'bg-paper text-ink shadow-[0_3px_0_0_var(--foil)] hover:-translate-y-0.5',
+        variant === 'outline' && 'border-2 border-ink text-ink hover:bg-ink hover:text-paper',
         className,
       )}
     >

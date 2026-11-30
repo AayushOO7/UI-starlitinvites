@@ -10,7 +10,9 @@ export function isReservedSlug(slug: string) {
   return (reservedSlugs as readonly string[]).includes(slug.toLowerCase())
 }
 
-export type OpenerType = 'envelope' // starry sky, clouds + dove and gift wrap come later (FR-53)
+/** envelope: small envelope on a starry night · letter: the whole screen is a wax-sealed letter ·
+ *  doors: arched capiz doors swing open. (Starry sky, clouds + dove and gift wrap come later, FR-53.) */
+export type OpenerType = 'envelope' | 'letter' | 'doors'
 export type RevealType = 'scratch' // calligraphy write-on and tap-to-unwrap come later
 export type ParticleStyle = 'stars' | 'petals' | 'snow' | 'none'
 
@@ -18,9 +20,11 @@ export type SectionType =
   | 'reveal'
   | 'hero'
   | 'countdown'
+  | 'calendar'
   | 'message'
   | 'gallery'
   | 'debutLists'
+  | 'entourage'
   | 'schedule'
   | 'venue'
   | 'dressCode'
@@ -36,8 +40,28 @@ export type InvitationState = 'live' | 'password' | 'rsvpClosed' | 'afterEvent' 
 
 export type PhotoShape = 'arch' | 'circle' | 'capiz'
 
+/** A template's colours. They override the site tokens inside the invitation only, so every
+ *  section re-colours itself (bg-paper, text-ink, text-primary… all read these). */
+export type InvitationTheme = {
+  paper: string
+  ink: string
+  primary: string
+  foil: string
+  kraft: string
+  card: string
+  muted: string
+  mutedForeground: string
+  border: string
+  /** The opener's surface (envelope paper or door wood) and its deeper shade. */
+  envelope: string
+  envelopeDeep: string
+}
+
 export type InvitationConfig = {
   slug: string
+  /** The design's name, as in the gallery (e.g. "Blush Letter"). */
+  template: string
+  theme: InvitationTheme
   occasion: 'debut' | 'christening' | 'birthday' | 'wedding'
   celebrant: {
     name: string
@@ -79,7 +103,10 @@ export type InvitationConfig = {
   }
   content: {
     message: { text: string; from: string }
-    lists: { key: 'roses' | 'candles' | 'treasures'; label: string; intro: string; names: string[] }[]
+    /** Eyebrow over the photos, e.g. "eighteen years in pictures". */
+    galleryEyebrow: string
+    lists?: { key: 'roses' | 'candles' | 'treasures'; label: string; intro: string; names: string[] }[]
+    entourage?: { label: string; names: string[] }[]
     schedule: { time: string; title: string; detail?: string }[]
     dressCode: { name: string; swatches: { label: string; color: string }[]; dos: string[]; donts: string[] }
     gifts: string
@@ -91,6 +118,20 @@ export type InvitationConfig = {
 
 const bea: InvitationConfig = {
   slug: 'bea-debut-2027',
+  template: 'Blush Letter',
+  theme: {
+    paper: 'oklch(0.968 0.014 25)',
+    ink: 'oklch(0.27 0.035 10)',
+    primary: 'oklch(0.56 0.13 12)',
+    foil: 'oklch(0.7 0.105 74)',
+    kraft: 'oklch(0.915 0.035 18)',
+    card: 'oklch(0.985 0.008 30)',
+    muted: 'oklch(0.93 0.025 20)',
+    mutedForeground: 'oklch(0.46 0.04 15)',
+    border: 'oklch(0.86 0.035 20)',
+    envelope: 'oklch(0.84 0.05 15)',
+    envelopeDeep: 'oklch(0.77 0.065 12)',
+  },
   occasion: 'debut',
   celebrant: {
     name: 'Bea Santos',
@@ -120,15 +161,15 @@ const bea: InvitationConfig = {
   },
   password: { enabled: false, value: 'roses' },
   web: {
-    opener: 'envelope',
+    opener: 'letter',
     reveal: 'scratch',
     particles: 'stars',
     music: { enabled: true, src: null, title: 'a little music-box waltz' },
     sections: [
-      { type: 'reveal', order: 1, visible: true },
-      { type: 'hero', order: 2, visible: true },
-      { type: 'countdown', order: 3, visible: true },
-      { type: 'message', order: 4, visible: true },
+      { type: 'hero', order: 1, visible: true },
+      { type: 'reveal', order: 2, visible: true },
+      { type: 'message', order: 3, visible: true },
+      { type: 'calendar', order: 4, visible: true },
       { type: 'gallery', order: 5, visible: true },
       { type: 'debutLists', order: 6, visible: true },
       { type: 'schedule', order: 7, visible: true },
@@ -146,9 +187,9 @@ const bea: InvitationConfig = {
     gallery: [
       { src: '/images/invite/bea-dance.webp', alt: 'Bea dancing with her father', shape: 'arch' },
       { src: '/images/invite/bea-lola.webp', alt: 'Bea showing her lola something on her phone in the kitchen', shape: 'circle' },
-      { src: '/images/invite/bea-roses.webp', alt: 'Red and blush roses with a sampaguita garland on an old table', shape: 'capiz' },
-      { src: '/images/invite/bea-friends.webp', alt: 'Bea’s friends laughing and taking a selfie', shape: 'arch' },
-      { src: '/images/invite/bea-garden.webp', alt: 'A garden dinner under banderitas and star lanterns', shape: 'capiz' },
+      { src: '/images/invite/roses-sampaguita.webp', alt: 'Red and blush roses with a sampaguita garland on an old table', shape: 'capiz' },
+      { src: '/images/invite/friends-selfie.webp', alt: 'Bea’s friends laughing and taking a selfie', shape: 'arch' },
+      { src: '/images/invite/garden-party.webp', alt: 'A garden dinner under banderitas and star lanterns', shape: 'capiz' },
     ],
   },
   content: {
@@ -156,6 +197,7 @@ const bea: InvitationConfig = {
       text: 'Eighteen years of Bea: her first steps in Lola’s sala, a thousand videoke nights, and now this. Come dance with us, and bring your loudest cheer.',
       from: 'Rommel & Grace Santos',
     },
+    galleryEyebrow: 'eighteen years in pictures',
     lists: [
       {
         key: 'roses',
@@ -221,7 +263,123 @@ const bea: InvitationConfig = {
   },
 }
 
-export const invitations: Record<string, InvitationConfig> = { [bea.slug]: bea }
+
+const kat: InvitationConfig = {
+  slug: 'kat-jomar-2027',
+  template: 'Capiz Doors',
+  theme: {
+    paper: 'oklch(0.966 0.013 100)',
+    ink: 'oklch(0.29 0.035 165)',
+    primary: 'oklch(0.47 0.07 160)',
+    foil: 'oklch(0.7 0.105 74)',
+    kraft: 'oklch(0.92 0.025 110)',
+    card: 'oklch(0.985 0.008 95)',
+    muted: 'oklch(0.93 0.02 110)',
+    mutedForeground: 'oklch(0.45 0.03 150)',
+    border: 'oklch(0.86 0.025 110)',
+    envelope: 'oklch(0.34 0.045 162)',
+    envelopeDeep: 'oklch(0.27 0.04 162)',
+  },
+  occasion: 'wedding',
+  celebrant: {
+    name: 'Kat & Jomar',
+    firstName: 'Kat & Jomar',
+    initial: 'K&J',
+    line: 'are getting married',
+    pastLine: 'are married!',
+    title: 'Kat & Jomar',
+    cardLine: 'are getting married',
+  },
+  event: {
+    start: '2027-04-24T15:00:00+08:00',
+    end: '2027-04-24T22:00:00+08:00',
+    dateLabel: 'saturday · 24 april 2027',
+    timeLabel: '3:00pm',
+    venue: {
+      name: 'San Pedro Cathedral',
+      address: 'San Pedro Street, Poblacion District, Davao City',
+      mapsQuery: 'San Pedro Cathedral, Davao City',
+    },
+  },
+  rsvp: { deadline: '2027-03-31T23:59:00+08:00', deadlineLabel: '31 March', maxPartySize: 2, hostContact: 'Kat or Jomar' },
+  password: { enabled: false, value: 'davao' },
+  web: {
+    opener: 'doors',
+    reveal: 'scratch',
+    particles: 'petals',
+    music: { enabled: true, src: null, title: 'a little music-box waltz' },
+    sections: [
+      { type: 'hero', order: 1, visible: true },
+      { type: 'message', order: 2, visible: true },
+      { type: 'calendar', order: 3, visible: true },
+      { type: 'gallery', order: 4, visible: true },
+      { type: 'entourage', order: 5, visible: true },
+      { type: 'schedule', order: 6, visible: true },
+      { type: 'venue', order: 7, visible: true },
+      { type: 'dressCode', order: 8, visible: true },
+      { type: 'gifts', order: 9, visible: true },
+      { type: 'faq', order: 10, visible: true },
+      { type: 'rsvp', order: 11, visible: true },
+      { type: 'closing', order: 12, visible: true },
+      { type: 'reveal', order: 13, visible: false },
+    ],
+  },
+  photos: {
+    hero: { src: '/images/invite/kat-hero.webp', alt: 'Kat and Jomar walking out of the church under falling petals' },
+    backdrop: '/images/invite/kat-backdrop.webp',
+    gallery: [
+      { src: '/images/invite/kat-pina.webp', alt: 'Their invitation wrapped in embroidered piña with a green wax seal', shape: 'arch' },
+      { src: '/images/invite/roses-sampaguita.webp', alt: 'Roses and a sampaguita garland on an old wooden table', shape: 'circle' },
+      { src: '/images/invite/garden-party.webp', alt: 'A garden dinner under banderitas and star lanterns', shape: 'capiz' },
+      { src: '/images/invite/friends-selfie.webp', alt: 'Friends laughing and taking a selfie at the reception', shape: 'arch' },
+    ],
+  },
+  content: {
+    message: {
+      text: 'Seven years, two cities, one very patient barkada. We’d love for you to be there when we finally say ‘I do.’',
+      from: 'Kat & Jomar, with their families',
+    },
+    galleryEyebrow: 'our story in pictures',
+    entourage: [
+      { label: 'principal sponsors', names: ['Mr. & Mrs. Ramon Dizon', 'Mr. & Mrs. Ben Ramos', 'Engr. & Mrs. Carlo Reyes', 'Dr. & Mrs. Paolo Santos', 'Atty. & Mrs. Rey Lim', 'Mr. & Mrs. Jun Uy'] },
+      { label: 'best man & maid of honor', names: ['Migs Ramos', 'Steph Dizon'] },
+      { label: 'secondary sponsors', names: ['candle: Enzo & Ally', 'veil: Gab & Chloe', 'cord: Luis & Bianca'] },
+      { label: 'groomsmen & bridesmaids', names: ['Nico & Danica', 'Rafa & Ella', 'Josh & Jessa', 'Paul & Trish'] },
+      { label: 'bearers & flower girls', names: ['ring: Eli', 'coin: Miko', 'bible: Gio', 'flower girls: Sofia & Mia'] },
+    ],
+    schedule: [
+      { time: '3:00pm', title: 'wedding ceremony', detail: 'San Pedro Cathedral' },
+      { time: '5:00pm', title: 'photos & cocktails', detail: 'Marco Polo Davao, the garden' },
+      { time: '6:30pm', title: 'reception & dinner', detail: 'the grand ballroom' },
+      { time: '8:30pm', title: 'first dance & party' },
+    ],
+    dressCode: {
+      name: 'sage & ivory',
+      swatches: [
+        { label: 'sage', color: 'oklch(0.7 0.05 150)' },
+        { label: 'ivory', color: 'oklch(0.97 0.015 95)' },
+        { label: 'gold', color: 'var(--foil)' },
+        { label: 'forest', color: 'oklch(0.34 0.045 162)' },
+      ],
+      dos: ['barong or suit', 'long dress or Filipiniana', 'sage, ivory or gold'],
+      donts: ['white (that’s Kat’s)', 'shorts or slippers'],
+    },
+    gifts:
+      'Having you there is our greatest gift. If you wish to give, a little something toward our first home would be treasured.',
+    faq: [
+      { q: 'Is there parking?', a: 'Yes, at the cathedral annex and at Marco Polo Davao. Tell the guard you’re with the Ramos–Dizon wedding.' },
+      { q: 'Can I bring a plus-one?', a: 'We’ve saved seats for the names on your invitation. Please RSVP for everyone in your party.' },
+      { q: 'What about kids?', a: 'We love your little ones, but we’re keeping it adults-only, except for our entourage.' },
+    ],
+    closing: 'see you at the altar!',
+    afterEvent: {
+      text: 'Thank you for praying with us, dancing with us, and staying for the last song. Salamat, from the new Mr. & Mrs.',
+      from: 'Kat & Jomar',
+    },
+  },
+}
+
+export const invitations: Record<string, InvitationConfig> = { [bea.slug]: bea, [kat.slug]: kat }
 
 export function getInvitation(slug: string): InvitationConfig | undefined {
   if (isReservedSlug(slug)) return undefined
@@ -229,7 +387,7 @@ export function getInvitation(slug: string): InvitationConfig | undefined {
 }
 
 /** Sections hidden once the party is over (FR-49): RSVP closes, logistics go away. */
-export const hiddenAfterEvent: SectionType[] = ['countdown', 'schedule', 'venue', 'dressCode', 'gifts', 'faq', 'rsvp']
+export const hiddenAfterEvent: SectionType[] = ['countdown', 'calendar', 'schedule', 'venue', 'dressCode', 'gifts', 'faq', 'rsvp']
 
 /** Visible sections in order, for the page's current state. */
 export function visibleSections(config: InvitationConfig, state: InvitationState) {
@@ -252,7 +410,7 @@ export function googleCalendarUrl(config: InvitationConfig) {
   const fmt = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
   const params = new URLSearchParams({
     action: 'TEMPLATE',
-    text: `${config.celebrant.firstName}’s ${config.occasion}`,
+    text: config.celebrant.title.includes('’s') ? config.celebrant.title : `${config.celebrant.title}’s ${config.occasion}`,
     dates: `${fmt(config.event.start)}/${fmt(config.event.end)}`,
     location: `${config.event.venue.name}, ${config.event.venue.address}`,
     details: `Your invitation: https://starlitinvites.com/${config.slug}`,
@@ -272,7 +430,7 @@ export function icsFile(config: InvitationConfig) {
     `DTSTAMP:${fmt(new Date().toISOString())}`,
     `DTSTART:${fmt(config.event.start)}`,
     `DTEND:${fmt(config.event.end)}`,
-    `SUMMARY:${config.celebrant.firstName}'s ${config.occasion}`,
+    `SUMMARY:${config.celebrant.title.includes('’s') ? config.celebrant.title : `${config.celebrant.title}'s ${config.occasion}`}`,
     `LOCATION:${config.event.venue.name}\\, ${config.event.venue.address.replace(/,/g, '\\,')}`,
     `URL:https://starlitinvites.com/${config.slug}`,
     'END:VEVENT',
@@ -286,4 +444,14 @@ export function mapsUrls(config: InvitationConfig) {
     google: `https://www.google.com/maps/search/?api=1&query=${q}`,
     waze: `https://waze.com/ul?q=${q}&navigate=yes`,
   }
+}
+
+/** Download the event as an .ics file (Apple Calendar and others). Call from a click. */
+export function downloadIcs(config: InvitationConfig) {
+  const url = URL.createObjectURL(new Blob([icsFile(config)], { type: 'text/calendar' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${config.slug}.ics`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

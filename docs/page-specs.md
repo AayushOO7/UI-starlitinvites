@@ -53,10 +53,10 @@ Signature motifs:
 - Capiz window: a grid of small pearly squares (radial gradient white → cream) in a brown frame. The 2×2 version is the logo mark; a 5×4 tilted one sits in the footer.
 - Banig weave: two-tone diagonal woven pattern (envelope liners, accents).
 - Scalloped edges above and below dark ink sections (radial-gradient scallops).
-- Dotted vertical connector lines between steps; a small rotated-square bullet in eyebrows.
+- Dotted vertical connector lines between steps; a small four-point star (✦) bullet in eyebrows.
 Typography patterns:
 - Headlines: lowercase Fraunces, leading 0.95–1.05, tight tracking, text-balance. One key word in italic in primary (on dark: foil), e.g. "the party starts the moment they *open it.*"
-- Eyebrow above every section title: tiny uppercase, tracking 0.22em, semibold, primary color, rotated-square bullet.
+- Eyebrow above every section title: tiny uppercase, tracking 0.22em, semibold, primary color, a small four-point star (✦) bullet.
 - Prices: big Fraunces number with a smaller "₱" before it.
 Components:
 - Primary button: pill (rounded-full), min-height 52 px, bg primary, cream text, semibold, hard 3 px ink offset shadow (shadow-[0_3px_0_0_var(--ink)]), lifts 2 px on hover, scale 0.98 on press, arrow-right icon that nudges right on hover. On dark sections: cream button with a foil shadow.
@@ -67,12 +67,12 @@ Components:
 - Polaroids: white card with a deeper bottom border, slight rotation (-2°, 1.5°, -1°), serif italic caption.
 - Bottom sheet: native <dialog>; on mobile it slides up from the bottom (rounded top 1.75rem, grab handle, max 88dvh); on desktop it is a centered modal; ink/55 blurred backdrop.
 - FAQ: <details> accordions, serif questions, a round "+" that rotates 45° and turns primary when open.
-- Sticky header: cream 90% with backdrop blur, banderitas strip on top, logo left, lowercase nav links (desktop), "start yours" pill, round menu button on mobile that opens a bottom-sheet nav.
+- Sticky header: cream 90% with backdrop blur and a hairline bottom border (no banderitas strip since 2026-11-30; banderitas stay in the footer), logo left, lowercase nav links (desktop), "start yours" pill, round menu button on mobile that opens a bottom-sheet nav.
 - Footer: ink background, banderitas strip, huge serif closing line ("let's make it *memorable.*"), primary CTA + outlined "chat with us on Messenger" pill, tilted capiz window, socials, small print.
 - Mobile sticky bottom bar: price on the left ("complete set ₱499" in serif), primary button filling the rest.
 Motion: gentle and premium. Rise-in (opacity + 12 px translate, 0.7 s), Ken Burns on reel images, a slow sway on hanging items, Instagram-story-style progress bars on 9:16 reel frames. Transform/opacity only. Respect prefers-reduced-motion.
 Imagery: warm editorial photos in natural window light (linen, sampaguita, capiz shell, piña fabric, gold-foil letterpress, wax seals, banig) and real Filipino families. Show invitations as physical stationery or inside a phone/reel frame.
-Logo: lowercase italic Fraunces wordmark "starlit invites" next to the 2×2 capiz mark.
+Logo (since 2026-11-30): a foil four-point star mark with a small companion star, then "starlit" in lowercase italic Fraunces over "INVITES" in small, widely spaced capitals. The capiz window is a decorative motif, not the logo.
 
 BUSINESS FACTS (must be correct everywhere)
 - COMPLETE BUNDLE ₱499 = Live Invitation + invitation image (feed 4:5 + story 9:16) + vertical reel (15–30 s, music) + print-ready 5×7 PDF. Separately ₱647, so "save ₱148". It is ALWAYS the hero offer and the default CTA: "create your complete set · ₱499". Label prices "launch prices".
@@ -80,11 +80,11 @@ BUSINESS FACTS (must be correct everywhere)
 - Add-ons: RSVP Plus +₱99 at checkout (₱149 later; only with the Live Invitation). Custom Touch from ₱999 (arranged on Messenger). Extra re-render ₱49 (one free fix within 48 h).
 - Payment at launch: GCash only. Scan our GCash QR, type the order code in the GCash message, then tap "I've paid: send screenshot on Messenger". Confirmed usually within 1 hour, 8am–10pm PH time. Never mention Maya, cards, VAT, subscriptions, sign-up, login or email.
 - No accounts: each order gets a private order link. Guests never need an app or account, and the RSVP is never blocked.
-- Launch occasions: Debut (18 roses, 18 candles, 18 treasures), Binyag/Christening (ninong & ninang), 1st & 7th birthdays, Weddings (entourage, principal sponsors). Coming soon: graduation, Christmas parties, baby showers.
+- Occasion groups (2026-11-30): Debut (18 roses, 18 candles, 18 treasures); Weddings (entourage, principal sponsors; save the date, engagement party, bridal shower, despedida de soltera, anniversary); Baby & binyag (ninong & ninang; baby shower, gender reveal); Birthdays (1st, 7th, kids', milestone); Parties & holidays (housewarming & house blessing, barkada night, Christmas party, Noche Buena, Media Noche, Kris Kringle, despedida, balikbayan welcome home, reunions, fiesta, graduation, retirement). Later: greeting cards, thank-you cards.
 - URLs: customer pages under /ph/...; Live Invitations at starlitinvites.com/<slug>; Messenger m.me/starlitinvites.
 
 REFERENCES (borrow patterns only; the look is defined above)
-Partiful create flow (fast, playful, inline editing; the event page is the product) · Paperless Post (premium catalog, envelope reveal) · Greetings Island (occasion-first catalog, one-tap RSVP) · Renderforest Invitation Maker (reel templates and editor) · Paper Source wedding collection (range of wedding designs).
+Partiful create flow (fast, playful, inline editing; the event page is the product) · Paperless Post (premium catalog, envelope reveal) · Greetings Island (occasion-first catalog, one-tap RSVP) · Renderforest Invitation Maker (reel templates and editor) · Paper Source wedding collection (range of wedding designs) · InviteReel invitation websites (the bar for Live Invitation openers and sections). Findings with screenshots-based notes: docs/references.md.
 
 Use realistic Filipino sample data (e.g. Bea Santos's debut, 14 Feb 2027, The Manila Hotel; Baby Eli's binyag, Basilica del Santo Niño, Cebu; Lucas turns 7, Pampanga; Kat & Jomar's wedding, Davao).
 ```

@@ -16,6 +16,7 @@ const SETTLE = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
 const STILL = 'motion-reduce:transition-none!'
 
 const triangle = '[clip-path:polygon(0_0,100%_0,50%_100%)]'
+const triangleUp = '[clip-path:polygon(0_100%,100%_100%,50%_0)]'
 const star = '[clip-path:polygon(50%_0,61%_39%,100%_50%,61%_61%,50%_100%,39%_61%,0_50%,39%_39%)]'
 
 const sparkles = [
@@ -139,8 +140,11 @@ export function Envelope({ open, initial = 's', hint = false, children, classNam
             triangle,
           )}
         />
-        <div className={cn('banig absolute inset-0 [backface-visibility:hidden] [transform:rotateX(180deg)]', triangle)}>
-          <span className="absolute inset-0 bg-[linear-gradient(0deg,oklch(0.23_0.028_20/0.3),transparent)]" />
+        {/* The inside face. It is turned 180° here and again with the flap, so the two flips cancel
+            and its clip is drawn as it should look once open: liner pointing UP, base on the hinge. */}
+        <div className={cn('banig absolute inset-0 [backface-visibility:hidden] [transform:rotateX(180deg)]', triangleUp)}>
+          <span className="absolute inset-0 bg-[linear-gradient(0deg,oklch(0.23_0.028_20/0.3),transparent_70%)]" />
+          <span className="absolute inset-x-0 bottom-0 h-[1.5%] bg-foil/70" />
         </div>
       </div>
 

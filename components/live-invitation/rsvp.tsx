@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from 'react'
 import { ArrowRight, CalendarPlus, Lock, Minus, Plus } from 'lucide-react'
 import type { InvitationConfig } from '@/lib/invitations'
-import { googleCalendarUrl, icsFile } from '@/lib/invitations'
+import { downloadIcs, googleCalendarUrl } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { ConfettiBurst, Eyebrow, Rise, serifDisplay } from './motion'
 
@@ -80,20 +80,11 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
     navigator.vibrate?.(15)
   }
 
-  const downloadIcs = () => {
-    const url = URL.createObjectURL(new Blob([icsFile(config)], { type: 'text/calendar' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${config.slug}.ics`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-
   // The preview never shows a saved reply: its RSVP is always the switched-off form.
   const showDone = saved && !editing && mode !== 'preview'
 
   return (
-    <section id="rsvp" aria-labelledby={`${id}-title`} className="relative scroll-mt-4 px-6 py-12">
+    <section id="rsvp" aria-labelledby={`${id}-title`} className="relative scroll-mt-16 px-6 py-12">
       <Rise className="text-center">
         <Eyebrow className="justify-center">RSVP</Eyebrow>
         <h2 id={`${id}-title`} className="mt-3 font-serif text-4xl leading-[1.02] tracking-tight" style={serifDisplay}>
@@ -141,7 +132,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
                 </a>
                 <button
                   type="button"
-                  onClick={downloadIcs}
+                  onClick={() => downloadIcs(config)}
                   className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border border-paper/30 px-3 text-sm font-semibold hover:bg-paper/10"
                 >
                   <CalendarPlus className="size-4" aria-hidden="true" />

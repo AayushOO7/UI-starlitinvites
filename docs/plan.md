@@ -33,6 +33,10 @@
 | Brand name | DECIDED | **Starlit Invites** (`starlitinvites.com`). Before committing: confirm the .com is still available and register it, check the IG/FB/TikTok handles, and run a trademark search (IPOPHL, USPTO, EUIPO). |
 | Template production | DECIDED | Two parallel tracks, both publishing through the admin template builder (§9.3): (A) the founder builds the template engine + animation presets and creates templates with AI/free assets; (B) the partner designs in Canva and uploads the layers herself. No paid freelancers for now. |
 | Site & brand style | DECIDED | Elegant premium + playful touches (§9) |
+| Occasion groups & party types | DECIDED (2026-11-30) | Catalog grouped like Greetings Island: Debut, Weddings, Baby & binyag, Birthdays, Parties & holidays, each with sub-types (§10.4). |
+| Home pricing display | DECIDED (2026-11-30) | Complete set stays the hero; single pieces are also shown as clear cards under it (what's included, file-only note, difference to the set). |
+| Brand mark | DECIDED (2026-11-30) | Foil four-point star + "starlit / INVITES" wordmark; capiz window stays a motif. Calmer header (no flag strip). |
+| Design references | DECIDED (2026-11-30) | Reviewed with screenshots; findings in `docs/references.md`. InviteReel added as the Live Invitation bar. |
 | Template content & references | DECIDED | The founder creates template content and owns all IP/licensing decisions. Competitor sites are used as design references (§9). |
 
 ## Context
@@ -424,7 +428,7 @@ Template content and IP are the founder's responsibility (DECIDED).
 ### 10.4 Template categories per market (invitations only)
 All of these are category records created in admin (§3.9) and switched on per market. The lists below are the starting catalog, not code.
 
-- **Philippines launch:** debut, christening, 1st/7th birthday, wedding.
+- **Philippines launch:** debut, christening, 1st/7th birthday, wedding. **Plus (founder, 2026-11-30) a "Parties & holidays" group** in the catalog: housewarming & house blessing, barkada night, Christmas party, Noche Buena, New Year / Media Noche, Kris Kringle, despedida, welcome home / balikbayan, family & class reunion, fiesta, graduation, retirement. Weddings, baby and birthday groups also gain sub-types (save the date, engagement party, bridal shower, baby shower, gender reveal, milestone birthdays). Templates for the new types are added through admin as they're made (launch count still REC: 6).
 - **Philippines seasonal, near launch (fill slow months):** graduation parties (Mar–Jun 2027). Valentine's parties and Lunar New Year (~Feb 6, 2027; Chinese-Filipino community) only if their templates are ready by mid-January; otherwise target 2028.
 - **Philippines holiday invitations, built for the 2027 season** (the PH Christmas season starts in September):
   - Christmas party: office/company, family reunion, school/class, friend group.

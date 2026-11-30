@@ -1,3 +1,4 @@
+import { Sparkle } from '@/components/motifs'
 import { cn } from '@/lib/utils'
 
 export function SectionHeading({
@@ -23,7 +24,7 @@ export function SectionHeading({
           tone === 'light' ? 'text-primary' : 'text-foil',
         )}
       >
-        <span className="inline-block size-1.5 rotate-45 bg-current" aria-hidden="true" />
+        <Sparkle />
         {eyebrow}
       </p>
       <h2

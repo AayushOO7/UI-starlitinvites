@@ -1,14 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <defs>
-    <radialGradient id="pearl" cx="30%" cy="25%" r="85%">
-      <stop offset="0" stop-color="#fdfaf2" />
-      <stop offset="0.6" stop-color="#ece0cb" />
-      <stop offset="1" stop-color="#dcc8aa" />
-    </radialGradient>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3c78f" />
+      <stop offset="0.5" stop-color="#c5944f" />
+      <stop offset="1" stop-color="#9d6d33" />
+    </linearGradient>
   </defs>
-  <rect width="32" height="32" rx="7" fill="#6b4934" />
-  <rect x="3" y="3" width="12" height="12" rx="2" fill="url(#pearl)" />
-  <rect x="17" y="3" width="12" height="12" rx="2" fill="url(#pearl)" />
-  <rect x="3" y="17" width="12" height="12" rx="2" fill="url(#pearl)" />
-  <rect x="17" y="17" width="12" height="12" rx="2" fill="url(#pearl)" />
+  <rect width="32" height="32" rx="8" fill="#291817" />
+  <path d="M14.5 5c.8 7 3.7 9.9 10.7 10.7-7 .8-9.9 3.7-10.7 10.7-.8-7-3.7-9.9-10.7-10.7 7-.8 9.9-3.7 10.7-10.7Z" fill="url(#foil)" />
+  <path d="M24.5 4.5c.25 2.1 1.15 3 3.25 3.25-2.1.25-3 1.15-3.25 3.25-.25-2.1-1.15-3-3.25-3.25 2.1-.25 3-1.15 3.25-3.25Z" fill="url(#foil)" />
 </svg>

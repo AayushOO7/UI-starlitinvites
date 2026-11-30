@@ -34,8 +34,49 @@ export const completeExtras = [
   'one free fix within 48 hours',
 ] as const
 
-export const singlePieces = [
-  { name: 'Live Invitation', price: prices.live, filesOnly: false },
-  { name: 'Image', price: prices.image, filesOnly: true },
-  { name: 'Reel', price: prices.reel, filesOnly: true },
+export type SinglePiece = {
+  key: 'live' | 'image' | 'reel'
+  name: string
+  price: number
+  /** Image and reel are files only: no invitation page, no RSVP (FR-53b). */
+  filesOnly: boolean
+  tagline: string
+  includes: string[]
+}
+
+// Single pieces: clear secondary options under the complete set (founder, 2026-11-30).
+export const singlePieces: SinglePiece[] = [
+  {
+    key: 'live',
+    name: 'Live Invitation',
+    price: prices.live,
+    filesOnly: false,
+    tagline: 'the link your guests open',
+    includes: ['animated opener with music', 'RSVP with a live guest list', 'countdown, map and program', 'edit the details anytime'],
+  },
+  {
+    key: 'image',
+    name: 'Invitation image',
+    price: prices.image,
+    filesOnly: true,
+    tagline: 'for the feed and stories',
+    includes: ['feed 4:5 + story 9:16', 'high-resolution PNG', 'small “made with starlitinvites.com” credit'],
+  },
+  {
+    key: 'reel',
+    name: 'Vertical reel',
+    price: prices.reel,
+    filesOnly: true,
+    tagline: 'for Messenger, Viber and TikTok',
+    includes: ['15 to 30 second MP4 with music', 'plays right inside Messenger', 'cover image included'],
+  },
+]
+
+/** How much more the complete set costs than one piece (₱100, ₱450, ₱300). */
+export const upgradeDifference = (price: number) => prices.complete - price
+
+export const addOns = [
+  { name: 'RSVP Plus', price: `+₱${prices.rsvpPlus}`, detail: `headcounts per event, reminders, guest list export. With the Live Invitation; ₱${prices.rsvpPlusLater} if added later.` },
+  { name: 'Custom Touch', price: `from ₱${formatPeso(prices.customFrom)}`, detail: 'we personalize the design for you: colors, extra pages, special requests. Arranged on Messenger.' },
+  { name: 'Extra re-render', price: `₱${prices.rerender}`, detail: 'after your one free fix within 48 hours, for new details on the files.' },
 ] as const
