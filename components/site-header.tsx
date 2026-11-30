@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { Menu } from 'lucide-react'
 import { BottomSheet } from '@/components/bottom-sheet'
 import { CreateButton } from '@/components/create-sheet'
-import { StarMark } from '@/components/motifs'
+import { Banderitas, StarMark } from '@/components/motifs'
 import { cn } from '@/lib/utils'
 
 const links = [
@@ -46,6 +46,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-ink/10 bg-paper/90 backdrop-blur-md">
+      <Banderitas count={40} className="px-2" />
       <div className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between px-5 md:px-8">
         <Logo />
         <nav aria-label="Main" className="hidden lg:block">

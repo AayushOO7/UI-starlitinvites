@@ -67,9 +67,9 @@ Components:
 - Polaroids: white card with a deeper bottom border, slight rotation (-2°, 1.5°, -1°), serif italic caption.
 - Bottom sheet: native <dialog>; on mobile it slides up from the bottom (rounded top 1.75rem, grab handle, max 88dvh); on desktop it is a centered modal; ink/55 blurred backdrop.
 - FAQ: <details> accordions, serif questions, a round "+" that rotates 45° and turns primary when open.
-- Sticky header: cream 90% with backdrop blur and a hairline bottom border (no banderitas strip since 2026-11-30; banderitas stay in the footer), logo left, lowercase nav links (desktop), "start yours" pill, round menu button on mobile that opens a bottom-sheet nav.
+- Sticky header: cream 90% with backdrop blur, banderitas strip on top (restored 2026-12-01) and a hairline bottom border, logo left, lowercase nav links (desktop), "start yours" pill, round menu button on mobile that opens a bottom-sheet nav.
 - Footer: ink background, banderitas strip, huge serif closing line ("let's make it *memorable.*"), primary CTA + outlined "chat with us on Messenger" pill, tilted capiz window, socials, small print.
-- Mobile sticky bottom bar: price on the left ("complete set ₱499" in serif), primary button filling the rest.
+- Mobile sticky bottom bar: price on the left ("complete set ₱499" in serif), primary button filling the rest. It appears only after the page's main button has scrolled away, and hides over the footer, so a phone never shows two "create" buttons at once.
 Motion: gentle and premium. Rise-in (opacity + 12 px translate, 0.7 s), Ken Burns on reel images, a slow sway on hanging items, Instagram-story-style progress bars on 9:16 reel frames. Transform/opacity only. Respect prefers-reduced-motion.
 Imagery: warm editorial photos in natural window light (linen, sampaguita, capiz shell, piña fabric, gold-foil letterpress, wax seals, banig) and real Filipino families. Show invitations as physical stationery or inside a phone/reel frame.
 Logo (since 2026-11-30): a foil four-point star mark with a small companion star, then "starlit" in lowercase italic Fraunces over "INVITES" in small, widely spaced capitals. The capiz window is a decorative motif, not the logo.
@@ -77,7 +77,7 @@ Logo (since 2026-11-30): a foil four-point star mark with a small companion star
 BUSINESS FACTS (must be correct everywhere)
 - COMPLETE BUNDLE ₱499 = Live Invitation + invitation image (feed 4:5 + story 9:16) + vertical reel (15–30 s, music) + print-ready 5×7 PDF. Separately ₱647, so "save ₱148". It is ALWAYS the hero offer and the default CTA: "create your complete set · ₱499". Label prices "launch prices".
 - Single items appear only as smaller secondary options at checkout: Live Invitation ₱399, Image ₱49 (file only), Reel ₱199 (file only). File-only items get no invitation page or RSVP, and carry a small "made with starlitinvites.com" credit instead of a QR code.
-- Add-ons: RSVP Plus +₱99 at checkout (₱149 later; only with the Live Invitation). Custom Touch from ₱999 (arranged on Messenger). Extra re-render ₱49 (one free fix within 48 h).
+- Add-ons: RSVP Plus +₱99 at checkout (₱149 later; only with the Live Invitation). Custom Touch from ₱999 (arranged on Messenger). Extra re-render ₱49 (two free fixes within 48 h).
 - Payment at launch: GCash only. Scan our GCash QR, type the order code in the GCash message, then tap "I've paid: send screenshot on Messenger". Confirmed usually within 1 hour, 8am–10pm PH time. Never mention Maya, cards, VAT, subscriptions, sign-up, login or email.
 - No accounts: each order gets a private order link. Guests never need an app or account, and the RSVP is never blocked.
 - Occasion groups (2026-11-30): Debut (18 roses, 18 candles, 18 treasures); Weddings (entourage, principal sponsors; save the date, engagement party, bridal shower, despedida de soltera, anniversary); Baby & binyag (ninong & ninang; baby shower, gender reveal); Birthdays (1st, 7th, kids', milestone); Parties & holidays (housewarming & house blessing, barkada night, Christmas party, Noche Buena, Media Noche, Kris Kringle, despedida, balikbayan welcome home, reunions, fiesta, graduation, retirement). Later: greeting cards, thank-you cards.
@@ -102,12 +102,12 @@ Changes:
 3. Hero: lead with the Live Invitation. Show a phone mockup of a Live Invitation (opener → scrolling page) beside the existing reel card. Subtext: "One design, the whole set: a Live Invitation your guests open from one link, plus the image, a reel for Messenger and Viber, and a print-ready PDF for lola." Main CTA "create your complete set · ₱499"; small line "launch price · save ₱148 · pay with GCash".
 4. Formats section: add the Live Invitation as the FIRST and largest card (opener, scratch-to-reveal heart, music, RSVP with confetti), then image, reel, print PDF.
 5. Pricing section, replacing the 3 plans:
-   - One big ink highlight card: "complete set ₱499" (strike-through ₱647, "best value · save ₱148"), listing the 4 pieces + RSVP page + QR on every file + one free fix within 48 h. CTA "create your complete set".
+   - One big ink highlight card: "complete set ₱499" (strike-through ₱647, "best value · save ₱148"), listing the 4 pieces + RSVP page + QR on every file + two free fixes within 48 h. CTA "create your complete set".
    - A small row underneath: "or just one piece: Live Invitation ₱399 · Image ₱49 · Reel ₱199 (files only, no RSVP page)".
    - Add-ons line: "RSVP Plus +₱99 · Custom Touch from ₱999 on Messenger".
    - Note: "launch prices · pay with GCash · no subscription".
 6. How it works: steps "choose → personalize → pay with GCash → share"; the pay step says "scan, then send the screenshot on Messenger · usually confirmed within 1 hour".
-7. FAQ: fix the payment answer (GCash QR + Messenger screenshot, confirmed within ~1 hour 8am–10pm, no cards yet). Edits: "one free fix within 48 hours; the Live Invitation details can be edited anytime." Remove "VAT included", Maya and cards.
+7. FAQ: fix the payment answer (GCash QR + Messenger screenshot, confirmed within ~1 hour 8am–10pm, no cards yet). Edits: "two free fixes within 48 hours; the Live Invitation details can be edited anytime." Remove "VAT included", Maya and cards.
 8. Occasions: Debut, Binyag/Christening, 1st & 7th birthdays, Weddings. Coming soon: graduation, Christmas parties, baby showers. Replace "200+ designs" with honest counts.
 9. Sticky mobile bar: "complete set ₱499" + "create yours".
 ```
@@ -165,7 +165,7 @@ PAGE: Checkout "/ph/checkout" (after the editor). Mobile-first single column. On
 4. YOUR DETAILS: name and mobile number (+63 format, required), email (optional, "for future updates"). Terms/refund/privacy consent checkbox with links.
 5. ORDER SUMMARY: order code chip "INV-7K3Q", items, total in big serif ₱, "launch price".
 Sticky mobile bottom bar: total + "continue to GCash" primary button.
-Trust line: "pay with GCash · confirmed within about 1 hour (8am–10pm) · one free fix within 48 hours".
+Trust line: "pay with GCash · confirmed within about 1 hour (8am–10pm) · two free fixes within 48 hours".
 ```
 
 ### B5. Pay with GCash + Messenger (and waiting state)
@@ -249,7 +249,7 @@ PAGE: Host dashboard "/o/[orderId]-[token]/dashboard" (no login; Partiful-like f
 ```
 PAGES (one shared layout, three routes):
 1. "/ph/find-my-order": a centered card with "order code" + "mobile number" fields → "open my order". Error state "we couldn't find that order" + "message us on Messenger". A help illustration of where the order code is (Messenger message / GCash note).
-2. "/ph/faq": a searchable FAQ grouped by topic chips (prices & bundle, paying with GCash, delivery & downloads, edits & fixes, RSVP & guests, printing, privacy). Use the existing <details> accordion style. Include answers: complete set ₱499 contents; GCash + Messenger steps; confirmation within ~1 hour 8am–10pm; files ready in ~3 minutes after confirmation; one free fix within 48 h, then ₱49; no refunds after download except a failed render or no delivery within 24 h; downloads for 90 days; the invitation page archives 60 days after the event; guests never need an app.
+2. "/ph/faq": a searchable FAQ grouped by topic chips (prices & bundle, paying with GCash, delivery & downloads, edits & fixes, RSVP & guests, printing, privacy). Use the existing <details> accordion style. Include answers: complete set ₱499 contents; GCash + Messenger steps; confirmation within ~1 hour 8am–10pm; files ready in ~3 minutes after confirmation; two free fixes within 48 h, then ₱49; no refunds after download except a failed render or no delivery within 24 h; downloads for 90 days; the invitation page archives 60 days after the event; guests never need an app.
 3. "/ph/legal/terms", "/ph/legal/refunds", "/ph/legal/privacy": a readable long-form layout (max-w-2xl, serif headings, a sticky table of contents on desktop and a "jump to" bottom sheet on mobile). Placeholder text with the headings only; mention the Philippine Data Privacy Act (RA 10173) in the privacy page.
 All three end with the ink footer and a "still stuck? chat with us on Messenger" card.
 ```

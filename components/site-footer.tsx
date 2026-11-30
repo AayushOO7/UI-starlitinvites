@@ -1,6 +1,7 @@
 import { MessageCircle } from 'lucide-react'
 import { CreateButton } from '@/components/create-sheet'
-import { Banderitas, CapizWindow } from '@/components/motifs'
+import { Banderitas } from '@/components/motifs'
+import { FooterStars } from '@/components/footer-stars'
 import { Logo } from '@/components/site-header'
 import { messengerUrl } from '@/lib/site-data'
 
@@ -16,14 +17,14 @@ export function SiteFooter() {
       <Banderitas count={44} className="px-2" />
       <div className="mx-auto max-w-7xl px-5 pt-16 md:px-8 md:pt-24">
         <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-xl">
+          <div>
             <p
-              className="font-serif text-5xl leading-[0.95] tracking-tight text-balance md:text-7xl"
+              className="max-w-xl font-serif text-5xl leading-[0.95] tracking-tight text-balance md:text-7xl"
               style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}
             >
               let’s make it <em className="text-foil">memorable.</em>
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row [&>*]:whitespace-nowrap">
               <CreateButton variant="ink" />
               <a
                 href={messengerUrl}
@@ -36,7 +37,7 @@ export function SiteFooter() {
               </a>
             </div>
           </div>
-          <CapizWindow cols={5} rows={4} className="hidden w-48 rotate-[3deg] md:grid" />
+          <FooterStars />
         </div>
 
         <div className="mt-16 flex flex-col gap-8 border-t border-paper/15 pt-8 md:flex-row md:items-center md:justify-between">

@@ -184,7 +184,7 @@ flowchart TD
   - Image-only / reel-only orders: downloads + tips only, plus "Upgrade to the Complete bundle" for the price difference.
 - **FR-32:** After approving, the partner replies in chat with a saved reply: "Confirmed! Your files are ready: [order link]". No emails at launch. Future: automatic emails (order received → payment confirmed → files ready).
 - **FR-33:** Files stay downloadable for 90 days and can be regenerated after that if the order still exists.
-- **FR-34:** Free fix: **one free re-render within 48 h** of delivery to correct typos or details. After that, re-renders cost ₱49.
+- **FR-34:** Free fix: **two free re-renders within 48 h** of delivery to correct typos or details. After that, re-renders cost ₱49.
 - **FR-35:** A render failure retries automatically twice, then alerts the admin. The order page says "Taking longer than usual, we'll message you on Messenger". If files aren't delivered within 24 h, the order is refunded in full.
 
 ### 3.8 Account & login
@@ -335,7 +335,7 @@ All customer messages are in English.
 | Rule | Value |
 |---|---|
 | Watermark | Always on image/reel previews, removed only after payment is confirmed. The Live Invitation preview has a "PREVIEW" ribbon with the RSVP disabled, and is published at the real slug only after approval |
-| Free fix window | 1 re-render within 48 h of delivery; then ₱49 |
+| Free fix window | 2 re-renders within 48 h of delivery; then ₱49 |
 | Refunds | None after download, except a failed render or no delivery within 24 h → full refund |
 | Download availability | 90 days (regenerable afterwards) |
 | Original photo uploads | Deleted 30 days after delivery |

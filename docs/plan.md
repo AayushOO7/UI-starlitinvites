@@ -35,8 +35,10 @@
 | Site & brand style | DECIDED | Elegant premium + playful touches (§9) |
 | Occasion groups & party types | DECIDED (2026-11-30) | Catalog grouped like Greetings Island: Debut, Weddings, Baby & binyag, Birthdays, Parties & holidays, each with sub-types (§10.4). |
 | Home pricing display | DECIDED (2026-11-30) | Complete set stays the hero; single pieces are also shown as clear cards under it (what's included, file-only note, difference to the set). |
-| Brand mark | DECIDED (2026-11-30) | Foil four-point star + "starlit / INVITES" wordmark; capiz window stays a motif. Calmer header (no flag strip). |
+| Brand mark | DECIDED (2026-11-30) | Foil four-point star + "starlit / INVITES" wordmark; capiz window stays a motif. Banderitas stay on top of the header (restored 2026-12-01); the footer graphic is the star mark. |
 | Design references | DECIDED (2026-11-30) | Reviewed with screenshots; findings in `docs/references.md`. InviteReel added as the Live Invitation bar. |
+| Free fixes | DECIDED (2026-12-01) | **Two free fixes (re-renders) within 48 h** of delivery, then ₱49 each (was one). |
+| Image optimisation | DECIDED (2026-12-01) | Next.js image optimisation on (`images.qualities: [85]`, WebP). Home page first load ~1.3 MB instead of 15–27 MB. |
 | Template content & references | DECIDED | The founder creates template content and owns all IP/licensing decisions. Competitor sites are used as design references (§9). |
 
 ## Context
@@ -106,7 +108,7 @@ Aayush is building a side business with his partner. Customers pick an invitatio
 | Who designs | DECIDED: see §9 (founder track + partner Canva track), both via the admin template builder. |
 | Admin / CMS | **Payload CMS** (REC): open source, installs inside the same Next.js app, uses the same Postgres, stores uploads in R2. It provides the admin panel, login, roles, media library, drafts/versions and audit history out of the box. A custom "template builder" screen is added inside it. It is free (self-hosted) and saves weeks versus building admin screens by hand. |
 | Basic RSVP free forever? | **Yes. Never block guests from RSVPing**, because blocking embarrasses the host. Charge for host-side features instead: per-function headcounts, reminders, CSV export, guest list import, custom questions. |
-| Prices (DECIDED launch prices, TO TEST) | Shown on the site as **"launch prices"** so they can rise later:<br>- **Live Invitation ₱399** (hero product).<br>- **Image ₱49** (file only).<br>- **Reel ₱199** (file only).<br>- **Complete bundle ₱499** (Live Invitation + image + reel + print PDF; separately ₱647), the default/anchor.<br>- RSVP Plus order bump ₱99 (₱149 if bought later; only with the Live Invitation).<br>- Custom Touch from ₱999.<br>- Extra re-render ₱49 (one free fix within 48 h).<br>**Always promote the Complete bundle** (see decision log); single items appear only as secondary options at checkout. ⚠ Each ₱49 order still takes the partner 1–2 min to verify. Test one price change at a time, in sequence. Traffic is too low for A/B tests. |
+| Prices (DECIDED launch prices, TO TEST) | Shown on the site as **"launch prices"** so they can rise later:<br>- **Live Invitation ₱399** (hero product).<br>- **Image ₱49** (file only).<br>- **Reel ₱199** (file only).<br>- **Complete bundle ₱499** (Live Invitation + image + reel + print PDF; separately ₱647), the default/anchor.<br>- RSVP Plus order bump ₱99 (₱149 if bought later; only with the Live Invitation).<br>- Custom Touch from ₱999.<br>- Extra re-render ₱49 (two free fixes within 48 h).<br>**Always promote the Complete bundle** (see decision log); single items appear only as secondary options at checkout. ⚠ Each ₱49 order still takes the partner 1–2 min to verify. Test one price change at a time, in sequence. Traffic is too low for A/B tests. |
 
 ## 3. MVP functional requirements
 
@@ -157,7 +159,7 @@ Aayush is building a side business with his partner. Customers pick an invitatio
 ### 3.5 Render & delivery
 - After payment, queue render jobs: PNG 1080×1350 (feed) + 1080×1920 (story), MP4 1080×1920 H.264 15–30 s **under 25 MB** (Messenger attachment limit), print PDF 5×7 in at 300 DPI with bleed. Confirm the size the partner prefers locally.
 - Orders that include the Live Invitation: the QR code + short link to the invitation page is baked into every output. **Image-only / reel-only orders:** no QR; a small "Made with starlitinvites.com" credit instead.
-- Delivery via the **private order page** (`starlitinvites.com/o/<orderId>-<token>`) with download links, plus the partner's Messenger reply. No email at launch. Target: files ready within 3 minutes of approval. One free re-render for typo fixes within 48 h (cuts support load).
+- Delivery via the **private order page** (`starlitinvites.com/o/<orderId>-<token>`) with download links, plus the partner's Messenger reply. No email at launch. Target: files ready within 3 minutes of approval. Two free re-renders for typo fixes within 48 h (cuts support load).
 - Automatic retry on render failure (×2), then an admin alert.
 
 ### 3.6 Live Invitation page (`starlitinvites.com/<slug>`, global, not under a market folder; market codes are reserved slugs) (DECIDED)
@@ -257,7 +259,7 @@ Built on Payload CMS (§2) at `/admin`. **Rule: adding, editing or removing temp
 - **Refund policy for digital goods:**
   - No refund after files are downloaded.
   - Full refund if a render fails, or if files aren't delivered within 24 h of payment confirmation.
-  - One free typo re-render within 48 h (§3.5).
+  - Two free typo re-renders within 48 h (§3.5).
 - **Privacy policy** under the PH Data Privacy Act: what data is collected, why, how long it's kept (§3.12), and a contact for deletion requests.
 - Linked in the footer and on checkout. Start from a reputable template and adapt it; a lawyer review is optional.
 - A cookie-consent banner is added only when EU/UK markets launch.

@@ -200,7 +200,7 @@ export const stories = [
 export const faqs = [
   {
     q: 'Can I still edit after I pay?',
-    a: 'Yes. Your Live Invitation details can be edited anytime, right up to the party. For the image, reel and PDF you get one free fix within 48 hours. After that, each re-render is ₱49.',
+    a: 'Yes. Your Live Invitation details can be edited anytime, right up to the party. For the image, reel and PDF you get two free fixes within 48 hours. After that, each re-render is ₱49.',
   },
   {
     q: 'How does paying with GCash work?',

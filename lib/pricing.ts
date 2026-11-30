@@ -9,7 +9,7 @@ export const prices = {
   rsvpPlus: 99, // at checkout, only with the Live Invitation
   rsvpPlusLater: 149, // bought later from the dashboard
   customFrom: 999,
-  rerender: 49, // after the one free fix within 48 h
+  rerender: 49, // after the two free fixes within 48 h
 } as const
 
 // What the complete set would cost piece by piece (₱647) and the saving (₱148).
@@ -31,7 +31,7 @@ export const completeSet = [
 export const completeExtras = [
   'RSVP page with a live guest list',
   'QR code to your invitation on every file',
-  'one free fix within 48 hours',
+  'two free fixes within 48 hours',
 ] as const
 
 export type SinglePiece = {
@@ -60,7 +60,7 @@ export const singlePieces: SinglePiece[] = [
     price: prices.image,
     filesOnly: true,
     tagline: 'for the feed and stories',
-    includes: ['feed 4:5 + story 9:16', 'high-resolution PNG', 'small “made with starlitinvites.com” credit'],
+    includes: ['feed 4:5 + story 9:16', 'high-resolution PNG'],
   },
   {
     key: 'reel',
@@ -78,5 +78,5 @@ export const upgradeDifference = (price: number) => prices.complete - price
 export const addOns = [
   { name: 'RSVP Plus', price: `+₱${prices.rsvpPlus}`, detail: `headcounts per event, reminders, guest list export. With the Live Invitation; ₱${prices.rsvpPlusLater} if added later.` },
   { name: 'Custom Touch', price: `from ₱${formatPeso(prices.customFrom)}`, detail: 'we personalize the design for you: colors, extra pages, special requests. Arranged on Messenger.' },
-  { name: 'Extra re-render', price: `₱${prices.rerender}`, detail: 'after your one free fix within 48 hours, for new details on the files.' },
+  { name: 'Extra re-render', price: `₱${prices.rerender}`, detail: 'after your two free fixes within 48 hours, for new details on the files.' },
 ] as const

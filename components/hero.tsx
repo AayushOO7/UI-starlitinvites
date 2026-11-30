@@ -24,7 +24,7 @@ export function Hero() {
             One design, the whole set: a Live Invitation your guests open from one link, plus the image, a reel for
             Messenger and Viber, and a print-ready PDF for lola.
           </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div id="hero-cta" className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <CreateButton className="w-full sm:w-auto" />
             <a
               href="#collections"
