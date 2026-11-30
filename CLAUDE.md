@@ -19,20 +19,31 @@ Read this whole file before doing anything. It is the handoff from the planning 
 
 If a spec and the FR doc disagree, the FR doc wins. Ask the founder when something is unclear or a decision isn't recorded. Don't invent business rules.
 
-## Code only: no install, no running (founder's rule, for now)
-- **Don't run `pnpm install`, `pnpm dev`, `pnpm build`, `npm`/`npx` or any package install, and don't open the site in a browser.** Write and edit the code only. The founder will say when to install and run it.
-- Because nothing gets compiled, be extra careful:
-  - only import packages already in `package.json` (no new dependencies);
-  - use lucide-react icon names you are sure exist;
-  - keep TypeScript and imports correct;
-  - re-read changed files for typos and broken JSX;
-  - check that Tailwind classes exist in v4.
-- Design for both 390 px and 1440 px by reasoning carefully about the layout. Flag anything that needs checking by eye once the site runs.
+## Run it (allowed since 2026-11-30)
+- **Allowed:** `pnpm install` (from the existing `pnpm-lock.yaml`), `pnpm dev`, `pnpm build`, and opening the site in a browser (Playwright screenshots at 390 px and 1440 px are fine).
+- **Still not allowed:**
+  - **No new packages** (no `pnpm add`, no new entries in `package.json`) without asking the founder first.
+  - **No git** (see below).
+- Still be careful: only import packages already in `package.json`, use lucide-react icon names that exist, keep TypeScript correct (`pnpm exec tsc --noEmit`, because `next.config.mjs` has `ignoreBuildErrors: true` and `pnpm build` skips type checks), and use Tailwind v4 classes.
+- `pnpm dev` writes an `AGENTS.md` (Next.js 16's notes for AI agents). Leave it; it is harmless.
 - Stack (for reference): Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4 (CSS-first config in `app/globals.css`), shadcn (base-nova style, `@base-ui/react`), lucide-react, `next/font`. `next.config.mjs` has `ignoreBuildErrors: true`.
 - **No git for now (founder's rule).**
   - Don't run `git init`, `git commit`, `git push` or any other git command, and don't suggest them. Use git only when the founder explicitly asks.
   - Everything stays local. The project moves between laptops as a zipped folder.
   - Without git there is no undo. Before rewriting or deleting an existing file, tell the founder which files will change. For big rewrites, keep a copy in `_backup/<date>/` first.
+
+## Step routine (every build step follows this)
+1. **Read** the step's spec in `docs/page-specs.md` (Block A + its B-section) and the related FRs in `docs/functional-requirements.md`.
+2. **Back up:** list the existing files you'll change and copy them to `_backup/<date>/` first.
+3. **Build it:**
+   - reuse the shared components and tokens;
+   - take every price from `lib/pricing.ts`;
+   - put mock data in `lib/`;
+   - add a dev-only state switcher for pages with several states;
+   - replace `#anchor` links that now have real pages.
+4. **Check:** run `pnpm build` (and `pnpm exec tsc --noEmit`), fix errors, and check the page at 390 px and 1440 px.
+5. **Update this file:** Progress, the code map and Decisions.
+6. **Report** changed files, URLs, differences from the spec and a "check by eye" list, then **stop and wait for the founder**.
 
 ## Existing code map
 - `app/layout.tsx`: fonts (Fraunces with SOFT/WONK/opsz axes + italic; Hanken Grotesk) and metadata.
@@ -76,7 +87,7 @@ If a spec and the FR doc disagree, the FR doc wins. Ask the founder when somethi
 ## Build order (one task at a time; show the founder after each)
 | # | Spec | Route(s) |
 |---|---|---|
-| 0 | Setup | Fix the missing icons (no git, no install or run for now) |
+| 0 | Setup | Fix the missing icons (no git) |
 | 1 | B1 Home refresh | `/`: brand, English copy, Live Invitation first, new pricing, GCash FAQ |
 | 2 | B2 Live Invitation (hero product) | `/[slug]` (sample: `/bea-debut-2027`), config-driven sections |
 | 3 | B3 Editor | `/ph/create/[templateSlug]` |
@@ -108,8 +119,9 @@ This file is the handoff to the next Claude session, possibly on another laptop.
 ## Progress
 | # | Step | Status | Notes (routes, files, leftovers) |
 |---|---|---|---|
-| 0 | Setup | done for the code-only phase (2026-11-30) | Icons fixed: `app/icon.svg` + `app/apple-icon.tsx` (Next file conventions; the broken `icons` block was removed from `layout.tsx`). Install and run are **deferred by the founder**. Background: `pnpm install` failed on the first laptop because the custom registry in its global `~/.npmrc` kept dropping connections, and the founder said not to use the public npm registry. Don't switch registries or install without asking. |
-| 1 | B1 Home refresh | code done, **not built or viewed** (2026-11-30) | Route `/`. All 9 B1 changes are in place, plus the founder's follow-ups the same day: made-up designer credits removed, the envelope animation rebuilt, and premium polish (the formats section shows one design, Bea's debut, in every format, including a feed 4:5 + story 9:16 image card; design cards show "complete set ₱499"; the nav says "designs"). **Changed:** `app/layout.tsx`, `app/globals.css` (`drift` and `burst` keyframes), `lib/site-data.ts`, `components/{hero,formats,pricing,create-sheet,sticky-cta,site-header,site-footer,occasions,collections,stories,faq,envelope-reveal,reel-player,motifs}.tsx`. **New:** `components/envelope.tsx`, `components/live-invitation-demo.tsx`, `lib/pricing.ts`. Originals are in `_backup/2026-11-30/`. **Check by eye once the site runs:** (1) the hero phone + reel over the photo at 390 px and 1440 px (positioned by calculation); (2) the envelope sequence's timing and look, in "how it works" and in the phone demo's opener; (3) the formats image card (feed + story) and the reel card overlay; (4) whether the hero button "create your complete set · ₱499" fits on one line at 390 px; (5) that the lucide icons `MailOpen`, `Heart`, `Music`, `PartyPopper` resolve. **Leftovers:** links still point to `#anchors` until the other pages exist; the testimonials question is still open (below). |
+| 0 | Setup | **done** (2026-11-30) | Icons fixed: `app/icon.svg` + `app/apple-icon.tsx` (Next file conventions; the broken `icons` block was removed from `layout.tsx`). `pnpm install` (from the lockfile) and `pnpm build` pass; `tsc --noEmit` is clean. Added `metadataBase` (`https://starlitinvites.com`) in `app/layout.tsx` to clear the build warning (backup in `_backup/2026-11-30-run/`). |
+| 1 | B1 Home refresh | **done, built and viewed** (2026-11-30) | Check-by-eye results at 390 and 1440 px (Playwright): no horizontal scroll and no console errors; the hero phone + reel sit well on the photo; the hero button fits on one line at 390 px (52 px tall); the ₱ sign renders; the envelope opens (seal → card rises → settles); the formats cards (image feed + story, reel, PDF) look right; `MailOpen`, `Heart`, `Music`, `PartyPopper` resolve. Small leftover: the reel's pause button is ~43 px, just under the 44 px tap target. Original notes below. |
+| 1 (orig.) | B1 notes | code written 2026-11-30 | Route `/`. All 9 B1 changes are in place, plus the founder's follow-ups the same day: made-up designer credits removed, the envelope animation rebuilt, and premium polish (the formats section shows one design, Bea's debut, in every format, including a feed 4:5 + story 9:16 image card; design cards show "complete set ₱499"; the nav says "designs"). **Changed:** `app/layout.tsx`, `app/globals.css` (`drift` and `burst` keyframes), `lib/site-data.ts`, `components/{hero,formats,pricing,create-sheet,sticky-cta,site-header,site-footer,occasions,collections,stories,faq,envelope-reveal,reel-player,motifs}.tsx`. **New:** `components/envelope.tsx`, `components/live-invitation-demo.tsx`, `lib/pricing.ts`. Originals are in `_backup/2026-11-30/`. **Check by eye once the site runs:** (1) the hero phone + reel over the photo at 390 px and 1440 px (positioned by calculation); (2) the envelope sequence's timing and look, in "how it works" and in the phone demo's opener; (3) the formats image card (feed + story) and the reel card overlay; (4) whether the hero button "create your complete set · ₱499" fits on one line at 390 px; (5) that the lucide icons `MailOpen`, `Heart`, `Music`, `PartyPopper` resolve. **Leftovers:** links still point to `#anchors` until the other pages exist; the testimonials question is still open (below). |
 | 2 | B2 Live Invitation | not started | |
 | 3 | B3 Editor | not started | |
 | 4 | B4 Checkout | not started | |
@@ -124,7 +136,9 @@ This file is the handoff to the next Claude session, possibly on another laptop.
 
 ## Decisions made during UI work
 _(newest first; date + decision + why)_
-- 2026-11-30: Code-only phase (founder): no package installs, builds, dev server or browser checks until the founder says so, and never install from the public npm registry. Why: the registry on the first laptop kept failing, and the founder wants installs under their own control. See "Code only" above.
+- 2026-11-30: The founder asked to commit this session's work to `main` on GitHub (`AayushOO7/UI-starlitinvites`) so it lives in the cloud. The "no git" rule still holds otherwise: commit or push only when the founder asks.
+- 2026-11-30: Running is allowed (founder): `pnpm install`, `pnpm dev` and `pnpm build`. Still no git, and no new packages without asking. Every step follows the "Step routine" above. This replaces the code-only rule below.
+- 2026-11-30: Code-only phase (founder): no package installs, builds, dev server or browser checks until the founder says so, and never install from the public npm registry. Why: the registry on the first laptop kept failing, and the founder wants installs under their own control. **Replaced** by the entry above.
 - 2026-11-30: Better envelope opening plus premium polish (founder asked; details left to Claude). The opening is now one shared `Envelope` component (seal crack → flap → card rises and settles in front → gold stars), used by "how it works" and the phone demo, and meant for the B2 opener. The formats section shows one design in every format. Why: the old opening didn't feel premium enough.
 - 2026-11-30: No made-up credits or claims on the site (founder). The invented designer names, cities and "drawn by hand, by Filipino designers" were removed; the section is now "featured designs". Why: the founder and partner make the templates themselves.
 - 2026-11-30: Handoff created. `docs/` copied from the planning chat and is now the source of truth.
@@ -139,5 +153,5 @@ _(newest first; date + decision + why)_
 ## Working style the founder expects
 - Brainstorm or propose first when a choice is unclear. Do only what was asked. Don't add extra pages or features.
 - After each page: say what changed, list the files, and give the URL to open. Note anything that differs from the specs.
-- Don't run tests, installs, builds or the dev server unless asked (code-only phase). Review your own code carefully instead.
+- Run `pnpm build` and check the page at 390 px and 1440 px after each step (see "Step routine"). No new packages and no git without asking.
 - Keep the founder's and partner's personal details out of code and any external service.

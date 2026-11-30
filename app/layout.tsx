@@ -19,6 +19,7 @@ const hanken = Hanken_Grotesk({
 
 // Icons come from the file conventions app/icon.svg and app/apple-icon.tsx.
 export const metadata: Metadata = {
+  metadataBase: new URL('https://starlitinvites.com'),
   title: 'starlit invites · live invitations for Filipino celebrations',
   description:
     'One design, the whole set: a Live Invitation your guests open from one link, plus the image, a reel for Messenger and Viber, and a print-ready PDF. Complete set ₱499, pay with GCash.',
