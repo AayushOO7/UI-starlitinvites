@@ -1,0 +1,345 @@
+'use client'
+
+import { ExternalLink, Film, Image as ImageIcon, Pencil, Printer, Smartphone } from 'lucide-react'
+import { QrCode } from '@/components/qr-code'
+import { Sparkle } from '@/components/motifs'
+import { themeStyle } from '@/lib/invitations'
+import type { Draft, EditorStep, FieldKey, Template } from '@/lib/templates'
+import { dateLabel, paletteOf, timeLabel } from '@/lib/templates'
+import { cn } from '@/lib/utils'
+import { ShapedPhoto } from './photo-frame'
+
+// The editor's live preview (FR-16, FR-17). Tabs: Live Invitation (with a PREVIEW ribbon, RSVP
+// off) · Image · Reel · Print (watermark across the centre). Tap any text to edit it (FR-9).
+
+export type PreviewTab = 'live' | 'image' | 'reel' | 'print'
+
+export const previewTabs: { id: PreviewTab; label: string; icon: typeof Smartphone }[] = [
+  { id: 'live', label: 'Live Invitation', icon: Smartphone },
+  { id: 'image', label: 'Image', icon: ImageIcon },
+  { id: 'reel', label: 'Reel', icon: Film },
+  { id: 'print', label: 'Print', icon: Printer },
+]
+
+type EditTarget = FieldKey | 'photos' | 'extras' | 'look'
+
+type PreviewProps = {
+  template: Template
+  draft: Draft
+  tab: PreviewTab
+  activeField: string | null
+  onEdit: (target: EditTarget) => void
+  fullPreviewHref: string
+}
+
+/** A piece of text on the preview that opens its field when tapped. */
+function Editable({
+  field,
+  activeField,
+  onEdit,
+  label,
+  className,
+  children,
+}: {
+  field: EditTarget
+  activeField: string | null
+  onEdit: (t: EditTarget) => void
+  label: string
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onEdit(field)}
+      aria-label={`Edit ${label}`}
+      className={cn(
+        'group/edit relative rounded-lg px-1.5 outline-none transition-shadow',
+        'hover:outline-1 hover:outline-dashed hover:outline-primary/60 focus-visible:ring-2 focus-visible:ring-primary',
+        activeField === field && 'ring-2 ring-primary ring-offset-2 ring-offset-paper',
+        className,
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Watermark() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex select-none items-center justify-center overflow-hidden">
+      <div className="flex -rotate-[24deg] flex-col items-center gap-3">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="whitespace-nowrap text-[clamp(1rem,7cqw,2.4rem)] font-semibold uppercase tracking-[0.35em] text-ink/20 mix-blend-multiply">
+            preview · starlit invites
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Ribbon() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 z-20 size-28 overflow-hidden">
+      <div className="absolute right-[-2.6rem] top-[1.4rem] w-44 rotate-45 bg-primary py-1 text-center text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-primary-foreground shadow-md">
+        preview
+      </div>
+    </div>
+  )
+}
+
+/* ─── Live Invitation: a short, tappable version of the guest page ─────── */
+
+function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: Omit<PreviewProps, 'tab'>) {
+  const f = draft.fields
+  const first = f.name.trim().split(' ')[0] || 'Your'
+  const palette = paletteOf(template, draft)
+  const gallery = template.frames.filter((fr) => fr.id !== 'hero' && draft.photos[fr.id])
+  const common = { activeField, onEdit }
+
+  return (
+    <div className="relative h-full overflow-y-auto overscroll-contain bg-paper text-ink">
+      <Ribbon />
+      <div className="flex h-11 items-center border-b border-foil/25 px-4">
+        <span className="font-script text-2xl leading-none">{first.charAt(0)}</span>
+      </div>
+
+      <section className="px-6 pb-8 pt-6 text-center">
+        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-primary">you’re invited</p>
+        <Editable field="photos" label="the main photo" {...common} className="mx-auto mt-4 block w-[62%] px-0">
+          <ShapedPhoto shape="arch" photo={draft.photos.hero} className="w-full border-4 border-card shadow-md" />
+        </Editable>
+        <Editable field="name" label="the name" {...common} className="mt-4 block w-full">
+          <span className="block font-script text-[2.9rem] leading-[1.05]">{f.name || 'Your Name'}</span>
+        </Editable>
+        <Editable field="line" label="the line under the name" {...common} className="mt-1">
+          <span className="font-serif text-lg">{f.line || 'is turning eighteen'}</span>
+        </Editable>
+        <div className="mt-4 flex flex-col items-center gap-0.5">
+          <Editable field="date" label="the date" {...common}>
+            <span className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{dateLabel(f.date)}</span>
+          </Editable>
+          <span className="flex flex-wrap items-center justify-center font-serif italic">
+            <Editable field="time" label="the time" {...common}>
+              {timeLabel(f.time) || 'time'}
+            </Editable>
+            <span aria-hidden="true">·</span>
+            <Editable field="venue" label="the venue" {...common}>
+              {f.venue || 'venue'}
+            </Editable>
+          </span>
+        </div>
+      </section>
+
+      {f.message.trim() && (
+        <section className="bg-kraft/50 px-6 py-7 text-center">
+          <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">
+            <Sparkle /> a note from the family
+          </p>
+          <Editable field="message" label="the message" {...common} className="mt-2 block w-full">
+            <span className="font-serif text-lg italic leading-snug">“{f.message}”</span>
+          </Editable>
+        </section>
+      )}
+
+      {gallery.length > 0 && (
+        <section className="py-7">
+          <Editable field="photos" label="the photos" {...common} className="mx-auto flex w-full gap-3 overflow-hidden px-6">
+            {gallery.map((fr) => (
+              <ShapedPhoto key={fr.id} shape={fr.shape} photo={draft.photos[fr.id]} className="w-[38%] shrink-0" />
+            ))}
+          </Editable>
+        </section>
+      )}
+
+      <section className="px-6 py-6 text-center">
+        <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">
+          <Sparkle /> the eighteens
+        </p>
+        <Editable field="extras" label="the 18 roses, candles and treasures" {...common} className="mt-3 block w-full">
+          <span className="grid grid-cols-3 gap-2 text-left">
+            {template.lists.map((l) => (
+              <span key={l.key} className="rounded-xl bg-card p-2.5 ring-1 ring-ink/10">
+                <span className="block text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-primary">{l.label}</span>
+                <span className="mt-1 block font-serif text-2xl leading-none">{draft.lists[l.key].filter(Boolean).length}</span>
+                <span className="block truncate text-[0.7rem] text-muted-foreground">{draft.lists[l.key][0] ?? 'add names'}</span>
+              </span>
+            ))}
+          </span>
+        </Editable>
+      </section>
+
+      {f.dressCode.trim() && (
+        <section className="px-6 py-6 text-center">
+          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">dress code</p>
+          <Editable field="dressCode" label="the dress code" {...common} className="mt-1">
+            <span className="font-serif text-2xl italic text-primary">{f.dressCode}</span>
+          </Editable>
+          <Editable field="look" label="the colours" {...common} className="mx-auto mt-3 flex w-fit gap-2 py-1">
+            {palette.swatches.map((c) => (
+              <span key={c} className="size-8 rounded-full border-2 border-card shadow" style={{ background: c }} />
+            ))}
+          </Editable>
+        </section>
+      )}
+
+      <section className="px-6 pb-10 pt-4 text-center">
+        <p className="font-serif text-3xl">will you be there?</p>
+        <div className="mt-4 flex flex-col gap-2 opacity-55" aria-hidden="true">
+          {['yes, I’ll be there', 'maybe', 'can’t make it'].map((r) => (
+            <span key={r} className="rounded-full border-2 border-ink/20 py-2.5 text-sm font-semibold">
+              {r}
+            </span>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">RSVP turns on once your order is confirmed.</p>
+        <Editable field="rsvpBy" label="the RSVP deadline" {...common} className="mt-1">
+          <span className="text-xs">please reply by {dateLabel(f.rsvpBy).split(' · ')[1] ?? '…'}</span>
+        </Editable>
+      </section>
+
+      <div className="sticky bottom-0 border-t border-foil/25 bg-paper/90 p-3 backdrop-blur-sm">
+        <a
+          href={fullPreviewHref}
+          target="_blank"
+          rel="noopener"
+          className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-paper"
+        >
+          open the full animated preview
+          <ExternalLink className="size-4" aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+  )
+}
+
+/* ─── the files ────────────────────────────────────────────────────────── */
+
+function ImagePreview({ template, draft, activeField, onEdit }: Omit<PreviewProps, 'tab' | 'fullPreviewHref'>) {
+  const f = draft.fields
+  const common = { activeField, onEdit }
+  return (
+    <div className="@container relative aspect-[4/5] h-full max-h-full max-w-full overflow-hidden rounded-xl bg-paper text-center text-ink shadow-[0_20px_40px_-20px_oklch(0.23_0.028_20/0.5)]">
+      <span className="pointer-events-none absolute inset-[3cqw] rounded-lg border border-foil/60" />
+      <div className="flex h-full flex-col items-center justify-center px-[8cqw]">
+        <p className="text-[2.4cqw] font-semibold uppercase tracking-[0.3em] text-primary">you’re invited</p>
+        <Editable field="photos" label="the main photo" {...common} className="mt-[3cqw] w-[38%] px-0">
+          <ShapedPhoto shape="arch" photo={draft.photos.hero} className="w-full" />
+        </Editable>
+        <Editable field="name" label="the name" {...common} className="mt-[2cqw]">
+          <span className="font-script text-[11cqw] leading-none">{f.name || 'Your Name'}</span>
+        </Editable>
+        <Editable field="line" label="the line" {...common}>
+          <span className="font-serif text-[4.4cqw]">{f.line}</span>
+        </Editable>
+        <span className="my-[2.5cqw] h-px w-[15%] bg-foil/70" />
+        <Editable field="date" label="the date" {...common}>
+          <span className="text-[2.6cqw] uppercase tracking-[0.2em] text-muted-foreground">{dateLabel(f.date)}</span>
+        </Editable>
+        <Editable field="venue" label="the venue" {...common}>
+          <span className="font-serif text-[3.6cqw] italic">{f.venue}</span>
+        </Editable>
+      </div>
+      <div className="absolute bottom-[5cqw] right-[5cqw] flex items-center gap-[1.5cqw] text-[2cqw] text-muted-foreground">
+        starlitinvites.com/…
+        <span className="size-[10cqw] rounded bg-card p-[0.8cqw] text-ink">
+          <QrCode />
+        </span>
+      </div>
+      <span className="absolute left-[5cqw] top-[5cqw] text-[2cqw] uppercase tracking-[0.2em] text-muted-foreground">{template.name}</span>
+      <Watermark />
+    </div>
+  )
+}
+
+function ReelPreview({ draft, activeField, onEdit }: Omit<PreviewProps, 'tab' | 'fullPreviewHref' | 'template'>) {
+  const f = draft.fields
+  const common = { activeField, onEdit }
+  const hero = draft.photos.hero
+  return (
+    <div className="@container relative aspect-[9/16] h-full max-h-full max-w-full overflow-hidden rounded-[1.5rem] bg-ink text-paper shadow-[0_20px_40px_-20px_oklch(0.23_0.028_20/0.6)]">
+      {hero && (
+        // eslint-disable-next-line @next/next/no-img-element -- device photos are data URLs
+        <img src={hero.src} alt="" className="animate-kenburns absolute inset-0 size-full object-cover" />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-transparent to-ink/85" />
+      <div className="absolute inset-x-[4cqw] top-[4cqw] flex gap-[1.5cqw]">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="h-[0.8cqw] flex-1 overflow-hidden rounded-full bg-paper/35">
+            {i === 0 && <span className="animate-reel-progress block h-full bg-paper" />}
+          </span>
+        ))}
+      </div>
+      <div className="absolute inset-x-[7cqw] bottom-[10cqw] text-left">
+        <p className="text-[3cqw] font-semibold uppercase tracking-[0.3em] text-foil">you’re invited</p>
+        <Editable field="name" label="the name" {...common} className="-mx-1.5 block">
+          <span className="font-script text-[15cqw] leading-none">{f.name || 'Your Name'}</span>
+        </Editable>
+        <Editable field="date" label="the date" {...common} className="-mx-1.5 mt-[2cqw]">
+          <span className="text-[3.4cqw] uppercase tracking-[0.2em] text-paper/80">{dateLabel(f.date)}</span>
+        </Editable>
+        <p className="mt-[3cqw] text-[2.6cqw] text-paper/60">15–30 s with music · plays in Messenger</p>
+      </div>
+      <Watermark />
+    </div>
+  )
+}
+
+function PrintPreview({ template, draft, activeField, onEdit }: Omit<PreviewProps, 'tab' | 'fullPreviewHref'>) {
+  const f = draft.fields
+  const common = { activeField, onEdit }
+  return (
+    <div className="flex h-full max-h-full items-center justify-center rounded-2xl bg-kraft/70 p-[4%]">
+      <div className="@container relative aspect-[5/7] h-full max-h-full max-w-full bg-card text-center text-ink shadow-[0_18px_30px_-16px_oklch(0.23_0.028_20/0.55)]">
+        {/* crop marks */}
+        {['left-0 top-0', 'right-0 top-0', 'left-0 bottom-0', 'right-0 bottom-0'].map((pos) => (
+          <span key={pos} aria-hidden="true" className={cn('absolute size-[4cqw] border-ink/30', pos, pos.includes('left') ? 'border-l' : 'border-r', pos.includes('top') ? 'border-t' : 'border-b')} />
+        ))}
+        <div className="absolute inset-[6cqw] flex flex-col items-center justify-center border border-foil/60 px-[6cqw]">
+          <p className="text-[2.4cqw] font-semibold uppercase tracking-[0.3em] text-primary">join us for the debut of</p>
+          <Editable field="name" label="the name" {...common} className="mt-[3cqw]">
+            <span className="font-script text-[12cqw] leading-none">{f.name || 'Your Name'}</span>
+          </Editable>
+          <Editable field="line" label="the line" {...common}>
+            <span className="font-serif text-[4.6cqw]">{f.line}</span>
+          </Editable>
+          <Editable field="date" label="the date" {...common} className="mt-[4cqw]">
+            <span className="text-[2.8cqw] uppercase tracking-[0.18em]">{dateLabel(f.date)}</span>
+          </Editable>
+          <Editable field="time" label="the time and venue" {...common}>
+            <span className="font-serif text-[3.8cqw] italic">
+              {timeLabel(f.time)} · {f.venue}
+            </span>
+          </Editable>
+          <span className="mt-[5cqw] size-[14cqw] text-ink">
+            <QrCode />
+          </span>
+          <p className="mt-[1.5cqw] text-[2cqw] text-muted-foreground">scan to RSVP</p>
+        </div>
+        <span className="absolute bottom-[1.5cqw] left-0 right-0 text-[1.8cqw] text-muted-foreground">5×7 in · 300 DPI · with bleed · {template.name}</span>
+        <Watermark />
+      </div>
+    </div>
+  )
+}
+
+export function Preview(props: PreviewProps) {
+  const { template, draft, tab } = props
+  const theme = paletteOf(template, draft).theme
+  return (
+    <div className="flex h-full min-h-0 items-center justify-center" style={themeStyle(theme)}>
+      {tab === 'live' && (
+        <div className="relative h-full w-full max-w-[24rem] overflow-hidden rounded-[1.75rem] shadow-[0_24px_50px_-20px_oklch(0.23_0.028_20/0.5)] ring-1 ring-ink/10 lg:rounded-[2.2rem] lg:border-[6px] lg:border-[oklch(0.23_0.028_20)]">
+          <LivePreview {...props} />
+        </div>
+      )}
+      {tab === 'image' && <ImagePreview {...props} />}
+      {tab === 'reel' && <ReelPreview {...props} />}
+      {tab === 'print' && <PrintPreview {...props} />}
+      <span className="sr-only" aria-live="polite">
+        <Pencil aria-hidden="true" /> Tap any text in the preview to edit it.
+      </span>
+    </div>
+  )
+}

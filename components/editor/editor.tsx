@@ -1,0 +1,313 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Check, Link2, Loader2, MessageCircle, RotateCcw } from 'lucide-react'
+import { prices } from '@/lib/pricing'
+import { messengerUrl } from '@/lib/site-data'
+import type { Draft, DraftError, EditorStep, FieldKey, Template } from '@/lib/templates'
+import { decodeDraft, draftKey, encodeDraft, newDraft, validateDraft } from '@/lib/templates'
+import { cn } from '@/lib/utils'
+import { StepChips, StepPanel } from './controls'
+import { Preview, previewTabs, type PreviewTab } from './preview'
+import { SnapSheet, type Snap } from './snap-sheet'
+
+// The editor (B3, FR-08–FR-19). Phones: the preview on top, the controls in a bottom sheet that
+// snaps to 3 heights, a sticky bar with "preview & continue". Desktop: preview left (~60%),
+// controls right. The draft autosaves on the device (FR-14); "copy draft link" moves it to another
+// device. Continue validates (FR-15) and jumps to the first thing that's missing.
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'saved-no-photos'
+
+export function Editor({ template }: { template: Template }) {
+  const [draft, setDraft] = useState<Draft>(() => newDraft(template))
+  const [loaded, setLoaded] = useState(false)
+  const [step, setStep] = useState<EditorStep>('details')
+  const [snap, setSnap] = useState<Snap>('half')
+  const [tab, setTab] = useState<PreviewTab>('live')
+  const [activeField, setActiveField] = useState<string | null>(null)
+  const [errors, setErrors] = useState<DraftError[]>([])
+  const [showErrors, setShowErrors] = useState(false)
+  const [save, setSave] = useState<SaveState>('idle')
+  const [toast, setToast] = useState<string | null>(null)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const flash = useCallback((msg: string) => {
+    setToast(msg)
+    setTimeout(() => setToast((t) => (t === msg ? null : t)), 2800)
+  }, [])
+
+  // Load: a shared draft link wins, then this device's draft, then the template's sample.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('draft')
+    let next: Draft | null = code ? decodeDraft(template, code) : null
+    if (next) {
+      flash('Draft opened. Add your photos again on this device.')
+      window.history.replaceState(null, '', window.location.pathname)
+    } else {
+      try {
+        const raw = localStorage.getItem(draftKey(template.slug))
+        if (raw) next = { ...newDraft(template), ...(JSON.parse(raw) as Draft) }
+      } catch {}
+    }
+    if (next) setDraft(next)
+    setLoaded(true)
+  }, [template, flash])
+
+  // Autosave on the device, a moment after each change (FR-14).
+  useEffect(() => {
+    if (!loaded) return
+    setSave('saving')
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => {
+      try {
+        localStorage.setItem(draftKey(template.slug), JSON.stringify(draft))
+        setSave('saved')
+      } catch {
+        // Too big for this phone's storage (photos): keep the words, photos stay until the tab closes.
+        try {
+          const photos = Object.fromEntries(Object.entries(draft.photos).map(([k, p]) => [k, p && !p.sample ? null : p]))
+          localStorage.setItem(draftKey(template.slug), JSON.stringify({ ...draft, photos }))
+          setSave('saved-no-photos')
+        } catch {
+          setSave('idle')
+        }
+      }
+    }, 450)
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current)
+    }
+  }, [draft, loaded, template.slug])
+
+  // Once the customer has tried to continue, keep the error list live as they fix things.
+  useEffect(() => {
+    if (showErrors) setErrors(validateDraft(template, draft))
+  }, [draft, showErrors, template])
+
+  const update = (fn: (d: Draft) => Draft) => setDraft((d) => ({ ...fn(d), updatedAt: Date.now() }))
+
+  const focusTarget = (target: string) => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`field-${target}`)
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        el?.focus({ preventScroll: true })
+      }),
+    )
+  }
+
+  /** Tap-to-edit from the preview (FR-9): open the right step and focus the field. */
+  const edit = (target: string) => {
+    const nextStep: EditorStep =
+      target === 'photos' ? 'photos' : target === 'extras' ? 'extras' : target === 'look' ? 'look' : 'details'
+    setStep(nextStep)
+    setSnap((s) => (s === 'peek' ? 'half' : s))
+    if (nextStep === 'details') {
+      setActiveField(target)
+      focusTarget(target)
+    }
+  }
+
+  const goStep = (s: EditorStep) => {
+    setStep(s)
+    setSnap((x) => (x === 'peek' ? 'half' : x))
+    document.getElementById('editor-panel-top')?.scrollIntoView({ block: 'start' })
+  }
+
+  const continueToCheckout = () => {
+    const errs = validateDraft(template, draft)
+    setErrors(errs)
+    setShowErrors(true)
+    if (errs.length) {
+      const first = errs[0]
+      setStep(first.step)
+      setSnap('full')
+      flash(errs.length === 1 ? 'One thing to fill in first.' : `${errs.length} things to fill in first.`)
+      if (first.step === 'details') {
+        setActiveField(first.key)
+        focusTarget(first.key)
+      }
+      return
+    }
+    try {
+      localStorage.setItem(draftKey(template.slug), JSON.stringify(draft))
+    } catch {}
+    window.location.href = `/ph/checkout?template=${template.slug}`
+  }
+
+  const copyDraftLink = async () => {
+    const url = `${window.location.origin}/ph/create/${template.slug}?draft=${encodeDraft(draft)}`
+    try {
+      await navigator.clipboard.writeText(url)
+      flash('Draft link copied. Photos stay on this device.')
+    } catch {
+      window.prompt('Copy your draft link:', url)
+    }
+  }
+
+  const customTouch = `${messengerUrl}?text=${encodeURIComponent(`Hi! I'd like a Custom Touch on the ${template.name} design.`)}`
+  const errorCount = showErrors ? errors.length : 0
+
+  const saveLabel =
+    save === 'saving' ? (
+      <span className="inline-flex items-center gap-1">
+        <Loader2 className="size-3 motion-safe:animate-spin" aria-hidden="true" /> saving…
+      </span>
+    ) : save === 'saved' ? (
+      <span className="inline-flex items-center gap-1">
+        <Check className="size-3 text-leaf" aria-hidden="true" /> saved on this device
+      </span>
+    ) : save === 'saved-no-photos' ? (
+      'saved, no photos'
+    ) : (
+      'not saved yet'
+    )
+
+  return (
+    <div className="min-h-dvh bg-paper lg:bg-kraft/40">
+      {/* header */}
+      <header className="sticky top-0 z-50 flex h-14 items-center gap-2 border-b border-ink/10 bg-paper/95 px-3 backdrop-blur-md lg:px-6">
+        <a href="/#collections" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label="Back to the designs">
+          <ArrowLeft className="size-5" aria-hidden="true" />
+        </a>
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate font-serif text-lg italic" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>
+            {template.name}
+          </p>
+          <p className="truncate text-[0.7rem] uppercase tracking-[0.18em] text-muted-foreground">{template.mood}</p>
+        </div>
+        <button
+          type="button"
+          onClick={copyDraftLink}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-ink/15 px-3.5 text-sm font-semibold hover:border-ink/40"
+        >
+          <Link2 className="size-4" aria-hidden="true" />
+          <span className="hidden sm:inline">copy draft link</span>
+          <span className="sm:hidden">draft link</span>
+        </button>
+      </header>
+
+      <div className="lg:mx-auto lg:grid lg:max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_30rem] lg:gap-10 lg:px-8">
+        {/* preview */}
+        <div className="flex h-[calc(100dvh-3.5rem-4.75rem-150px)] min-h-[18rem] flex-col px-4 pb-3 pt-3 lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:px-0 lg:py-6">
+          <div role="tablist" aria-label="Preview" className="no-scrollbar mx-auto flex max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 ring-1 ring-ink/10">
+            {previewTabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={cn(
+                  'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold sm:text-sm',
+                  tab === t.id ? 'bg-ink text-paper' : 'text-ink/70 hover:text-ink',
+                )}
+              >
+                <t.icon className="size-3.5" aria-hidden="true" />
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 min-h-0 flex-1 lg:mt-5">
+            <Preview
+              template={template}
+              draft={draft}
+              tab={tab}
+              activeField={activeField}
+              onEdit={edit}
+              fullPreviewHref={`/ph/create/${template.slug}/preview`}
+            />
+          </div>
+          <p className="mt-2 hidden text-center text-sm text-muted-foreground lg:block">Tap any text on the preview to edit it.</p>
+        </div>
+
+        {/* controls: bottom sheet on phones, side panel on desktop */}
+        <div className="lg:py-6">
+          <SnapSheet
+            snap={snap}
+            onSnap={setSnap}
+            className="lg:rounded-[1.75rem] lg:bg-card lg:p-6 lg:ring-1 lg:ring-ink/10"
+            header={
+              <div id="editor-panel-top" className="scroll-mt-20">
+                <StepChips step={step} onStep={goStep} errors={showErrors ? errors : []} />
+                {errorCount > 0 && (
+                  <p role="alert" className="mt-2 rounded-xl bg-primary/10 px-3 py-2 text-sm text-primary">
+                    {errorCount === 1 ? 'One thing' : `${errorCount} things`} to fill in before you continue.
+                  </p>
+                )}
+              </div>
+            }
+          >
+            <StepPanel
+              template={template}
+              draft={draft}
+              step={step}
+              errors={showErrors ? errors : []}
+              activeField={activeField}
+              onStep={goStep}
+              onField={(key: FieldKey, value) => update((d) => ({ ...d, fields: { ...d.fields, [key]: value } }))}
+              onFocusField={setActiveField}
+              onPhoto={(id, p) => update((d) => ({ ...d, photos: { ...d.photos, [id]: p } }))}
+              onPalette={(id) => update((d) => ({ ...d, palette: id }))}
+              onMusic={(id) => update((d) => ({ ...d, music: id }))}
+              onList={(key, names) => update((d) => ({ ...d, lists: { ...d.lists, [key]: names } }))}
+            />
+
+            <div className="mt-10 flex flex-col gap-3 border-t border-ink/10 pt-6 text-sm">
+              <a
+                href={customTouch}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-foil decoration-2 underline-offset-[6px]"
+              >
+                <MessageCircle className="size-4" aria-hidden="true" />
+                want it more personal? Custom Touch from ₱{prices.customFrom}
+              </a>
+              {process.env.NODE_ENV !== 'production' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.removeItem(draftKey(template.slug))
+                    setDraft(newDraft(template))
+                    setErrors([])
+                    setShowErrors(false)
+                    flash('Draft reset to the sample.')
+                  }}
+                  className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-dashed border-ink/30 px-4 text-xs font-semibold text-muted-foreground"
+                >
+                  <RotateCcw className="size-3.5" aria-hidden="true" /> dev: reset draft
+                </button>
+              )}
+            </div>
+          </SnapSheet>
+
+          {/* bottom bar: fixed on phones, sticky under the panel on desktop */}
+          <div className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-paper/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md lg:sticky lg:bottom-6 lg:mt-4 lg:rounded-[1.5rem] lg:border lg:bg-card lg:p-4 lg:shadow-[0_16px_40px_-20px_oklch(0.23_0.028_20/0.45)]">
+            <div className="flex items-center gap-3">
+              <div className="shrink-0 leading-none">
+                <p className="font-serif text-xl">₱{prices.complete}</p>
+                <p className="mt-1 text-[0.7rem] text-muted-foreground">complete set</p>
+                <p className="mt-1 text-[0.65rem] text-muted-foreground" aria-live="polite">
+                  {saveLabel}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={continueToCheckout}
+                className="group inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
+              >
+                preview & continue
+                <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {toast && (
+        <div role="status" className="animate-rise fixed inset-x-4 top-16 z-[60] mx-auto w-fit max-w-sm rounded-full bg-ink px-4 py-2.5 text-center text-sm text-paper shadow-lg">
+          {toast}
+        </div>
+      )}
+    </div>
+  )
+}

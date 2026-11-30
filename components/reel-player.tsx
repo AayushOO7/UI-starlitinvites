@@ -25,7 +25,7 @@ const scenes = [
   {
     src: '/images/reel-3.png',
     alt: 'A garden party at dusk with banderitas and parol lanterns',
-    kicker: 'saturday · 14.02.2027',
+    kicker: 'sunday · 14.02.2027',
     title: 'see you in the garden',
     note: 'scan the QR to RSVP',
   },

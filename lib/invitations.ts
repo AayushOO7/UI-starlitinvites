@@ -145,7 +145,7 @@ const bea: InvitationConfig = {
   event: {
     start: '2027-02-14T17:00:00+08:00',
     end: '2027-02-14T23:00:00+08:00',
-    dateLabel: 'saturday · 14 february 2027',
+    dateLabel: 'sunday · 14 february 2027',
     timeLabel: '5:00pm',
     venue: {
       name: 'The Manila Hotel',
@@ -454,4 +454,24 @@ export function downloadIcs(config: InvitationConfig) {
   a.download = `${config.slug}.ics`
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** A template's colours as the site's own CSS tokens, for an element's style (re-colours everything inside). */
+export function themeStyle(t: InvitationTheme) {
+  return {
+    '--paper': t.paper,
+    '--background': t.paper,
+    '--ink': t.ink,
+    '--foreground': t.ink,
+    '--primary': t.primary,
+    '--ring': t.primary,
+    '--foil': t.foil,
+    '--kraft': t.kraft,
+    '--card': t.card,
+    '--popover': t.card,
+    '--muted': t.muted,
+    '--muted-foreground': t.mutedForeground,
+    '--border': t.border,
+    '--input': t.border,
+  } as React.CSSProperties
 }

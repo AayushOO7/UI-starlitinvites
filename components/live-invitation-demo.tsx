@@ -72,7 +72,7 @@ export function LiveInvitationDemo({
   name = 'Bea Santos',
   initial = 'B',
   line = 'is turning eighteen',
-  date = 'saturday · 14 february 2027',
+  date = 'sunday · 14 february 2027',
   venue = 'The Manila Hotel',
   image = '/images/reel-1.png',
 }: LiveInvitationDemoProps) {

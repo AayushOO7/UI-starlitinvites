@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { MapPin, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import { StarDivider } from '@/components/motifs'
 import type { InvitationConfig, InvitationState, SectionType } from '@/lib/invitations'
-import { mapsUrls, stateFromDates, visibleSections } from '@/lib/invitations'
+import { mapsUrls, stateFromDates, themeStyle, visibleSections } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { FooterCredit, PasswordGate, PreviewRibbon, StateSwitcher } from './chrome'
 import { Eyebrow, serifDisplay, useReducedMotion } from './motion'
@@ -45,29 +45,9 @@ const unlockKey = (slug: string) => `starlit:unlocked:${slug}`
 // Plain sections (paper background) get a ✦ divider between them.
 const plain: SectionType[] = ['reveal', 'countdown', 'calendar', 'gallery', 'debutLists', 'entourage', 'venue', 'gifts', 'faq', 'rsvp']
 
-/** The template's colours, applied as the site's own tokens inside the invitation only. */
-function themeVars(t: InvitationConfig['theme']) {
-  return {
-    '--paper': t.paper,
-    '--background': t.paper,
-    '--ink': t.ink,
-    '--foreground': t.ink,
-    '--primary': t.primary,
-    '--ring': t.primary,
-    '--foil': t.foil,
-    '--kraft': t.kraft,
-    '--card': t.card,
-    '--popover': t.card,
-    '--muted': t.muted,
-    '--muted-foreground': t.mutedForeground,
-    '--border': t.border,
-    '--input': t.border,
-  } as React.CSSProperties
-}
-
-export function LiveInvitation({ config }: { config: InvitationConfig }) {
+export function LiveInvitation({ config, forceState }: { config: InvitationConfig; /** e.g. 'preview' from the editor */ forceState?: InvitationState }) {
   const reduced = useReducedMotion()
-  const [state, setState] = useState<InvitationState>('live')
+  const [state, setState] = useState<InvitationState>(forceState ?? 'live')
   const [phase, setPhase] = useState<Phase>(config.password.enabled ? 'gate' : 'opener')
   const [started, setStarted] = useState(false)
   const [run, setRun] = useState(0) // bumps to replay the opener and reset the RSVP
@@ -77,13 +57,14 @@ export function LiveInvitation({ config }: { config: InvitationConfig }) {
   // State from the dates or ?preview=1, and a remembered password (client only).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    setState(params.get('preview') === '1' ? 'preview' : stateFromDates(config, new Date()))
+    if (forceState) setState(forceState)
+    else setState(params.get('preview') === '1' ? 'preview' : stateFromDates(config, new Date()))
     if (config.password.enabled) {
       try {
         if (localStorage.getItem(unlockKey(config.slug)) === '1') setPhase('opener')
       } catch {}
     }
-  }, [config])
+  }, [config, forceState])
 
   // Hide the sticky reply button while the RSVP section is on screen.
   useEffect(() => {
@@ -143,7 +124,7 @@ export function LiveInvitation({ config }: { config: InvitationConfig }) {
   const afterEvent = state === 'afterEvent'
   const rsvpMode = state === 'preview' ? 'preview' : state === 'rsvpClosed' || afterEvent ? 'closed' : 'open'
   const onPage = phase === 'page'
-  const vars = themeVars(config.theme)
+  const vars = themeStyle(config.theme)
 
   if (phase === 'gate') {
     return (

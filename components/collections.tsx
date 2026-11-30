@@ -19,7 +19,7 @@ export function Collections() {
       <ul className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 md:mx-auto md:grid md:max-w-7xl md:grid-cols-2 md:gap-x-6 md:gap-y-12 md:overflow-visible md:px-8 lg:grid-cols-4">
         {collections.map((c, i) => (
           <li key={c.name} className={cn('w-[78%] shrink-0 snap-start md:w-auto', i % 2 === 1 && 'lg:mt-16')}>
-            <article className="group">
+            <article className="group relative">
               <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-muted">
                 <Image
                   src={c.image || '/placeholder.svg'}
@@ -39,7 +39,13 @@ export function Collections() {
                 className="mt-1 font-serif text-[1.7rem] italic leading-tight"
                 style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}
               >
-                {c.name}
+                {'template' in c ? (
+                  <a href={`/ph/create/${c.template}`} className="after:absolute after:inset-0 hover:text-primary">
+                    {c.name}
+                  </a>
+                ) : (
+                  c.name
+                )}
               </h3>
               <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Pieces in the complete set">
                 {c.suite.map((s) => (
@@ -50,6 +56,7 @@ export function Collections() {
               </ul>
               <p className="mt-3 text-sm">
                 complete set <span className="font-serif text-base">₱{prices.complete}</span>
+                {'template' in c && <span className="ml-2 font-semibold text-primary">· personalize →</span>}
               </p>
             </article>
           </li>

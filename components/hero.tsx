@@ -60,7 +60,7 @@ export function Hero() {
                 <p className="mt-[0.4cqw] font-serif text-[length:1.55cqw] leading-none">at eighteen</p>
                 <span className="my-[1.4cqw] block h-px w-1/3 bg-current opacity-50" />
                 <p className="text-[length:0.95cqw] leading-relaxed">
-                  saturday · 14 february 2027
+                  sunday · 14 february 2027
                   <br />
                   The Manila Hotel
                 </p>

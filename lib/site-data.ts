@@ -112,6 +112,8 @@ const completeSetChips = ['live', 'image', 'reel', 'print']
 export const collections = [
   {
     name: 'Capiz at Dusk',
+    /** Has an editor at /ph/create/<template>. Other designs get one as they're built. */
+    template: 'capiz-at-dusk',
     for: 'debuts & weddings',
     suite: completeSetChips,
     foil: true,

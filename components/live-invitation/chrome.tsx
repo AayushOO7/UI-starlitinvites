@@ -81,7 +81,7 @@ export function PasswordGate({ config, onUnlock }: { config: InvitationConfig; o
 
 export function PreviewRibbon() {
   return (
-    <div aria-hidden="true" className="absolute right-0 top-0 size-32 overflow-hidden">
+    <div aria-hidden="true" className="absolute right-0 top-14 size-32 overflow-hidden">
       <div className="absolute right-[-2.6rem] top-[1.6rem] w-44 rotate-45 bg-primary py-1.5 text-center text-xs font-semibold uppercase tracking-[0.3em] text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
         preview
       </div>
