@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <radialGradient id="pearl" cx="30%" cy="25%" r="85%">
+      <stop offset="0" stop-color="#fdfaf2" />
+      <stop offset="0.6" stop-color="#ece0cb" />
+      <stop offset="1" stop-color="#dcc8aa" />
+    </radialGradient>
+  </defs>
+  <rect width="32" height="32" rx="7" fill="#6b4934" />
+  <rect x="3" y="3" width="12" height="12" rx="2" fill="url(#pearl)" />
+  <rect x="17" y="3" width="12" height="12" rx="2" fill="url(#pearl)" />
+  <rect x="3" y="17" width="12" height="12" rx="2" fill="url(#pearl)" />
+  <rect x="17" y="17" width="12" height="12" rx="2" fill="url(#pearl)" />
+</svg>

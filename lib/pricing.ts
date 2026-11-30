@@ -1,0 +1,41 @@
+// Launch prices (PHP). Source of truth: docs/functional-requirements.md §1.2.
+// Every page reads prices from here so they never drift apart.
+
+export const prices = {
+  complete: 499,
+  live: 399,
+  image: 49,
+  reel: 199,
+  rsvpPlus: 99, // at checkout, only with the Live Invitation
+  rsvpPlusLater: 149, // bought later from the dashboard
+  customFrom: 999,
+  rerender: 49, // after the one free fix within 48 h
+} as const
+
+// What the complete set would cost piece by piece (₱647) and the saving (₱148).
+export const completeSeparately = prices.live + prices.image + prices.reel
+export const completeSaving = completeSeparately - prices.complete
+
+/** 1499 → "1,499" (the ₱ sign is set separately, smaller, in the UI). */
+export function formatPeso(amount: number) {
+  return amount.toLocaleString('en-PH')
+}
+
+export const completeSet = [
+  { name: 'Live Invitation', detail: 'one link with an opener, music and RSVP' },
+  { name: 'invitation image', detail: 'feed 4:5 + story 9:16' },
+  { name: 'vertical reel', detail: '15 to 30 seconds, with music' },
+  { name: 'print-ready PDF', detail: '5×7 with bleed, for lola' },
+] as const
+
+export const completeExtras = [
+  'RSVP page with a live guest list',
+  'QR code to your invitation on every file',
+  'one free fix within 48 hours',
+] as const
+
+export const singlePieces = [
+  { name: 'Live Invitation', price: prices.live, filesOnly: false },
+  { name: 'Image', price: prices.image, filesOnly: true },
+  { name: 'Reel', price: prices.reel, filesOnly: true },
+] as const

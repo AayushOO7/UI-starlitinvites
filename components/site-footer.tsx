@@ -1,0 +1,66 @@
+import { MessageCircle } from 'lucide-react'
+import { CreateButton } from '@/components/create-sheet'
+import { Banderitas, CapizWindow } from '@/components/motifs'
+import { Logo } from '@/components/site-header'
+import { messengerUrl } from '@/lib/site-data'
+
+const socials = [
+  { label: 'Facebook', href: 'https://facebook.com/starlitinvites' },
+  { label: 'Instagram', href: 'https://instagram.com/starlitinvites' },
+  { label: 'TikTok', href: 'https://tiktok.com/@starlitinvites' },
+]
+
+export function SiteFooter() {
+  return (
+    <footer className="relative bg-ink pb-32 text-paper md:pb-10">
+      <Banderitas count={44} className="px-2" />
+      <div className="mx-auto max-w-7xl px-5 pt-16 md:px-8 md:pt-24">
+        <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-xl">
+            <p
+              className="font-serif text-5xl leading-[0.95] tracking-tight text-balance md:text-7xl"
+              style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}
+            >
+              let’s make it <em className="text-foil">memorable.</em>
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <CreateButton variant="ink" />
+              <a
+                href={messengerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-full border border-paper/30 px-6 font-semibold hover:bg-paper/10"
+              >
+                <MessageCircle className="size-5" aria-hidden="true" />
+                chat with us on Messenger
+              </a>
+            </div>
+          </div>
+          <CapizWindow cols={5} rows={4} className="hidden w-48 rotate-[3deg] md:grid" />
+        </div>
+
+        <div className="mt-16 flex flex-col gap-8 border-t border-paper/15 pt-8 md:flex-row md:items-center md:justify-between">
+          <div className="[&_a]:text-paper">
+            <Logo />
+            <p className="mt-2 text-sm text-paper/60">Made with love (and a lot of kape) for Filipino families.</p>
+          </div>
+          <ul className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
+            {socials.map((s) => (
+              <li key={s.label}>
+                <a href={s.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-foil hover:underline">
+                  {s.label}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href="mailto:hello@starlitinvites.com" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-foil hover:underline">
+                hello@starlitinvites.com
+              </a>
+            </li>
+          </ul>
+        </div>
+        <p className="mt-6 text-xs text-paper/50">© 2026 starlit invites. All rights reserved.</p>
+      </div>
+    </footer>
+  )
+}

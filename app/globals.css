@@ -1,0 +1,224 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-foil: var(--foil);
+  --color-leaf: var(--leaf);
+  --color-kraft: var(--kraft);
+
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+  --paper: oklch(0.952 0.019 82);
+  --ink: oklch(0.23 0.028 20);
+  --foil: oklch(0.7 0.105 74);
+  --leaf: oklch(0.43 0.065 148);
+  --kraft: oklch(0.89 0.035 75);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: oklch(0.978 0.011 85);
+  --card-foreground: var(--ink);
+  --popover: oklch(0.978 0.011 85);
+  --popover-foreground: var(--ink);
+  --primary: oklch(0.53 0.165 32);
+  --primary-foreground: oklch(0.985 0.01 85);
+  --secondary: var(--kraft);
+  --secondary-foreground: var(--ink);
+  --muted: oklch(0.915 0.024 80);
+  --muted-foreground: oklch(0.44 0.035 40);
+  --accent: var(--foil);
+  --accent-foreground: var(--ink);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.85 0.03 72);
+  --input: oklch(0.85 0.03 72);
+  --ring: oklch(0.53 0.165 32);
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* banig: two-tone palm-mat weave */
+  .banig {
+    background-color: oklch(0.62 0.12 45);
+    background-image:
+      repeating-linear-gradient(45deg, oklch(0.86 0.05 80) 0 5px, transparent 5px 10px),
+      repeating-linear-gradient(-45deg, oklch(0.5 0.12 35 / 0.55) 0 5px, transparent 5px 10px);
+  }
+
+  /* calado: scalloped embroidered edge, sits on top of an ink section */
+  .scallop-top {
+    height: 14px;
+    background: radial-gradient(circle at 50% 0, transparent 9px, var(--ink) 9.5px) 0 0 / 22px 14px repeat-x;
+  }
+  .scallop-bottom {
+    height: 14px;
+    background: radial-gradient(circle at 50% 100%, transparent 9px, var(--ink) 9.5px) 0 0 / 22px 14px repeat-x;
+  }
+
+  .flag {
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .stitch {
+    background-image: linear-gradient(to right, currentColor 55%, transparent 55%);
+    background-size: 10px 1px;
+    background-repeat: repeat-x;
+  }
+}
+
+@keyframes kenburns {
+  from {
+    transform: scale(1.02) translateY(0);
+  }
+  to {
+    transform: scale(1.14) translateY(-2%);
+  }
+}
+
+@keyframes reel-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+/* gold sparkles drifting up from an opened envelope; set --dx / --dy per sparkle */
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, -40px)) scale(1) rotate(90deg);
+  }
+}
+
+/* a quick ring when the wax seal cracks */
+@keyframes burst {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.animate-kenburns {
+  animation: kenburns 4.2s ease-out forwards;
+}
+.animate-reel-progress {
+  animation: reel-progress var(--reel-duration, 3800ms) linear forwards;
+}
+.animate-rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.animate-sway {
+  animation: sway 5s ease-in-out infinite;
+  transform-origin: top center;
+}
+.animate-drift {
+  animation: drift 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.animate-burst {
+  animation: burst 0.6s cubic-bezier(0, 0, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-kenburns,
+  .animate-rise,
+  .animate-sway {
+    animation: none;
+  }
+  .animate-drift,
+  .animate-burst {
+    animation: none;
+    opacity: 0;
+  }
+}
