@@ -109,6 +109,9 @@ export function FooterCredit({ config }: { config: InvitationConfig }) {
         <StarMark id={markId} className="size-5" />
         made with <span className="font-serif italic text-paper">starlit invites</span> · create your own
       </a>
+      <p className="font-serif text-sm italic text-foil" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>
+        because you’re a star.
+      </p>
       <div>
         <button
           type="button"

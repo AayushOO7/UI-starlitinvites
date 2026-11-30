@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { flagColors } from '@/components/motifs'
+import { flagColors, Sparkle } from '@/components/motifs'
 import { cn } from '@/lib/utils'
 
 export function useReducedMotion() {
@@ -75,7 +75,7 @@ export function Eyebrow({ children, tone = 'light', className }: { children: Rea
         className,
       )}
     >
-      <span className="inline-block size-1.5 rotate-45 bg-current" aria-hidden="true" />
+      <Sparkle />
       {children}
     </p>
   )
