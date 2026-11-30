@@ -23,14 +23,18 @@ If a spec and the FR doc disagree, the FR doc wins. Ask the founder when somethi
 - **Allowed:** `pnpm install` (from the existing `pnpm-lock.yaml`), `pnpm dev`, `pnpm build`, and opening the site in a browser (Playwright screenshots at 390 px and 1440 px are fine).
 - **Still not allowed:**
   - **No new packages** (no `pnpm add`, no new entries in `package.json`) without asking the founder first.
-  - **No git** (see below).
+  - Git is allowed only as described in "Git: commit and push every task" below.
 - Still be careful: only import packages already in `package.json`, use lucide-react icon names that exist, keep TypeScript correct (`pnpm exec tsc --noEmit`, because `next.config.mjs` has `ignoreBuildErrors: true` and `pnpm build` skips type checks), and use Tailwind v4 classes.
 - `pnpm dev` writes an `AGENTS.md` (Next.js 16's notes for AI agents). Leave it; it is harmless.
 - Stack (for reference): Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4 (CSS-first config in `app/globals.css`), shadcn (base-nova style, `@base-ui/react`), lucide-react, `next/font`. `next.config.mjs` has `ignoreBuildErrors: true`.
-- **No git for now (founder's rule).**
-  - Don't run `git init`, `git commit`, `git push` or any other git command, and don't suggest them. Use git only when the founder explicitly asks.
-  - Everything stays local. The project moves between laptops as a zipped folder.
-  - Without git there is no undo. Before rewriting or deleting an existing file, tell the founder which files will change. For big rewrites, keep a copy in `_backup/<date>/` first.
+- **Git: commit and push every task (founder's rule since 2026-11-30).**
+  - The repo is `AayushOO7/UI-starlitinvites` on GitHub. Work on `main`.
+  - When a task is done (build passes, CLAUDE.md updated), **commit and push to `main`** without asking. Use one commit per task with a clear message (e.g. "B3 editor: …"). Also commit small fixes the founder asks for.
+  - Before pushing, run `git pull --rebase origin main` in case the founder pushed from their laptop. If it conflicts, stop and ask.
+  - Never force-push, rewrite history, or delete branches. Never commit `node_modules`, `.next`, `.env*` or secrets (`.gitignore` already covers these and `_backup/`).
+  - If a push fails, say so plainly and leave the commit in place. Never report work as pushed until `git push` has succeeded.
+  - Backups in `_backup/<date>/` are still made before big rewrites (they're git-ignored and stay on the machine).
+  - The founder's laptop gets the work with `git pull origin main`. Zipping the folder still works too.
 
 ## Step routine (every build step follows this)
 1. **Read** the step's spec in `docs/page-specs.md` (Block A + its B-section) and the related FRs in `docs/functional-requirements.md`.
@@ -43,11 +47,12 @@ If a spec and the FR doc disagree, the FR doc wins. Ask the founder when somethi
    - replace `#anchor` links that now have real pages.
 4. **Check:** run `pnpm build` (and `pnpm exec tsc --noEmit`), fix errors, and check the page at 390 px and 1440 px.
 5. **Update this file:** Progress, the code map and Decisions.
-6. **Report** changed files, URLs, differences from the spec and a "check by eye" list, then **stop and wait for the founder**.
+6. **Commit and push** to `main` (see "Git" above).
+7. **Report** changed files, URLs, differences from the spec and a "check by eye" list, then **stop and wait for the founder**.
 
 ## Existing code map
 - `app/layout.tsx`: fonts (Fraunces with SOFT/WONK/opsz axes + italic; Hanken Grotesk) and metadata.
-- `app/globals.css`: **the design system**: oklch tokens (`paper`, `ink`, `foil`, `leaf`, `kraft`, `primary` terracotta), radius, paper-grain body texture, motif utilities (`.banig`, `.scallop-top/bottom`, `.flag`, `.stitch`) and keyframes (`kenburns`, `reel-progress`, `rise`, `sway`, plus `drift` for gold sparkles and `burst` for the seal-crack ring) with reduced-motion fallbacks.
+- `app/globals.css`: **the design system**: oklch tokens (`paper`, `ink`, `foil`, `leaf`, `kraft`, `primary` terracotta), radius, paper-grain body texture, motif utilities (`.banig`, `.scallop-top/bottom`, `.flag`, `.stitch`) and keyframes (`kenburns`, `reel-progress`, `rise`, `sway`, plus `drift` for gold sparkles, `burst` for the seal-crack ring, and `fall` / `confetti` / `twinkle` for the Live Invitation) with reduced-motion fallbacks.
 - `app/page.tsx`: the home page composition.
 - `components/`:
   - **Layout:** `site-header` (sticky, banderitas, mobile bottom-sheet nav, `Logo`), `site-footer` (ink, big serif close, Messenger CTA), `sticky-cta` (mobile bottom bar), `section-heading` (eyebrow + serif title), `bottom-sheet` (native `<dialog>`, a sheet on mobile and a modal on desktop).
@@ -57,10 +62,21 @@ If a spec and the FR doc disagree, the FR doc wins. Ask the founder when somethi
   - `ui/button.tsx`: the shadcn button.
   - **Live Invitation demo:** `live-invitation-demo` (`LiveInvitationDemo`): a looping phone mockup (opener → scratch the gold heart → scrolling page → RSVP confetti). Sized in `cqw`, so it scales to any width. Transform/opacity only, pauses offscreen, has a pause button, and shows a still page under reduced motion. Props: `name`, `initial`, `line`, `date`, `venue`, `image` (the 18 roses / program content is debut sample text). Its opener uses `Envelope`. Used in `hero` and `formats`; reuse it in B8/B9.
   - `motifs` exports `flagColors` (the banderitas palette, also used for confetti).
+  - **Live Invitation page (B2):** `components/live-invitation/`:
+    - `live-invitation.tsx`: `LiveInvitation`, the guest page. Runs password gate → opener → sections in config order, plus the fixed column layer (particles, preview ribbon, mute button), the desktop blurred backdrop and the details card.
+    - `opener.tsx`: full-screen night sky around `Envelope`. The tap starts the music; there's a skip link.
+    - `scratch-reveal.tsx`: a canvas foil heart with gold dust; at 60% scratched, the rest fades and confetti pops; "reveal it for me" fallback. Canvas colors are hex copies of the foil tokens, because older in-app browsers can't read `oklch()` on a canvas.
+    - `sections.tsx`: hero (photo loads on the tap, letter-by-letter write-on), countdown, message + sampaguita garland, gallery (arch / circle / capiz shapes), 18 roses/candles/treasures tabs, schedule, venue, dress code, gifts, FAQ, closing.
+    - `rsvp.tsx`: reply pills, name, party stepper, message, consent, honeypot. Saved in localStorage; modes `open | closed | preview`.
+    - `chrome.tsx`: `PasswordGate`, `PreviewRibbon`, `FooterCredit` (with a "report this page" bottom sheet), and the dev-only `StateSwitcher`.
+    - `motion.tsx`: `useReducedMotion`, `useInView`, `Rise`, `Eyebrow`, `ConfettiBurst` (20 pieces), `serifDisplay`.
+    - `particles.tsx`: stars / petals / snow, 10–14 pieces with fixed positions.
+    - `use-music.ts`: plays an `<audio>` file if `src` is set; otherwise a quiet placeholder music-box waltz made with the Web Audio API. Pauses when the tab is hidden.
+- `lib/invitations.ts`: Live Invitation configs (`InvitationConfig`: opener, reveal, particles, music, `sections[]` with order/visible, photos, content), the sample `bea-debut-2027`, `reservedSlugs` + `isReservedSlug()` (reuse in the B4 slug field), `getInvitation()`, `visibleSections()`, `stateFromDates()`, and calendar/maps link helpers.
 - `lib/site-data.ts`: all sample content, plus `totalDesigns` / `designCount()` for honest counts. `lib/pricing.ts`: **every price** (`prices`, `completeSeparately` ₱647, `completeSaving` ₱148, `completeSet`, `completeExtras`, `singlePieces`, `formatPeso()`). Never hard-code a price elsewhere. `lib/utils.ts`: `cn()`.
 - `app/icon.svg` (favicon) and `app/apple-icon.tsx` (180 px PNG generated at build time with `next/og`): the 2×2 capiz mark.
-- `public/images/`: the 15 photos used by the home page.
-- `_backup/2026-11-30/`: originals of every file B1 changed (from the v0 export).
+- `public/images/`: the 15 photos used by the home page (1.5–2.3 MB PNGs each; `next.config.mjs` has `images.unoptimized: true`). `public/images/invite/`: compressed WebP copies (38–108 KB) for the Live Invitation, plus a tiny `bea-backdrop.webp`.
+- `_backup/2026-11-30/`: originals of every file B1 changed (from the v0 export). `_backup/2026-11-30-run/`: `layout.tsx` and CLAUDE.md before the run setup. `_backup/2026-11-30-b2/`: `globals.css` and CLAUDE.md before B2.
 
 ## Non-negotiable rules
 1. **Keep the look.** Reuse the tokens, fonts, motifs and components above. Add no new colors, fonts or random styles. New shared components go in `components/`, following the same patterns (Tailwind classes, `cn()`, lowercase serif headlines, an eyebrow on every section, pill buttons).
@@ -87,7 +103,7 @@ If a spec and the FR doc disagree, the FR doc wins. Ask the founder when somethi
 ## Build order (one task at a time; show the founder after each)
 | # | Spec | Route(s) |
 |---|---|---|
-| 0 | Setup | Fix the missing icons (no git) |
+| 0 | Setup | Fix the missing icons |
 | 1 | B1 Home refresh | `/`: brand, English copy, Live Invitation first, new pricing, GCash FAQ |
 | 2 | B2 Live Invitation (hero product) | `/[slug]` (sample: `/bea-debut-2027`), config-driven sections |
 | 3 | B3 Editor | `/ph/create/[templateSlug]` |
@@ -110,7 +126,7 @@ This file is the handoff to the next Claude session, possibly on another laptop.
 1. Update **Progress** below: the step's status, its routes and files, and anything left unfinished.
 2. Add any new decision the founder makes to **Decisions made during UI work**. Also update `docs/functional-requirements.md` or `docs/plan.md` if the decision changes them.
 3. Update **Existing code map** when you add shared components, data files or libraries.
-4. No git (see "Run it"). The founder moves the project by zipping the folder, so everything the next session needs must be in this folder.
+4. Commit and push to `main` (see "Git" above), so the next session and the founder's laptop get everything.
 
 `docs/` is now the single source of truth, so don't rely on chat history or local Claude memory, because neither moves between laptops.
 
@@ -122,7 +138,7 @@ This file is the handoff to the next Claude session, possibly on another laptop.
 | 0 | Setup | **done** (2026-11-30) | Icons fixed: `app/icon.svg` + `app/apple-icon.tsx` (Next file conventions; the broken `icons` block was removed from `layout.tsx`). `pnpm install` (from the lockfile) and `pnpm build` pass; `tsc --noEmit` is clean. Added `metadataBase` (`https://starlitinvites.com`) in `app/layout.tsx` to clear the build warning (backup in `_backup/2026-11-30-run/`). |
 | 1 | B1 Home refresh | **done, built and viewed** (2026-11-30) | Check-by-eye results at 390 and 1440 px (Playwright): no horizontal scroll and no console errors; the hero phone + reel sit well on the photo; the hero button fits on one line at 390 px (52 px tall); the ₱ sign renders; the envelope opens (seal → card rises → settles); the formats cards (image feed + story, reel, PDF) look right; `MailOpen`, `Heart`, `Music`, `PartyPopper` resolve. Small leftover: the reel's pause button is ~43 px, just under the 44 px tap target. Original notes below. |
 | 1 (orig.) | B1 notes | code written 2026-11-30 | Route `/`. All 9 B1 changes are in place, plus the founder's follow-ups the same day: made-up designer credits removed, the envelope animation rebuilt, and premium polish (the formats section shows one design, Bea's debut, in every format, including a feed 4:5 + story 9:16 image card; design cards show "complete set ₱499"; the nav says "designs"). **Changed:** `app/layout.tsx`, `app/globals.css` (`drift` and `burst` keyframes), `lib/site-data.ts`, `components/{hero,formats,pricing,create-sheet,sticky-cta,site-header,site-footer,occasions,collections,stories,faq,envelope-reveal,reel-player,motifs}.tsx`. **New:** `components/envelope.tsx`, `components/live-invitation-demo.tsx`, `lib/pricing.ts`. Originals are in `_backup/2026-11-30/`. **Check by eye once the site runs:** (1) the hero phone + reel over the photo at 390 px and 1440 px (positioned by calculation); (2) the envelope sequence's timing and look, in "how it works" and in the phone demo's opener; (3) the formats image card (feed + story) and the reel card overlay; (4) whether the hero button "create your complete set · ₱499" fits on one line at 390 px; (5) that the lucide icons `MailOpen`, `Heart`, `Music`, `PartyPopper` resolve. **Leftovers:** links still point to `#anchors` until the other pages exist; the testimonials question is still open (below). |
-| 2 | B2 Live Invitation | not started | |
+| 2 | B2 Live Invitation | **done, built and viewed** (2026-11-30) | Route `/[slug]`, sample `/bea-debut-2027` (static, `noindex`, OG tags). Reserved words 404. **New:** `app/[slug]/page.tsx`, `lib/invitations.ts`, `components/live-invitation/*` (9 files), `public/images/invite/*.webp`. **Changed:** `app/globals.css` (`fall`, `confetti`, `twinkle` keyframes + reduced-motion fallbacks). States (dev switcher, bottom-left; hidden in production): live, password gate (prototype password "roses"), RSVP closed, after event, preview. `?preview=1` turns on preview in any build, for B8's "see the live invitation demo". Production first load before the tap: **~500 KB, no photos**. **Leftovers:** placeholder music until real tracks exist (`web.music.src`); OG image is `reel-1.png` until renders exist; footer "create your own" goes to `/?ref=<slug>` until B9 adds `/ph/<category>`; the drawn map is decorative (no map API); RSVP replies and reports are mock (localStorage / nothing sent). |
 | 3 | B3 Editor | not started | |
 | 4 | B4 Checkout | not started | |
 | 5 | B5 Pay | not started | |
@@ -136,7 +152,9 @@ This file is the handoff to the next Claude session, possibly on another laptop.
 
 ## Decisions made during UI work
 _(newest first; date + decision + why)_
-- 2026-11-30: The founder asked to commit this session's work to `main` on GitHub (`AayushOO7/UI-starlitinvites`) so it lives in the cloud. The "no git" rule still holds otherwise: commit or push only when the founder asks.
+- 2026-11-30: **Commit and push every task to `main`** (founder). This replaces the "no git" rule. Why: the work should live on GitHub, and the founder pulls it onto the laptop.
+- 2026-11-30 (B2, Claude's calls; tell the founder): Live Invitation configs live in `lib/invitations.ts`, not `lib/site-data.ts` as the spec says (per the "split `lib/` when it grows" rule). Guest-page photos are compressed WebP copies in `public/images/invite/`, because the originals are ~2 MB PNGs and image optimisation is off. The page password is a host on/off setting (off for Bea's sample). Music is a Web Audio placeholder until real tracks exist.
+- 2026-11-30: The founder asked to commit this session's work to `main` on GitHub (`AayushOO7/UI-starlitinvites`) so it lives in the cloud. The "no git" rule still holds otherwise: commit or push only when the founder asks. **Replaced** by the entry above.
 - 2026-11-30: Running is allowed (founder): `pnpm install`, `pnpm dev` and `pnpm build`. Still no git, and no new packages without asking. Every step follows the "Step routine" above. This replaces the code-only rule below.
 - 2026-11-30: Code-only phase (founder): no package installs, builds, dev server or browser checks until the founder says so, and never install from the public npm registry. Why: the registry on the first laptop kept failing, and the founder wants installs under their own control. **Replaced** by the entry above.
 - 2026-11-30: Better envelope opening plus premium polish (founder asked; details left to Claude). The opening is now one shared `Envelope` component (seal crack → flap → card rises and settles in front → gold stars), used by "how it works" and the phone demo, and meant for the B2 opener. The formats section shows one design in every format. Why: the old opening didn't feel premium enough.
@@ -153,5 +171,5 @@ _(newest first; date + decision + why)_
 ## Working style the founder expects
 - Brainstorm or propose first when a choice is unclear. Do only what was asked. Don't add extra pages or features.
 - After each page: say what changed, list the files, and give the URL to open. Note anything that differs from the specs.
-- Run `pnpm build` and check the page at 390 px and 1440 px after each step (see "Step routine"). No new packages and no git without asking.
+- Run `pnpm build` and check the page at 390 px and 1440 px after each step (see "Step routine"). No new packages without asking. Commit and push to `main` when each task is done.
 - Keep the founder's and partner's personal details out of code and any external service.

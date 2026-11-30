@@ -1,0 +1,494 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Image from 'next/image'
+import { Check, Flame, Flower2, Gem, MapPin, Navigation, Plus, X } from 'lucide-react'
+import type { InvitationConfig, PhotoShape } from '@/lib/invitations'
+import { mapsUrls } from '@/lib/invitations'
+import { cn } from '@/lib/utils'
+import { Eyebrow, Rise, serifDisplay, useInView } from './motion'
+
+// The scroll sections of a Live Invitation (B2 §3–11, §13). Each takes the config and renders one
+// block; LiveInvitation decides which ones show and in what order.
+
+function SectionTitle({ eyebrow, children, tone = 'light' }: { eyebrow: string; children: React.ReactNode; tone?: 'light' | 'dark' }) {
+  return (
+    <Rise className="text-center">
+      <Eyebrow tone={tone} className="justify-center">
+        {eyebrow}
+      </Eyebrow>
+      <h2 className="mt-3 font-serif text-4xl leading-[1.02] tracking-tight text-balance" style={serifDisplay}>
+        {children}
+      </h2>
+    </Rise>
+  )
+}
+
+/* ─── 3 · hero ─────────────────────────────────────────────────────────── */
+
+function WriteOn({ text, play }: { text: string; play: boolean }) {
+  // A calligraphy-style write-on: letters ink in one after another (opacity + a tiny lift).
+  return (
+    <span aria-label={text} className="inline-block">
+      {Array.from(text).map((ch, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className={cn(
+            'inline-block whitespace-pre transition-[opacity,transform] duration-500 motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none',
+            play ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0',
+          )}
+          style={{ transitionDelay: play ? `${200 + i * 70}ms` : '0ms' }}
+        >
+          {ch}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+export function Hero({
+  config,
+  loaded,
+  play,
+  afterEvent,
+}: {
+  config: InvitationConfig
+  /** Start loading the photo (on the opener tap). */
+  loaded: boolean
+  /** Play the write-on and Ken Burns (once the opener is gone). */
+  play: boolean
+  afterEvent: boolean
+}) {
+  const { celebrant, event, photos } = config
+  return (
+    <section aria-labelledby="li-name" className="relative">
+      <div className="relative aspect-[4/5] overflow-hidden bg-kraft">
+        {/* Rendered only after the opener tap, so the photo never weighs on the first load. */}
+        {loaded && (
+          <Image
+            src={photos.hero.src}
+            alt={photos.hero.alt}
+            fill
+            sizes="(min-width: 1024px) 430px, 100vw"
+            className={cn('object-cover object-top', play && 'animate-kenburns')}
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-ink/25 via-transparent to-paper" />
+      </div>
+      <div className="relative -mt-28 px-6 text-center">
+        <p className="font-serif text-3xl italic text-primary" style={serifDisplay}>
+          <WriteOn text={afterEvent ? 'thank you for celebrating' : 'you’re invited'} play={play} />
+        </p>
+        <h1 id="li-name" className="mt-2 font-serif text-6xl italic leading-[0.92] tracking-tight" style={serifDisplay}>
+          {celebrant.name}
+        </h1>
+        <p className="mt-2 font-serif text-2xl">{afterEvent ? celebrant.pastLine : celebrant.line}</p>
+        <Rise className="mt-6 flex flex-col items-center gap-1">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">{event.dateLabel}</p>
+          <p className="font-serif text-xl italic">
+            {event.timeLabel} · {event.venue.name}
+          </p>
+        </Rise>
+      </div>
+    </section>
+  )
+}
+
+/* ─── 4 · countdown ────────────────────────────────────────────────────── */
+
+function remaining(target: number, now: number) {
+  const s = Math.max(0, Math.floor((target - now) / 1000))
+  return [
+    [Math.floor(s / 86400), 'days'],
+    [Math.floor((s % 86400) / 3600), 'hours'],
+    [Math.floor((s % 3600) / 60), 'min'],
+    [s % 60, 'sec'],
+  ] as const
+}
+
+export function Countdown({ config }: { config: InvitationConfig }) {
+  const target = new Date(config.event.start).getTime()
+  const [now, setNow] = useState<number | null>(null)
+  const [ref, inView] = useInView<HTMLElement>('0px')
+
+  useEffect(() => {
+    setNow(Date.now())
+    if (!inView) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [inView])
+
+  return (
+    <section ref={ref} aria-label="Countdown to the party" className="px-6 py-12">
+      <SectionTitle eyebrow="counting down">the big night is almost here.</SectionTitle>
+      <Rise delay={120} className="mt-7 grid grid-cols-4 gap-2">
+        {remaining(target, now ?? target).map(([n, label]) => (
+          <div key={label} className="rounded-2xl bg-kraft px-1 py-4 text-center">
+            <p className="font-serif text-4xl leading-none tabular-nums">{now === null ? '–' : String(n).padStart(2, '0')}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{label}</p>
+          </div>
+        ))}
+      </Rise>
+    </section>
+  )
+}
+
+/* ─── 5 · message ──────────────────────────────────────────────────────── */
+
+function Garland() {
+  // A sampaguita garland hanging in a soft curve, swaying gently.
+  const flowers = Array.from({ length: 13 }, (_, i) => {
+    const t = i / 12
+    return { x: 6 + t * 88, y: 8 + Math.sin(t * Math.PI) * 26 }
+  })
+  return (
+    <div aria-hidden="true" className="animate-sway mx-auto w-64">
+      <svg viewBox="0 0 100 44" className="w-full overflow-visible">
+        <path d="M6 8 Q50 60 94 8" fill="none" stroke="currentColor" strokeWidth="0.6" className="text-leaf/70" />
+        {flowers.map((f, i) => (
+          <g key={i} transform={`translate(${f.x} ${f.y})`}>
+            {i % 2 === 0 && <ellipse cx="-2.6" cy="1.4" rx="2" ry="1" transform="rotate(30)" className="fill-leaf/70" />}
+            {[0, 72, 144, 216, 288].map((r) => (
+              <ellipse key={r} cx="0" cy="-1.9" rx="1.3" ry="2" transform={`rotate(${r})`} className="fill-card stroke-ink/15" strokeWidth="0.2" />
+            ))}
+            <circle r="0.8" className="fill-foil" />
+          </g>
+        ))}
+        <path d="M50 34 L48 44 M50 34 L52 44" stroke="currentColor" strokeWidth="0.6" className="text-leaf/70" />
+      </svg>
+    </div>
+  )
+}
+
+export function Message({ config, afterEvent }: { config: InvitationConfig; afterEvent: boolean }) {
+  const m = afterEvent ? config.content.afterEvent : config.content.message
+  return (
+    <section aria-label="A note from the family" className="bg-kraft/60 px-6 pb-14 pt-10 text-center">
+      <Garland />
+      <Rise className="mt-6">
+        <Eyebrow className="justify-center">{afterEvent ? 'from all of us' : 'a note from the family'}</Eyebrow>
+        <p className="mt-4 font-serif text-2xl italic leading-snug text-balance" style={serifDisplay}>
+          “{m.text}”
+        </p>
+        <p className="mt-5 text-sm text-muted-foreground">with love, {m.from}</p>
+      </Rise>
+    </section>
+  )
+}
+
+/* ─── 6 · gallery ──────────────────────────────────────────────────────── */
+
+function Shaped({ shape, children }: { shape: PhotoShape; children: React.ReactNode }) {
+  if (shape === 'capiz') {
+    return (
+      <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-[oklch(0.42_0.06_45)] p-[5px]">
+        <div className="relative size-full overflow-hidden rounded-[3px]">
+          {children}
+          {/* capiz window: pearly panes in a wooden grid */}
+          <span className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,oklch(0.99_0.01_90/0.25),transparent_60%)]" />
+          <span className="absolute inset-0 bg-[linear-gradient(90deg,oklch(0.42_0.06_45)_4px,transparent_4px),linear-gradient(0deg,oklch(0.42_0.06_45)_4px,transparent_4px)] bg-[length:33.4%_25%] bg-[position:-2px_-2px]" />
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div
+      className={cn(
+        'relative overflow-hidden border-4 border-card shadow-[0_10px_24px_-12px_oklch(0.23_0.028_20/0.45)]',
+        shape === 'arch' ? 'aspect-[4/5] rounded-t-full rounded-b-2xl' : 'mx-auto aspect-square w-[92%] rounded-full',
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+export function Gallery({ config }: { config: InvitationConfig }) {
+  const [ref, inView] = useInView<HTMLDivElement>()
+  // Native lazy-loading starts far ahead of the screen; only load the photos once we're close.
+  const [nearRef, near] = useInView<HTMLElement>('600px 0px')
+  return (
+    <section ref={nearRef} aria-label="Photos" className="py-12">
+      <div className="px-6">
+        <SectionTitle eyebrow="eighteen years in pictures">
+          a few of our <em className="text-primary">favorite</em> moments.
+        </SectionTitle>
+      </div>
+      <div
+        ref={ref}
+        className="no-scrollbar mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-6 px-6 pb-2"
+      >
+        {config.photos.gallery.map((p, i) => (
+          <figure key={p.src} className="w-[70%] shrink-0 snap-start self-center">
+            <Shaped shape={p.shape}>
+              {near && (
+                <Image
+                  src={p.src}
+                  alt={p.alt}
+                  fill
+                  sizes="300px"
+                  loading="lazy"
+                  className={cn(
+                    'object-cover transition-[opacity,transform] duration-1000 ease-out motion-reduce:scale-100 motion-reduce:opacity-100 motion-reduce:transition-none',
+                    inView ? 'scale-100 opacity-100' : 'scale-110 opacity-0',
+                  )}
+                  style={{ transitionDelay: inView ? `${i * 120}ms` : '0ms' }}
+                />
+              )}
+            </Shaped>
+          </figure>
+        ))}
+      </div>
+      <p className="mt-3 text-center text-xs text-muted-foreground">swipe for more →</p>
+    </section>
+  )
+}
+
+/* ─── 7 · 18 roses / candles / treasures ───────────────────────────────── */
+
+const listIcons = { roses: Flower2, candles: Flame, treasures: Gem } as const
+
+export function DebutLists({ config }: { config: InvitationConfig }) {
+  const lists = config.content.lists
+  const [active, setActive] = useState(0)
+  const list = lists[active]
+  const Icon = listIcons[list.key]
+
+  return (
+    <section aria-label="18 roses, candles and treasures" className="px-6 py-12">
+      <SectionTitle eyebrow="the eighteens">
+        the people who made her <em className="text-primary">who she is.</em>
+      </SectionTitle>
+      <div role="tablist" aria-label="Lists" className="mt-7 grid grid-cols-3 gap-1.5 rounded-full border border-ink/15 bg-card p-1">
+        {lists.map((l, i) => (
+          <button
+            key={l.key}
+            type="button"
+            role="tab"
+            id={`tab-${l.key}`}
+            aria-selected={i === active}
+            aria-controls={`panel-${l.key}`}
+            onClick={() => setActive(i)}
+            className={cn(
+              'min-h-11 rounded-full px-2 text-sm font-semibold transition-colors',
+              i === active ? 'bg-ink text-paper' : 'text-ink/70 hover:text-ink',
+            )}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+      <div key={list.key} role="tabpanel" id={`panel-${list.key}`} aria-labelledby={`tab-${list.key}`} className="mt-6">
+        <p className="text-center font-serif text-lg italic text-muted-foreground">{list.intro}</p>
+        <ol className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5">
+          {list.names.map((n, i) => (
+            <li
+              key={n}
+              className="animate-rise flex items-center gap-2 border-b border-ink/10 pb-2 text-[0.95rem]"
+              style={{ animationDelay: `${i * 35}ms` }}
+            >
+              <Icon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span className="min-w-0">{n}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+/* ─── 8 · schedule ─────────────────────────────────────────────────────── */
+
+export function Schedule({ config }: { config: InvitationConfig }) {
+  const items = config.content.schedule
+  return (
+    <section aria-label="The program" className="bg-kraft/60 px-6 py-12">
+      <SectionTitle eyebrow="the program">how the night unfolds.</SectionTitle>
+      <ol className="mt-8 flex flex-col">
+        {items.map((s, i) => (
+          <li key={s.time} className="relative flex gap-4 pb-6 last:pb-0">
+            {i < items.length - 1 && (
+              <span aria-hidden="true" className="absolute bottom-0 left-[1.4rem] top-12 w-px border-l-2 border-dotted border-ink/25" />
+            )}
+            <Rise delay={i * 80} className="flex gap-4">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-paper font-serif text-sm italic leading-none">
+                {s.time.replace(':00', '')}
+              </span>
+              <div className="pt-2.5">
+                <h3 className="font-serif text-xl leading-tight">{s.title}</h3>
+                {s.detail && <p className="mt-0.5 text-sm text-muted-foreground">{s.detail}</p>}
+              </div>
+            </Rise>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/* ─── 9 · venue ────────────────────────────────────────────────────────── */
+
+export function Venue({ config }: { config: InvitationConfig }) {
+  const { venue } = config.event
+  const urls = mapsUrls(config)
+  return (
+    <section aria-label="Venue" className="px-6 py-12">
+      <SectionTitle eyebrow="where">find your way to the party.</SectionTitle>
+      <Rise delay={100} className="mt-7 overflow-hidden rounded-[1.25rem] border border-ink/10 bg-card">
+        {/* a drawn map: light streets on kraft with a pin (no map API needed) */}
+        <div aria-hidden="true" className="relative h-40 bg-kraft">
+          <span className="absolute inset-0 bg-[linear-gradient(90deg,oklch(0.978_0.011_85/0.8)_6px,transparent_6px),linear-gradient(0deg,oklch(0.978_0.011_85/0.8)_6px,transparent_6px)] bg-[length:72px_56px] bg-[position:18px_10px]" />
+          <span className="absolute -left-6 top-1/2 h-4 w-[130%] -rotate-12 bg-card/90" />
+          <span className="absolute bottom-0 right-0 h-16 w-28 rounded-tl-[3rem] bg-[oklch(0.62_0.12_250)]/25" />
+          <span className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-full flex-col items-center">
+            <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
+              <MapPin className="size-5" />
+            </span>
+            <span className="mt-1 h-2 w-4 rounded-[50%] bg-ink/20" />
+          </span>
+        </div>
+        <div className="p-5">
+          <h3 className="font-serif text-2xl italic leading-tight" style={serifDisplay}>
+            {venue.name}
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">{venue.address}</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <a
+              href={urls.google}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-3 text-sm font-semibold text-paper transition-transform active:scale-[0.98]"
+            >
+              <MapPin className="size-4" aria-hidden="true" />
+              Google Maps
+            </a>
+            <a
+              href={urls.waze}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-ink px-3 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper"
+            >
+              <Navigation className="size-4" aria-hidden="true" />
+              Waze
+            </a>
+          </div>
+        </div>
+      </Rise>
+    </section>
+  )
+}
+
+/* ─── 10 · dress code ──────────────────────────────────────────────────── */
+
+export function DressCode({ config }: { config: InvitationConfig }) {
+  const d = config.content.dressCode
+  return (
+    <section aria-label="Dress code" className="bg-kraft/60 px-6 py-12">
+      <SectionTitle eyebrow="dress code">
+        <em className="text-primary">{d.name}</em>
+      </SectionTitle>
+      <Rise delay={100} className="mt-7 flex justify-center gap-4">
+        {d.swatches.map((s) => (
+          <div key={s.label} className="flex flex-col items-center gap-2">
+            <span className="size-14 rounded-full border-4 border-card shadow-[0_6px_14px_-8px_oklch(0.23_0.028_20/0.5)]" style={{ background: s.color }} />
+            <span className="text-xs text-muted-foreground">{s.label}</span>
+          </div>
+        ))}
+      </Rise>
+      <Rise delay={180} className="mt-8 flex flex-col gap-4">
+        <ul className="flex flex-wrap justify-center gap-2" aria-label="Yes, please">
+          {d.dos.map((x) => (
+            <li key={x} className="inline-flex items-center gap-1.5 rounded-full border border-leaf/30 bg-card px-3 py-1.5 text-sm">
+              <Check className="size-3.5 text-leaf" aria-hidden="true" />
+              {x}
+            </li>
+          ))}
+        </ul>
+        <ul className="flex flex-wrap justify-center gap-2" aria-label="Please skip">
+          {d.donts.map((x) => (
+            <li key={x} className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-sm text-muted-foreground">
+              <X className="size-3.5 text-primary" aria-hidden="true" />
+              {x}
+            </li>
+          ))}
+        </ul>
+      </Rise>
+    </section>
+  )
+}
+
+/* ─── 11 · gifts + FAQ ─────────────────────────────────────────────────── */
+
+export function Gifts({ config }: { config: InvitationConfig }) {
+  return (
+    <section aria-label="Gift notes" className="px-6 pt-12">
+      <Rise className="rounded-[1.25rem] border border-dashed border-foil/70 bg-card px-5 py-6 text-center">
+        <Eyebrow className="justify-center">about gifts</Eyebrow>
+        <p className="mt-3 font-serif text-lg italic leading-snug text-balance">{config.content.gifts}</p>
+      </Rise>
+    </section>
+  )
+}
+
+export function Faq({ config }: { config: InvitationConfig }) {
+  return (
+    <section aria-label="Good to know" className="px-6 py-12">
+      <SectionTitle eyebrow="good to know">a few quick answers.</SectionTitle>
+      <Rise delay={100} className="mt-6 border-t border-ink/15">
+        {config.content.faq.map((f) => (
+          <details key={f.q} className="group border-b border-ink/15">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-serif text-lg leading-snug [&::-webkit-details-marker]:hidden">
+              {f.q}
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-ink/20 transition-transform group-open:rotate-45 group-open:border-primary group-open:bg-primary group-open:text-primary-foreground">
+                <Plus className="size-4" aria-hidden="true" />
+              </span>
+            </summary>
+            <p className="pb-4 text-[0.95rem] leading-relaxed text-muted-foreground">{f.a}</p>
+          </details>
+        ))}
+      </Rise>
+    </section>
+  )
+}
+
+/* ─── 13 · closing ─────────────────────────────────────────────────────── */
+
+const closingStars = [[10, 22], [24, 62], [40, 14], [62, 70], [76, 28], [90, 56], [52, 40]] as const
+
+export function Closing({ config, afterEvent }: { config: InvitationConfig; afterEvent: boolean }) {
+  const words = config.content.closing.split(' ')
+  const last = words.pop()
+  return (
+    <section aria-label="Closing" className="relative">
+      <div className="scallop-top" aria-hidden="true" />
+      <div className="relative overflow-hidden bg-ink px-6 pb-14 pt-16 text-center text-paper">
+        {closingStars.map(([x, y], i) => (
+          <span
+            key={i}
+            aria-hidden="true"
+            className="animate-twinkle absolute size-1.5 rounded-full bg-foil"
+            style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${-i * 0.6}s` }}
+          />
+        ))}
+        <Rise>
+          <Eyebrow tone="dark" className="justify-center">
+            {afterEvent ? 'until the next one' : config.event.dateLabel}
+          </Eyebrow>
+          <p className="mt-4 font-serif text-6xl leading-[0.95] tracking-tight" style={serifDisplay}>
+            {afterEvent ? (
+              <>
+                thank <em className="text-foil">you!</em>
+              </>
+            ) : (
+              <>
+                {words.join(' ')} <em className="text-foil">{last}</em>
+              </>
+            )}
+          </p>
+          <p className="mt-4 font-serif text-lg italic text-paper/70">love, {config.celebrant.firstName}</p>
+        </Rise>
+      </div>
+    </section>
+  )
+}

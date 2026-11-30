@@ -187,6 +187,44 @@
   }
 }
 
+/* Live Invitation: petals and snow falling through the page; set --sway / --spin per piece */
+@keyframes fall {
+  from {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--sway, 24px), 112vh, 0) rotate(var(--spin, 240deg));
+  }
+}
+
+/* confetti pieces bursting out from a point; set --dx / --dy / --r per piece */
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(0.5);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, -60px)) rotate(var(--r, 180deg)) scale(1);
+  }
+}
+
+/* soft twinkle for ambient stars */
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .animate-kenburns {
   animation: kenburns 4.2s ease-out forwards;
 }
@@ -206,6 +244,15 @@
 .animate-burst {
   animation: burst 0.6s cubic-bezier(0, 0, 0.2, 1) both;
 }
+.animate-fall {
+  animation: fall var(--fall-duration, 12s) linear infinite;
+}
+.animate-confetti {
+  animation: confetti 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.animate-twinkle {
+  animation: twinkle var(--twinkle-duration, 3s) ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -217,8 +264,13 @@
     animation: none;
   }
   .animate-drift,
-  .animate-burst {
+  .animate-burst,
+  .animate-fall,
+  .animate-confetti {
     animation: none;
     opacity: 0;
+  }
+  .animate-twinkle {
+    animation: none;
   }
 }
