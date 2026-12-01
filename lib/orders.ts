@@ -40,7 +40,19 @@ export type Order = {
   email: string
   total: number
   createdAt: string
+  /** FR-26…FR-29: the order's payment state. */
+  status?: OrderStatus
+  /** When the customer tapped "I've paid" (awaiting verification). */
+  paidTapAt?: string
+  /** Set by the partner when she rejects a payment (FR-29). */
+  reject?: { reason: string; received?: number }
+  /** When the files were delivered (starts the 48 h free-fix window, FR-34). */
+  deliveredAt?: string
+  /** Free fixes used so far (2 within 48 h, then ₱49 each). */
+  fixesUsed?: number
 }
+
+export type OrderStatus = 'awaiting-payment' | 'awaiting-verification' | 'rejected' | 'expired' | 'rendering' | 'delivered'
 
 export function orderTotal(product: ProductKey, rsvpPlus: boolean) {
   return productPrice[product] + (rsvpPlus && hasLiveInvitation(product) ? prices.rsvpPlus : 0)
@@ -148,3 +160,71 @@ export function formatMobile(digits: string) {
 }
 
 export const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
+
+/* ─── links, messages and hours (B5/B6) ───────────────────────────────── */
+
+export const siteHost = 'starlitinvites.com'
+
+/** The private order link (FR-24, FR-36): /o/<id>-<token>. */
+export const orderPath = (o: Pick<Order, 'id' | 'token'>) => `/o/${o.id}-${o.token}`
+export const orderUrl = (o: Pick<Order, 'id' | 'token'>) => `https://${siteHost}${orderPath(o)}`
+
+/** The pre-filled Messenger message (FR-26). */
+export function paidMessage(o: Order, amount = o.total) {
+  return [
+    'Hi Starlit Invites! I’ve paid for my order.',
+    `Order code: ${o.code}`,
+    `Amount: ₱${amount}`,
+    `Order link: ${orderUrl(o)}`,
+    'Attaching my GCash screenshot.',
+  ].join('\n')
+}
+
+/** Payments are confirmed by hand, 8am–10pm Philippine time (FR-27). */
+export const confirmHours = { from: 8, to: 22 } as const
+
+export function phHour(now = new Date()) {
+  return (now.getUTCHours() + 8) % 24
+}
+
+export const isWithinHours = (now = new Date()) => {
+  const h = phHour(now)
+  return h >= confirmHours.from && h < confirmHours.to
+}
+
+/** Orders without an "I've paid" tap expire after 24 hours (FR-28). */
+export const expiryHours = 24
+export const freeFixHours = 48
+export const freeFixes = 2
+
+/** A sample order, so the pay and order pages also open on a device that didn't check out. */
+export function sampleOrder(): Order {
+  return {
+    code: sampleOrderCode,
+    id: '7k3q',
+    token: 'p9x2mf4t',
+    template: 'capiz-at-dusk',
+    product: 'complete',
+    rsvpPlus: false,
+    slug: 'bea-santos-debut-2027',
+    name: 'Grace Santos',
+    mobile: '9171234567',
+    email: '',
+    total: prices.complete,
+    createdAt: new Date().toISOString(),
+    status: 'awaiting-payment',
+  }
+}
+
+/** Finds a saved order by its private link part "<id>-<token>". */
+export function findOrderByLink(idToken: string): Order | null {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (!key?.startsWith('starlit:order:')) continue
+      const o = JSON.parse(localStorage.getItem(key) || 'null') as Order | null
+      if (o && `${o.id}-${o.token}` === idToken) return o
+    }
+  } catch {}
+  return null
+}

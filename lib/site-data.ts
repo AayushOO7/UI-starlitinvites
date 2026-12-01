@@ -188,3 +188,9 @@ export const faqs = [
 ] as const
 
 export const messengerUrl = 'https://m.me/starlitinvites'
+
+// Payment details shown on the pay page (B5). PLACEHOLDERS: the founder fills in the real GCash
+// account name and the Viber number before launch (never commit personal details until then).
+export const gcashAccountName = 'S•••••• I. (Starlit Invites)'
+export const viberNumber = '+639000000000'
+export const viberLabel = '0900 000 0000'

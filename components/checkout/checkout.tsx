@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, ArrowLeft, ArrowRight, Check, Copy, Loader2, Lock, Sparkles } from 'lucide-react'
+import { AlertCircle, ArrowRight, Check, Copy, Loader2, Sparkles } from 'lucide-react'
 import { Art } from '@/components/art'
 import { ShapedPhoto } from '@/components/editor/photo-frame'
 import { Sparkle } from '@/components/motifs'
-import { Logo } from '@/components/site-header'
+import { FlowHeader } from '@/components/flow-header'
 import { themeStyle } from '@/lib/invitations'
 import {
   checkSlug,
@@ -128,6 +128,7 @@ export function Checkout({ template }: { template: Template }) {
       email: form.email.trim(),
       total,
       createdAt: new Date().toISOString(),
+      status: 'awaiting-payment',
     })
     router.push(`/ph/pay/${sampleOrderCode}`)
   }
@@ -137,7 +138,7 @@ export function Checkout({ template }: { template: Template }) {
 
   return (
     <div className="min-h-dvh pb-32 lg:pb-16">
-      <CheckoutHeader template={template} />
+      <FlowHeader step="details" back={{ href: `/ph/create/${template.slug}`, label: 'edit design', short: 'edit' }} />
 
       <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 pt-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-14 lg:pt-12">
         <div className="min-w-0">
@@ -367,37 +368,6 @@ export function Checkout({ template }: { template: Template }) {
 }
 
 /* ─── pieces ───────────────────────────────────────────────────────────── */
-
-function CheckoutHeader({ template }: { template: Template }) {
-  return (
-    <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-3 md:px-8">
-        <a
-          href={`/ph/create/${template.slug}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-semibold hover:bg-muted md:px-3"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">edit design</span>
-          <span className="sm:hidden">edit</span>
-        </a>
-        <Logo className="scale-90" />
-        <ol aria-label="Steps" className="hidden items-center gap-2 text-sm md:flex">
-          <li className="inline-flex items-center gap-1.5 text-muted-foreground">
-            <Check className="size-4 text-leaf" aria-hidden="true" /> design
-          </li>
-          <li aria-hidden="true" className="h-px w-5 bg-ink/20" />
-          <li aria-current="step" className="font-semibold">
-            details
-          </li>
-          <li aria-hidden="true" className="h-px w-5 bg-ink/20" />
-          <li className="text-muted-foreground">pay</li>
-        </ol>
-        <span className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-semibold text-muted-foreground md:hidden">
-          <Lock className="size-3.5" aria-hidden="true" /> 2 of 3
-        </span>
-      </div>
-    </header>
-  )
-}
 
 function Dot({ on, className }: { on: boolean; className?: string }) {
   return (
@@ -714,7 +684,7 @@ function DevSwitcher({ onState }: { onState: (s: DevState) => void }) {
     { value: 'errors', label: 'show errors' },
   ]
   return (
-    <div className="fixed bottom-24 left-3 z-[80] text-sm lg:bottom-3">
+    <div className="fixed bottom-24 right-3 z-[80] text-sm lg:bottom-3">
       {open && (
         <div className="mb-2 w-56 rounded-2xl border border-ink/15 bg-card p-2 shadow-xl">
           <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-[0.18em] text-primary">dev · checkout</p>
