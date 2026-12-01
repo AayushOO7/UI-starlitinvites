@@ -52,6 +52,7 @@ export function Hero({
   loaded,
   play,
   afterEvent,
+  dateSecret = false,
 }: {
   config: InvitationConfig
   /** Start loading the photo (on the opener tap). */
@@ -59,6 +60,8 @@ export function Hero({
   /** Play the write-on and Ken Burns (once the opener is gone). */
   play: boolean
   afterEvent: boolean
+  /** The scratch reveal below shows the date, so the hero only teases it. */
+  dateSecret?: boolean
 }) {
   const { celebrant, event, photos } = config
   return (
@@ -87,10 +90,22 @@ export function Hero({
         </h1>
         <p className="mt-2 font-serif text-2xl">{afterEvent ? celebrant.pastLine : celebrant.line}</p>
         <Rise className="mt-6 flex flex-col items-center gap-1">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">{event.dateLabel}</p>
-          <p className="font-serif text-xl italic">
-            {event.timeLabel} · {event.venue.name}
-          </p>
+          {dateSecret ? (
+            <>
+              <p className="font-serif text-xl italic">{event.venue.name}</p>
+              <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                the date? scratch the heart below
+                <span aria-hidden="true" className="inline-block motion-safe:animate-bounce">↓</span>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">{event.dateLabel}</p>
+              <p className="font-serif text-xl italic">
+                {event.timeLabel} · {event.venue.name}
+              </p>
+            </>
+          )}
         </Rise>
       </div>
     </section>
@@ -376,7 +391,7 @@ export function Venue({ config }: { config: InvitationConfig }) {
           <h3 className="font-serif text-2xl italic leading-tight" style={serifDisplay}>
             {venue.name}
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">{venue.address}</p>
+          {venue.address && venue.address !== venue.name && <p className="mt-1 text-sm text-muted-foreground">{venue.address}</p>}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <a
               href={urls.google}

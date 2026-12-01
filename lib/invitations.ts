@@ -412,7 +412,7 @@ export function googleCalendarUrl(config: InvitationConfig) {
     action: 'TEMPLATE',
     text: config.celebrant.title.includes('’s') ? config.celebrant.title : `${config.celebrant.title}’s ${config.occasion}`,
     dates: `${fmt(config.event.start)}/${fmt(config.event.end)}`,
-    location: `${config.event.venue.name}, ${config.event.venue.address}`,
+    location: [config.event.venue.name, config.event.venue.address].filter(Boolean).join(', '),
     details: `Your invitation: https://starlitinvites.com/${config.slug}`,
   })
   return `https://calendar.google.com/calendar/render?${params}`
@@ -431,7 +431,7 @@ export function icsFile(config: InvitationConfig) {
     `DTSTART:${fmt(config.event.start)}`,
     `DTEND:${fmt(config.event.end)}`,
     `SUMMARY:${config.celebrant.title.includes('’s') ? config.celebrant.title : `${config.celebrant.title}'s ${config.occasion}`}`,
-    `LOCATION:${config.event.venue.name}\\, ${config.event.venue.address.replace(/,/g, '\\,')}`,
+    `LOCATION:${[config.event.venue.name, config.event.venue.address].filter(Boolean).join(', ').replace(/,/g, '\\,')}`,
     `URL:https://starlitinvites.com/${config.slug}`,
     'END:VEVENT',
     'END:VCALENDAR',

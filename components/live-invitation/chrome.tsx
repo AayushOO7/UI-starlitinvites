@@ -2,7 +2,6 @@
 
 import { useId, useState } from 'react'
 import { Lock, Settings2 } from 'lucide-react'
-import { BottomSheet } from '@/components/bottom-sheet'
 import { StarMark } from '@/components/motifs'
 import type { InvitationConfig, InvitationState } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
@@ -89,91 +88,21 @@ export function PreviewRibbon() {
   )
 }
 
-/* ─── footer credit + report ───────────────────────────────────────────── */
-
-const reasons = ['It’s spam or a scam', 'Someone is pretending to be someone else', 'Offensive photos or words', 'Something else']
+/* ─── footer credit ────────────────────────────────────────────────────── */
+// "report this page" was removed by the founder (2026-12-01); reports go through Messenger.
 
 export function FooterCredit({ config }: { config: InvitationConfig }) {
   const markId = useId()
-  const [open, setOpen] = useState(false)
-  const [reason, setReason] = useState<string | null>(null)
-  const [sent, setSent] = useState(false)
-
   return (
     <footer className="bg-ink px-6 pb-[max(6.5rem,calc(env(safe-area-inset-bottom)+6rem))] pt-6 text-center text-paper/60">
       {/* FR-58: links to the occasion's page with ?ref=<slug>. Points home until B9 adds /ph/<category>. */}
-      <a
-        href={`/?ref=${config.slug}`}
-        className="inline-flex min-h-11 items-center gap-2 text-sm hover:text-paper"
-      >
+      <a href={`/?ref=${config.slug}`} className="inline-flex min-h-11 items-center gap-2 text-sm hover:text-paper">
         <StarMark id={markId} className="size-5" />
         made with <span className="font-serif italic text-paper">starlit invites</span> · create your own
       </a>
       <p className="font-serif text-sm italic text-foil" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>
         because you’re a star.
       </p>
-      <div>
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(true)
-            setSent(false)
-            setReason(null)
-          }}
-          className="inline-flex min-h-11 items-center text-xs underline underline-offset-4 hover:text-paper"
-        >
-          report this page
-        </button>
-      </div>
-
-      <BottomSheet open={open} onClose={() => setOpen(false)} title={sent ? 'thank you for telling us.' : 'report this page'}>
-        {sent ? (
-          <div className="text-ink">
-            <p className="leading-relaxed text-muted-foreground">
-              We’ll take a look within a day. If the page breaks our rules, we take it down.
-            </p>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-6 font-semibold text-paper"
-            >
-              done
-            </button>
-          </div>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (reason) setSent(true)
-            }}
-            className="text-ink"
-          >
-            <p className="mb-4 text-sm text-muted-foreground">What’s wrong with this invitation? Your report is anonymous.</p>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="sr-only">Reason</legend>
-              {reasons.map((r) => (
-                <label
-                  key={r}
-                  className={cn(
-                    'flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-left',
-                    reason === r ? 'border-primary bg-primary/5' : 'border-border',
-                  )}
-                >
-                  <input type="radio" name="reason" checked={reason === r} onChange={() => setReason(r)} className="accent-[var(--primary)]" />
-                  {r}
-                </label>
-              ))}
-            </fieldset>
-            <button
-              type="submit"
-              disabled={!reason}
-              className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)] disabled:opacity-50"
-            >
-              send report
-            </button>
-          </form>
-        )}
-      </BottomSheet>
     </footer>
   )
 }

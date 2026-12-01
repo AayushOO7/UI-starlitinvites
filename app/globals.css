@@ -218,6 +218,24 @@
   }
 }
 
+/* a slow, gentle heartbeat */
+@keyframes heartbeat {
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.035);
+  }
+  30% {
+    transform: scale(0.995);
+  }
+  45% {
+    transform: scale(1.02);
+  }
+}
+
 /* a quick, springy pop for a just-selected choice */
 @keyframes pop {
   0% {
@@ -277,6 +295,10 @@
 .animate-pop {
   animation: pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+.animate-heartbeat {
+  animation: heartbeat 2.8s ease-in-out 1.2s infinite;
+  transform-origin: 50% 55%;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -295,7 +317,8 @@
     opacity: 0;
   }
   .animate-twinkle,
-  .animate-pop {
+  .animate-pop,
+  .animate-heartbeat {
     animation: none;
   }
 }

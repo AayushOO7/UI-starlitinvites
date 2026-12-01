@@ -139,15 +139,10 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
     switch (type) {
       case 'reveal':
         return config.web.reveal === 'scratch' ? (
-          <ScratchReveal
-            key={`reveal-${run}`}
-            name={config.celebrant.name}
-            line={afterEvent ? config.celebrant.pastLine : config.celebrant.line}
-            reduced={reduced}
-          />
+          <ScratchReveal key={`reveal-${run}`} config={config} reduced={reduced} />
         ) : null
       case 'hero':
-        return <Hero config={config} loaded={started} play={onPage} afterEvent={afterEvent} />
+        return <Hero config={config} loaded={started} play={onPage} afterEvent={afterEvent} dateSecret={dateSecret} />
       case 'countdown':
         return <Countdown config={config} />
       case 'calendar':
@@ -178,6 +173,8 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
   }
 
   const sections = visibleSections(config, state)
+  // When the scratch reveal is on the page, the hero keeps the date a secret (no repeating it).
+  const dateSecret = !afterEvent && config.web.reveal === 'scratch' && sections.some((s) => s.type === 'reveal')
   const openerProps = { config, reduced, afterEvent, onStart: startOpening, onDone: finishOpening }
 
   return (
@@ -235,7 +232,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
           </div>
         </main>
         <aside className="hidden lg:block">
-          <DetailsCard config={config} afterEvent={afterEvent} rsvpOpen={rsvpMode === 'open'} />
+          <DetailsCard config={config} afterEvent={afterEvent} rsvpMode={rsvpMode} dateSecret={dateSecret} />
         </aside>
       </div>
 
@@ -272,7 +269,26 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
 }
 
 /** Desktop only: the essentials beside the phone column. */
-function DetailsCard({ config, afterEvent, rsvpOpen }: { config: InvitationConfig; afterEvent: boolean; rsvpOpen: boolean }) {
+function DetailsCard({
+  config,
+  afterEvent,
+  rsvpMode,
+  dateSecret,
+}: {
+  config: InvitationConfig
+  afterEvent: boolean
+  rsvpMode: 'open' | 'closed' | 'preview'
+  /** Keep the date hidden until the guest scratches the heart (no spoilers). */
+  dateSecret: boolean
+}) {
+  const [revealed, setRevealed] = useState(false)
+  useEffect(() => {
+    const on = () => setRevealed(true)
+    window.addEventListener('starlit:date-revealed', on)
+    return () => window.removeEventListener('starlit:date-revealed', on)
+  }, [])
+  const hideDate = dateSecret && !revealed
+  const rsvpOpen = rsvpMode === 'open'
   const { celebrant, event, rsvp } = config
   return (
     <div className="sticky top-10 mt-10 w-80 rounded-[1.75rem] border border-ink/10 bg-card/90 p-7 shadow-[0_20px_40px_-20px_oklch(0.23_0.028_20/0.4)] backdrop-blur-sm">
@@ -282,7 +298,7 @@ function DetailsCard({ config, afterEvent, rsvpOpen }: { config: InvitationConfi
         <div>
           <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">when</dt>
           <dd className="mt-1">
-            {event.dateLabel}
+            {hideDate ? <span className="italic text-muted-foreground">scratch the heart to see ✦</span> : event.dateLabel}
             <br />
             {event.timeLabel} onwards
           </dd>
@@ -293,14 +309,20 @@ function DetailsCard({ config, afterEvent, rsvpOpen }: { config: InvitationConfi
             <span className="font-serif text-lg italic" style={serifDisplay}>
               {event.venue.name}
             </span>
-            <br />
-            <span className="text-muted-foreground">{event.venue.address}</span>
+            {event.venue.address && event.venue.address !== event.venue.name && (
+              <>
+                <br />
+                <span className="text-muted-foreground">{event.venue.address}</span>
+              </>
+            )}
           </dd>
         </div>
         {!afterEvent && (
           <div>
             <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">RSVP</dt>
-            <dd className="mt-1">{rsvpOpen ? `by ${rsvp.deadlineLabel}` : 'closed'}</dd>
+            <dd className="mt-1">
+              {rsvpMode === 'open' ? `by ${rsvp.deadlineLabel}` : rsvpMode === 'preview' ? 'opens once your order is confirmed' : 'closed'}
+            </dd>
           </div>
         )}
       </dl>

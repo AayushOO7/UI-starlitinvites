@@ -507,7 +507,13 @@ export function StepPanel(props: Props) {
       {step === 'photos' && (
         <div>
           <h2 className="font-serif text-2xl">photos</h2>
-          <p className="mb-4 mt-1 text-sm text-muted-foreground">Up to {template.frames.length}. The main photo is needed; the rest are optional.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Only <span className="font-semibold text-ink">1 photo is needed</span>: your main photo. The other {template.frames.length - 1} are optional.
+          </p>
+          <p className="mb-4 mt-2 rounded-xl bg-muted px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+            Photos marked “sample” just show the design. They’re never put on your invitation: swap them for yours, or leave them and
+            they’ll be left out.
+          </p>
           <PhotoEditor frames={template.frames} photos={draft.photos} onChange={onPhoto} errorKeys={errors.map((e) => e.key)} />
         </div>
       )}

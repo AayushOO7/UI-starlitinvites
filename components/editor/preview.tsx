@@ -242,7 +242,11 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
                       photo={draft.photos[fr.id]}
                       className="animate-rise w-[calc(50%-0.375rem)] max-w-[8.5rem]"
                       style={{ animationDelay: `${i * 90}ms` } as React.CSSProperties}
-                    />
+                    >
+                      {draft.photos[fr.id]?.sample && (
+                        <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-ink/75 px-2 py-0.5 text-[0.6rem] font-semibold text-paper">sample</span>
+                      )}
+                    </ShapedPhoto>
                   ))}
                 </Editable>
               </div>

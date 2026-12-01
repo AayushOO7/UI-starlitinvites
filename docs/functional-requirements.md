@@ -262,7 +262,7 @@ flowchart LR
 - **FR-56:** The RSVP is never blocked by limits on our side. After the RSVP deadline, the form shows "RSVP closed, please contact the host".
 - **FR-57:** Password-protected pages ask for the password first; it is remembered on that device.
 - **FR-58:** Footer: "Made with Starlit Invites: create your own invitation", linking to the matching category page with `?ref=<slug>`.
-- **FR-59:** Small "Report this page" link (abuse or misuse) that feeds the admin queue.
+- **FR-59:** ~~Small "Report this page" link (abuse or misuse) that feeds the admin queue.~~ **Removed from the guest page by the founder (2026-12-01)**; misuse is reported through Messenger for now.
 - **FR-60:** The page is hidden from search engines (`noindex`) by default.
 
 ---

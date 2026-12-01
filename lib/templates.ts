@@ -380,8 +380,9 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
   const start = `${date}T${time}:00+08:00`
   const endHour = Math.min(23, Number(time.split(':')[0]) + 6)
   const photo = (id: string) => d.photos[id]?.src
+  // Sample photos only show the design while editing; they are never put on a real invitation.
   const gallery = t.frames
-    .filter((f) => f.id !== 'hero' && photo(f.id))
+    .filter((f) => f.id !== 'hero' && photo(f.id) && !d.photos[f.id]?.sample)
     .map((f) => ({ src: photo(f.id)!, alt: `${first}’s photo`, shape: (f.shape === 'rect' ? 'arch' : f.shape) as PhotoShape }))
   const theme = paletteOf(t, d).theme
 
@@ -404,7 +405,7 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
       end: `${date}T${String(endHour).padStart(2, '0')}:00:00+08:00`,
       dateLabel: dateLabel(date),
       timeLabel: timeLabel(time),
-      venue: { name: d.fields.venue || 'venue to follow', address: d.fields.venue, mapsQuery: d.fields.venue || 'Manila' },
+      venue: { name: d.fields.venue || 'venue to follow', address: '', mapsQuery: d.fields.venue || 'Manila' },
     },
     rsvp: { deadline: `${d.fields.rsvpBy || date}T23:59:00+08:00`, deadlineLabel: dateLabel(d.fields.rsvpBy || date).split(' · ')[1], maxPartySize: 4, hostContact: 'the family' },
     password: { enabled: false, value: '' },
