@@ -49,6 +49,12 @@ export function Editor({ template }: { template: Template }) {
         if (raw) next = normalizeDraft(template, JSON.parse(raw))
       } catch {}
     }
+    // Coming from a design's detail page with a palette picked there.
+    const pal = new URLSearchParams(window.location.search).get('palette')
+    if (pal && template.palettes.some((p) => p.id === pal)) {
+      next = { ...(next ?? newDraft(template)), palette: pal }
+      window.history.replaceState(null, '', window.location.pathname)
+    }
     if (next) setDraft(next)
     setLoaded(true)
   }, [template, flash])
@@ -163,7 +169,7 @@ export function Editor({ template }: { template: Template }) {
     <div className="min-h-dvh bg-paper lg:bg-kraft/40">
       {/* header */}
       <header className="sticky top-0 z-50 flex h-14 items-center gap-2 border-b border-ink/10 bg-paper/95 px-3 backdrop-blur-md lg:px-6">
-        <a href={`/ph/templates?occasion=${template.occasion}`} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label="Back to the designs">
+        <a href={`/ph/templates/${template.slug}`} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label="Back to the designs">
           <ArrowLeft className="size-5" aria-hidden="true" />
         </a>
         <div className="min-w-0 flex-1 leading-tight">
