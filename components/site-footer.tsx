@@ -62,7 +62,20 @@ export function SiteFooter() {
             </li>
           </ul>
         </div>
-        <p className="mt-6 text-xs text-paper/50">© 2026 starlit invites. All rights reserved.</p>
+        <nav aria-label="Help" className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-sm text-paper/70">
+          {[
+            ['find my order', '/ph/find-my-order'],
+            ['FAQ', '/ph/faq'],
+            ['terms', '/ph/legal/terms'],
+            ['refunds', '/ph/legal/refunds'],
+            ['privacy', '/ph/legal/privacy'],
+          ].map(([label, href]) => (
+            <a key={href} href={href} className="inline-flex min-h-11 items-center underline-offset-4 hover:text-foil hover:underline">
+              {label}
+            </a>
+          ))}
+        </nav>
+        <p className="mt-4 text-xs text-paper/50">© 2026 starlit invites. All rights reserved.</p>
       </div>
     </footer>
   )

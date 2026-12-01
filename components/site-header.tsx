@@ -12,7 +12,7 @@ const links = [
   { href: '/#occasions', label: 'occasions' },
   { href: '/#how', label: 'how it works' },
   { href: '/#pricing', label: 'pricing' },
-  { href: '/#faq', label: 'faq' },
+  { href: '/ph/faq', label: 'faq' },
 ]
 
 // The wordmark: a foil star, "starlit" in italic Fraunces, and INVITES in small spaced capitals.
