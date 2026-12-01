@@ -1,0 +1,150 @@
+import { isReservedSlug } from '@/lib/invitations'
+import { prices, completeSeparately } from '@/lib/pricing'
+import type { Occasion, Template } from '@/lib/templates'
+
+// Orders (B4 checkout → B5 pay → B6 order page). Mock only: the order is kept on this device
+// (localStorage) until the real backend exists. Order codes are matched against the GCash message
+// and the Messenger screenshot (FR-24), so they are short, uppercase and unambiguous.
+
+export type ProductKey = 'complete' | 'live' | 'image' | 'reel'
+
+export const productPrice: Record<ProductKey, number> = {
+  complete: prices.complete,
+  live: prices.live,
+  image: prices.image,
+  reel: prices.reel,
+}
+
+export const productName: Record<ProductKey, string> = {
+  complete: 'complete set',
+  live: 'Live Invitation',
+  image: 'invitation image',
+  reel: 'vertical reel',
+}
+
+/** Does this product come with the invitation page (and so a link, RSVP and RSVP Plus)? */
+export const hasLiveInvitation = (p: ProductKey) => p === 'complete' || p === 'live'
+
+export type Order = {
+  code: string
+  /** Part of the private order link /o/<id>-<token> (FR-24). */
+  id: string
+  token: string
+  template: string
+  product: ProductKey
+  rsvpPlus: boolean
+  slug: string | null
+  name: string
+  /** National format without the +63, e.g. "9171234567". */
+  mobile: string
+  email: string
+  total: number
+  createdAt: string
+}
+
+export function orderTotal(product: ProductKey, rsvpPlus: boolean) {
+  return productPrice[product] + (rsvpPlus && hasLiveInvitation(product) ? prices.rsvpPlus : 0)
+}
+
+/** The prototype's order code (the spec's sample). The backend will issue real ones. */
+export const sampleOrderCode = 'INV-7K3Q'
+
+export const orderKey = (code: string) => `starlit:order:${code}`
+
+export function saveOrder(order: Order) {
+  try {
+    localStorage.setItem(orderKey(order.code), JSON.stringify(order))
+  } catch {}
+}
+
+export function loadOrder(code: string): Order | null {
+  try {
+    const raw = localStorage.getItem(orderKey(code))
+    return raw ? (JSON.parse(raw) as Order) : null
+  } catch {
+    return null
+  }
+}
+
+export const worth = completeSeparately
+
+/* ─── the invitation link (FR-23) ──────────────────────────────────────── */
+
+// Links already in use (the two sample invitations + a few pretend orders), for the mock check.
+export const takenSlugs = ['bea-debut-2027', 'kat-jomar-2027', 'baby-eli-binyag-2027', 'lucas-birthday-2027', 'reyes-christmas-2026']
+
+export type SlugState =
+  | { kind: 'checking' }
+  | { kind: 'available' }
+  | { kind: 'taken'; suggestion: string }
+  | { kind: 'reserved' }
+  | { kind: 'invalid'; reason: string }
+
+/** Lowercase letters, numbers and single dashes: "Bea's  Debut!" → "beas-debut". */
+export function slugify(text: string) {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/-{2,}/g, '-')
+}
+
+const occasionWord: Record<Occasion, string> = {
+  debut: 'debut',
+  wedding: '',
+  christening: 'binyag',
+  birthday: 'birthday',
+  parties: '',
+}
+
+/** "Bea Santos" + debut + 2027 → "bea-debut-2027"; "Kat & Jomar" → "kat-jomar-2027". */
+export function suggestSlug(t: Template, name: string, date: string) {
+  const year = (date || t.sample.fields.date).slice(0, 4)
+  const clean = name.replace(/^\s*the\s+/i, '')
+  let base: string
+  if (t.occasion === 'wedding') base = clean.split('&').map((p) => slugify(p.trim().split(' ')[0])).filter(Boolean).join('-')
+  else if (t.occasion === 'parties') base = slugify(clean).split('-').filter((w) => w !== 'party').slice(0, 2).join('-')
+  else base = [slugify(clean.split(' ').slice(0, clean.toLowerCase().startsWith('baby ') ? 2 : 1).join(' ')), occasionWord[t.occasion]].filter(Boolean).join('-')
+  return [base || 'our-celebration', year].join('-')
+}
+
+/** A short random suffix, so a taken (or easy to guess) link stays readable: "-k3". */
+export function withSuffix(slug: string, seed = Math.random()) {
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789'
+  const a = chars[Math.floor(seed * chars.length) % chars.length]
+  const b = chars[Math.floor(seed * 997) % chars.length]
+  return `${slug}-${a}${b}`
+}
+
+/** The mock availability check (the real one asks the server). */
+export function checkSlug(slug: string): Exclude<SlugState, { kind: 'checking' }> {
+  if (slug.length < 3) return { kind: 'invalid', reason: 'at least 3 letters or numbers' }
+  if (slug.length > 40) return { kind: 'invalid', reason: '40 characters at most' }
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return { kind: 'invalid', reason: 'letters, numbers and dashes only' }
+  if (isReservedSlug(slug)) return { kind: 'reserved' }
+  if (takenSlugs.includes(slug)) return { kind: 'taken', suggestion: withSuffix(slug, 0.31) }
+  return { kind: 'available' }
+}
+
+/* ─── contact details (FR-22) ──────────────────────────────────────────── */
+
+/** "0917 123 4567", "+63 917…" or "917…" → "9171234567" (empty if it isn't a PH mobile). */
+export function normalizeMobile(input: string) {
+  let d = input.replace(/\D/g, '')
+  if (d.startsWith('63')) d = d.slice(2)
+  if (d.startsWith('0')) d = d.slice(1)
+  return d
+}
+
+export const isValidMobile = (digits: string) => /^9\d{9}$/.test(digits)
+
+/** "9171234567" → "917 123 4567" (as the customer types). */
+export function formatMobile(digits: string) {
+  const d = digits.slice(0, 10)
+  return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(' ')
+}
+
+export const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
