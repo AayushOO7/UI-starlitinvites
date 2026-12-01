@@ -27,7 +27,7 @@ export function Hero() {
           <div id="hero-cta" className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <CreateButton className="w-full sm:w-auto" />
             <a
-              href="#collections"
+              href="/ph/templates"
               className="inline-flex min-h-13 items-center justify-center rounded-full px-5 font-semibold underline decoration-foil decoration-2 underline-offset-[6px] hover:text-primary"
             >
               see the designs

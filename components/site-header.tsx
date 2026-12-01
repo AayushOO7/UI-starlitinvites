@@ -8,11 +8,11 @@ import { Banderitas, StarMark } from '@/components/motifs'
 import { cn } from '@/lib/utils'
 
 const links = [
-  { href: '#occasions', label: 'occasions' },
-  { href: '#how', label: 'how it works' },
-  { href: '#collections', label: 'designs' },
-  { href: '#pricing', label: 'pricing' },
-  { href: '#faq', label: 'faq' },
+  { href: '/ph/templates', label: 'designs' },
+  { href: '/#occasions', label: 'occasions' },
+  { href: '/#how', label: 'how it works' },
+  { href: '/#pricing', label: 'pricing' },
+  { href: '/#faq', label: 'faq' },
 ]
 
 // The wordmark: a foil star, "starlit" in italic Fraunces, and INVITES in small spaced capitals.

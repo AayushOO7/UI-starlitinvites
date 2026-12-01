@@ -1,9 +1,10 @@
+import { templatesFor } from '@/lib/templates'
 export type Occasion = {
   slug: string
   name: string
   local: string
   note: string
-  /** Designs live in this group now. 0 = a new group whose designs are being made. */
+  /** How many designs this group has (counted from lib/templates.ts). */
   designs: number
   image: string
   alt: string
@@ -19,7 +20,7 @@ export const occasions: Occasion[] = [
     name: 'Debut',
     local: '18th birthday',
     note: '18 roses, 18 candles, 18 treasures',
-    designs: 2,
+    designs: templatesFor('debut').length,
     image: '/images/occasion-debut.png',
     alt: 'A debutante in a pink gown laughing as she dances with her father',
     types: ['debut', 'cotillion & grand entrance', 'debut save the date'],
@@ -29,7 +30,7 @@ export const occasions: Occasion[] = [
     name: 'Weddings',
     local: 'kasal, and everything before it',
     note: 'with the entourage and principal sponsors',
-    designs: 1,
+    designs: templatesFor('wedding').length,
     image: '/images/occasion-wedding.png',
     alt: 'A bride and groom in a piña barong walking out of church under falling petals',
     types: ['wedding', 'save the date', 'engagement party', 'bridal shower', 'despedida de soltera', 'anniversary & vow renewal'],
@@ -39,7 +40,7 @@ export const occasions: Occasion[] = [
     name: 'Baby & binyag',
     local: 'christening and little ones',
     note: 'for the ninongs, ninangs, and every tita',
-    designs: 2,
+    designs: templatesFor('christening').length,
     image: '/images/occasion-binyag.png',
     alt: 'A baby in a white embroidered christening gown held by her mother in a stone church',
     types: ['binyag / christening', 'baby shower', 'gender reveal', 'baby dedication'],
@@ -49,7 +50,7 @@ export const occasions: Occasion[] = [
     name: 'Birthdays',
     local: '1st and 7th, all the way to lola’s 80th',
     note: 'balloons, banderitas, and a lot of spaghetti',
-    designs: 1,
+    designs: templatesFor('birthday').length,
     image: '/images/occasion-birthday.png',
     alt: 'A little girl blowing out birthday candles surrounded by cousins under colorful bunting',
     types: ['1st birthday', '7th birthday', 'kids’ party', 'milestone birthday (30th, 50th, 60th)'],
@@ -59,7 +60,7 @@ export const occasions: Occasion[] = [
     name: 'Parties & holidays',
     local: 'any excuse to gather',
     note: 'from the barkada to the whole barangay',
-    designs: 0,
+    designs: templatesFor('parties').length,
     image: '/images/reel-3.png',
     alt: 'A garden party at night under banderitas and star lanterns',
     types: [
@@ -94,7 +95,7 @@ export const quickOccasions = [
 // Greeting cards are a separate product line, later (docs/plan.md decision log).
 export const comingSoon = ['thank-you cards', 'greeting cards']
 
-// Honest launch counts (docs/plan.md §2: 6 designs at launch). Update as templates go live.
+// Honest counts, straight from the templates that exist.
 export const totalDesigns = occasions.reduce((sum, o) => sum + o.designs, 0)
 
 export function designCount(n: number) {
@@ -105,46 +106,6 @@ export function designCount(n: number) {
 export function occasionBadge(o: Occasion) {
   return o.designs > 0 ? designCount(o.designs) : 'new'
 }
-
-// Every design comes as the complete set.
-const completeSetChips = ['live', 'image', 'reel', 'print']
-
-export const collections = [
-  {
-    name: 'Capiz at Dusk',
-    /** Has an editor at /ph/create/<template>. Other designs get one as they're built. */
-    template: 'capiz-at-dusk',
-    for: 'debuts & weddings',
-    suite: completeSetChips,
-    foil: true,
-    image: '/images/collection-capiz.png',
-    alt: 'Pearlescent invitation printed with a capiz shell window grid and gold foil edge',
-  },
-  {
-    name: 'Sampaguita Morning',
-    for: 'binyag',
-    suite: completeSetChips,
-    foil: false,
-    image: '/images/collection-sampaguita.png',
-    alt: 'White letterpress invitation with hand-painted sampaguita flowers and a sage envelope',
-  },
-  {
-    name: 'Banderitas sa Bakuran',
-    for: '1st & 7th birthdays',
-    suite: completeSetChips,
-    foil: false,
-    image: '/images/collection-banderitas.png',
-    alt: 'Colorful birthday invitation with a row of paper bunting on mustard paper',
-  },
-  {
-    name: 'Piña & Promise',
-    for: 'weddings',
-    suite: completeSetChips,
-    foil: true,
-    image: '/images/collection-pina.png',
-    alt: 'Ivory wedding invitation layered with sheer embroidered piña fabric and a green wax seal',
-  },
-] as const
 
 export const steps = [
   {

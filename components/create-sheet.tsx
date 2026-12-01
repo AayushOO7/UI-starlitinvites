@@ -25,7 +25,7 @@ export function CreateSheetProvider({ children }: { children: React.ReactNode })
           {occasions.map((o) => (
             <li key={o.slug}>
               <a
-                href="#collections"
+                href={`/ph/templates?occasion=${o.slug}`}
                 onClick={() => setOpen(false)}
                 className="flex min-h-16 items-center gap-4 rounded-2xl border border-border bg-background p-2 pr-4 transition-colors hover:border-primary focus-visible:border-primary"
               >

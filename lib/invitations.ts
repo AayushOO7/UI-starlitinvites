@@ -3,6 +3,8 @@
 // which order. Later this comes from the template's `web` definition in Payload (docs/plan.md §5),
 // merged with the host's details from the order.
 
+import type { ArtKind } from '@/components/art'
+
 /** Slugs a Live Invitation can never use, so /[slug] never catches site routes (FR-23). */
 export const reservedSlugs = ['ph', 'us', 'ca', 'uk', 'es', 'it', 'o', 'admin', 'api'] as const
 
@@ -13,7 +15,7 @@ export function isReservedSlug(slug: string) {
 /** envelope: small envelope on a starry night · letter: the whole screen is a wax-sealed letter ·
  *  doors: arched capiz doors swing open. (Starry sky, clouds + dove and gift wrap come later, FR-53.) */
 export type OpenerType = 'envelope' | 'letter' | 'doors'
-export type RevealType = 'scratch' // calligraphy write-on and tap-to-unwrap come later
+export type RevealType = 'scratch' | 'none' // calligraphy write-on and tap-to-unwrap come later
 export type ParticleStyle = 'stars' | 'petals' | 'snow' | 'none'
 
 export type SectionType =
@@ -62,7 +64,7 @@ export type InvitationConfig = {
   /** The design's name, as in the gallery (e.g. "Blush Letter"). */
   template: string
   theme: InvitationTheme
-  occasion: 'debut' | 'christening' | 'birthday' | 'wedding'
+  occasion: 'debut' | 'christening' | 'birthday' | 'wedding' | 'parties'
   celebrant: {
     name: string
     firstName: string
@@ -96,16 +98,19 @@ export type InvitationConfig = {
     sections: SectionConfig[]
   }
   photos: {
-    hero: { src: string; alt: string }
+    /** A photo, or the template's own artwork (`art`) when the host kept it. */
+    hero: { src: string; alt: string; art?: ArtKind }
     /** A tiny blurred copy of the hero for the desktop backdrop. */
     backdrop: string
-    gallery: { src: string; alt: string; shape: PhotoShape }[]
+    gallery: { src: string; alt: string; shape: PhotoShape; art?: ArtKind }[]
   }
   content: {
     message: { text: string; from: string }
     /** Eyebrow over the photos, e.g. "eighteen years in pictures". */
     galleryEyebrow: string
-    lists?: { key: 'roses' | 'candles' | 'treasures'; label: string; intro: string; names: string[] }[]
+    /** Heading over the lists, e.g. the eighteens / the entourage / ninongs & ninangs. */
+    listsHeading?: { eyebrow: string; title: string }
+    lists?: { key: string; label: string; intro: string; names: string[] }[]
     entourage?: { label: string; names: string[] }[]
     schedule: { time: string; title: string; detail?: string }[]
     dressCode: { name: string; swatches: { label: string; color: string }[]; dos: string[]; donts: string[] }
@@ -266,7 +271,7 @@ const bea: InvitationConfig = {
 
 const kat: InvitationConfig = {
   slug: 'kat-jomar-2027',
-  template: 'Capiz Doors',
+  template: 'Piña & Promise',
   theme: {
     paper: 'oklch(0.966 0.013 100)',
     ink: 'oklch(0.29 0.035 165)',

@@ -7,9 +7,10 @@ import { QrCode } from '@/components/qr-code'
 import { Sparkle } from '@/components/motifs'
 import { themeStyle } from '@/lib/invitations'
 import type { Draft, FieldKey, Template } from '@/lib/templates'
-import { dateLabel, paletteOf, timeLabel } from '@/lib/templates'
+import { dateLabel, paletteOf, timeLabel, initialsOf } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { ShapedPhoto } from './photo-frame'
+import { Art } from '@/components/art'
 
 // The editor's live preview (FR-16, FR-17). Tabs: Live Invitation (with a PREVIEW ribbon, RSVP
 // off) · Image · Reel · Print (watermark across the centre). Tap any text to edit it (FR-9).
@@ -132,17 +133,34 @@ function PRise({ children, className, delay = 0 }: { children: React.ReactNode; 
 }
 
 /** Letters ink in one by one (opacity + a small lift), replayed when the text changes. */
+/** Words with the index of their first letter (for staggered letter animations). */
+function byWord(text: string) {
+  let start = 0
+  return text.split(' ').map((word) => {
+    const item = { word, start }
+    start += word.length + 1
+    return item
+  })
+}
+
 function WriteIn({ text }: { text: string }) {
   return (
     <span aria-label={text}>
-      {Array.from(text).map((ch, i) => (
-        <span
-          key={`${text}-${i}`}
-          aria-hidden="true"
-          className="animate-rise inline-block whitespace-pre"
-          style={{ animationDelay: `${150 + i * 45}ms`, animationDuration: '0.6s' }}
-        >
-          {ch}
+      {/* letters grouped per word, so long names wrap between words, never mid-word */}
+      {byWord(text).map(({ word, start }, w) => (
+        <span key={`${text}-${w}`} aria-hidden="true">
+          {w > 0 && ' '}
+          <span className="inline-block whitespace-nowrap">
+            {Array.from(word).map((ch, i) => (
+              <span
+                key={i}
+                className="animate-rise inline-block"
+                style={{ animationDelay: `${150 + (start + i) * 45}ms`, animationDuration: '0.6s' }}
+              >
+                {ch}
+              </span>
+            ))}
+          </span>
         </span>
       ))}
     </span>
@@ -155,7 +173,8 @@ const twinkles = [
 
 function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: Omit<PreviewProps, 'tab'>) {
   const f = draft.fields
-  const first = f.name.trim().split(' ')[0] || 'Your'
+  const initial = initialsOf(f.name)
+  const heading = template.wording.listsHeading
   const gallery = template.frames.filter((fr) => fr.id !== 'hero' && draft.photos[fr.id])
   const lists = template.lists.map((l) => ({ def: l, item: draft.lists[l.key] })).filter((x) => x.item.on)
   const common = { activeField, onEdit }
@@ -172,7 +191,7 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
       <div ref={scrollRef} className="relative h-full overflow-y-auto overscroll-contain bg-paper text-ink">
         <Ribbon />
         <div className="sticky top-0 z-10 flex h-11 items-center border-b border-foil/25 bg-paper/90 px-4 backdrop-blur-sm">
-          <span className="font-script text-2xl leading-none">{first.charAt(0)}</span>
+          <span className="font-script text-2xl leading-none">{initial}</span>
         </div>
 
         <section className="relative overflow-hidden px-6 pb-8 pt-6 text-center">
@@ -189,15 +208,15 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
           <ConfettiBurst burst={burst} className="top-[35%]" />
           <p className="animate-rise text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-primary">you’re invited</p>
           <Editable field="photos" label="the main photo" {...common} className="mx-auto mt-4 block w-[62%] px-0">
-            <ShapedPhoto shape="arch" photo={draft.photos.hero} className="animate-rise w-full border-4 border-card shadow-md [animation-delay:120ms]" />
+            <ShapedPhoto shape="arch" photo={draft.photos.hero} initial={initial} className="animate-rise w-full border-4 border-card shadow-md [animation-delay:120ms]" />
           </Editable>
           <Editable field="name" label="the name" {...common} className="mt-4 block w-full">
-            <span className="block font-script text-[2.9rem] leading-[1.05]">
+            <span className={cn('block text-balance font-script leading-[1.05]', f.name.length > 14 ? 'text-[2.2rem]' : 'text-[2.9rem]')}>
               <WriteIn text={f.name || 'Your Name'} />
             </span>
           </Editable>
           <Editable field="line" label="the line under the name" {...common} className="mt-1">
-            <span className="font-serif text-lg">{f.line || 'is turning eighteen'}</span>
+            <span className="font-serif text-lg">{f.line || template.wording.cardLine}</span>
           </Editable>
           <div className="mt-4 flex flex-col items-center gap-0.5">
             <Editable field="date" label="the date" {...common}>
@@ -231,7 +250,7 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
         {gallery.length > 0 && (
           <PRise>
             <section className="py-7">
-              <p className="mb-3 text-center text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">in pictures</p>
+              <p className="mb-3 text-center text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">{template.wording.galleryEyebrow}</p>
               {/* centred rows that always fit the screen (no clipped photos) */}
               <div className="px-6">
                 <Editable field="photos" label="the photos" {...common} className="mx-auto flex w-full flex-wrap items-center justify-center gap-3 px-0">
@@ -240,13 +259,10 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
                       key={fr.id}
                       shape={fr.shape}
                       photo={draft.photos[fr.id]}
+                      initial={initial}
                       className="animate-rise w-[calc(50%-0.375rem)] max-w-[8.5rem]"
                       style={{ animationDelay: `${i * 90}ms` } as React.CSSProperties}
-                    >
-                      {draft.photos[fr.id]?.sample && (
-                        <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-ink/75 px-2 py-0.5 text-[0.6rem] font-semibold text-paper">sample</span>
-                      )}
-                    </ShapedPhoto>
+                    />
                   ))}
                 </Editable>
               </div>
@@ -258,9 +274,9 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
           <PRise>
             <section className="px-6 py-6 text-center">
               <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">
-                <Sparkle /> the eighteens
+                <Sparkle /> {heading?.eyebrow ?? 'the lists'}
               </p>
-              <Editable field="extras" label="the 18 roses, candles and treasures" {...common} className="mt-3 block w-full">
+              <Editable field="extras" label={heading?.title ?? 'the lists'} {...common} className="mt-3 block w-full">
                 <span className="grid gap-2 text-left" style={{ gridTemplateColumns: `repeat(${lists.length}, minmax(0, 1fr))` }}>
                   {lists.map(({ def, item }) => {
                     const names = item.names.filter(Boolean)
@@ -365,7 +381,7 @@ function ImagePreview({ template, draft, activeField, onEdit }: Omit<PreviewProp
       <div className="flex h-full flex-col items-center justify-center px-[8cqw]">
         <p className="text-[2.4cqw] font-semibold uppercase tracking-[0.3em] text-primary">you’re invited</p>
         <Editable field="photos" label="the main photo" {...common} className="mt-[3cqw] w-[38%] px-0">
-          <ShapedPhoto shape="arch" photo={draft.photos.hero} className="w-full" />
+          <ShapedPhoto shape="arch" photo={draft.photos.hero} initial={initialsOf(f.name)} className="w-full" />
         </Editable>
         <Editable field="name" label="the name" {...common} className="mt-[2cqw]">
           <span className="font-script text-[11cqw] leading-none">{f.name || 'Your Name'}</span>
@@ -399,10 +415,12 @@ function ReelPreview({ draft, activeField, onEdit }: Omit<PreviewProps, 'tab' | 
   const hero = draft.photos.hero
   return (
     <div className="@container relative aspect-[9/16] h-full max-h-full max-w-full overflow-hidden rounded-[1.5rem] bg-ink text-paper shadow-[0_20px_40px_-20px_oklch(0.23_0.028_20/0.6)]">
-      {hero && (
+      {hero?.src ? (
         // eslint-disable-next-line @next/next/no-img-element -- device photos are data URLs
         <img src={hero.src} alt="" className="animate-kenburns absolute inset-0 size-full object-cover" />
-      )}
+      ) : hero?.art ? (
+        <Art kind={hero.art} initial={initialsOf(f.name)} />
+      ) : null}
       <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-transparent to-ink/85" />
       <div className="absolute inset-x-[4cqw] top-[4cqw] flex gap-[1.5cqw]">
         {[0, 1, 2].map((i) => (
@@ -437,7 +455,7 @@ function PrintPreview({ template, draft, activeField, onEdit }: Omit<PreviewProp
           <span key={pos} aria-hidden="true" className={cn('absolute size-[4cqw] border-ink/30', pos, pos.includes('left') ? 'border-l' : 'border-r', pos.includes('top') ? 'border-t' : 'border-b')} />
         ))}
         <div className="absolute inset-[6cqw] flex flex-col items-center justify-center border border-foil/60 px-[6cqw]">
-          <p className="text-[2.4cqw] font-semibold uppercase tracking-[0.3em] text-primary">join us for the debut of</p>
+          <p className="text-[2.4cqw] font-semibold uppercase tracking-[0.3em] text-primary">{template.wording.kicker}</p>
           <Editable field="name" label="the name" {...common} className="mt-[3cqw]">
             <span className="font-script text-[12cqw] leading-none">{f.name || 'Your Name'}</span>
           </Editable>

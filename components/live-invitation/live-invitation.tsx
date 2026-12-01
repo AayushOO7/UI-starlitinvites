@@ -181,7 +181,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
     <div className="relative min-h-dvh text-ink" style={vars}>
       {/* desktop backdrop: the hero photo, tiny and blurred, under a paper wash */}
       <div aria-hidden="true" className="fixed inset-0 -z-10 hidden overflow-hidden bg-paper lg:block">
-        <Image src={config.photos.backdrop} alt="" fill sizes="100vw" className="scale-110 object-cover opacity-50 blur-xl" />
+        {config.photos.backdrop && (<Image src={config.photos.backdrop} alt="" fill sizes="100vw" className="scale-110 object-cover opacity-50 blur-xl" />)}
         <div className="absolute inset-0 bg-paper/55" />
       </div>
 

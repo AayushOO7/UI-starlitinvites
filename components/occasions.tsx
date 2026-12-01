@@ -6,7 +6,7 @@ import { comingSoon, occasionBadge, occasions, quickOccasions } from '@/lib/site
 
 // Occasion groups with their sub-types (Greetings Island-style grouped catalog), then big tappable
 // "popular right now" rows. Phones: a swipeable row of group cards. Desktop: a 5-column grid.
-// Links point at #collections until B9 adds /ph/<group>.
+// Each group opens the catalog on its tab (/ph/templates?occasion=…) until B9 adds /ph/<group>.
 
 export function Occasions() {
   return (
@@ -24,7 +24,7 @@ export function Occasions() {
           const more = o.types.length - shown.length
           return (
             <li key={o.slug} className="w-[78%] shrink-0 snap-start md:w-auto">
-              <a href="#collections" className="group flex h-full flex-col">
+              <a href={`/ph/templates?occasion=${o.slug}`} className="group flex h-full flex-col">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-muted">
                   <Image
                     src={o.image}
@@ -66,7 +66,7 @@ export function Occasions() {
           {quickOccasions.map((q) => (
             <li key={q.label}>
               <a
-                href="#collections"
+                href={`/ph/templates?occasion=${q.group}`}
                 className="group flex min-h-14 items-center gap-3 rounded-full border border-ink/10 bg-card px-5 transition-colors hover:border-ink/40"
               >
                 <Sparkle className="size-3 text-foil" />

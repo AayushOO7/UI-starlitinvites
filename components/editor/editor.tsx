@@ -65,7 +65,7 @@ export function Editor({ template }: { template: Template }) {
       } catch {
         // Too big for this phone's storage (photos): keep the words, photos stay until the tab closes.
         try {
-          const photos = Object.fromEntries(Object.entries(draft.photos).map(([k, p]) => [k, p && !p.sample ? null : p]))
+          const photos = Object.fromEntries(Object.entries(draft.photos).map(([k, p]) => [k, p?.src ? (template.art[k] ? { src: '', art: template.art[k], zoom: 1, x: 0, y: 0 } : null) : p]))
           localStorage.setItem(draftKey(template.slug), JSON.stringify({ ...draft, photos }))
           setSave('saved-no-photos')
         } catch {
@@ -163,7 +163,7 @@ export function Editor({ template }: { template: Template }) {
     <div className="min-h-dvh bg-paper lg:bg-kraft/40">
       {/* header */}
       <header className="sticky top-0 z-50 flex h-14 items-center gap-2 border-b border-ink/10 bg-paper/95 px-3 backdrop-blur-md lg:px-6">
-        <a href="/#collections" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label="Back to the designs">
+        <a href={`/ph/templates?occasion=${template.occasion}`} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label="Back to the designs">
           <ArrowLeft className="size-5" aria-hidden="true" />
         </a>
         <div className="min-w-0 flex-1 leading-tight">
@@ -225,7 +225,7 @@ export function Editor({ template }: { template: Template }) {
             className="lg:rounded-[1.75rem] lg:bg-card lg:p-6 lg:ring-1 lg:ring-ink/10"
             header={
               <div id="editor-panel-top" className="scroll-mt-20">
-                <StepChips step={step} onStep={goStep} errors={showErrors ? errors : []} />
+                <StepChips template={template} step={step} onStep={goStep} errors={showErrors ? errors : []} />
                 {errorCount > 0 && (
                   <p role="alert" className="mt-2 rounded-xl bg-primary/10 px-3 py-2 text-sm text-primary">
                     {errorCount === 1 ? 'One thing' : `${errorCount} things`} to fill in before you continue.
@@ -267,7 +267,7 @@ export function Editor({ template }: { template: Template }) {
                     setDraft(newDraft(template))
                     setErrors([])
                     setShowErrors(false)
-                    flash('Draft reset to the sample.')
+                    flash('Draft reset to the design’s sample.')
                   }}
                   className="inline-flex min-h-11 w-fit items-center gap-2 rounded-full border border-dashed border-ink/30 px-4 text-xs font-semibold text-muted-foreground"
                 >

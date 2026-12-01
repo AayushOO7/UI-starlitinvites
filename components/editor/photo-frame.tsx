@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { ImagePlus, Loader2, Minus, Move, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Art, artLabels, type ArtKind } from '@/components/art'
 import type { DraftPhoto, FrameDef } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
@@ -49,17 +50,22 @@ export function ShapedPhoto({
   photo,
   className,
   style,
+  initial,
   children,
 }: {
   shape: FrameDef['shape']
   photo: DraftPhoto | null
   className?: string
   style?: React.CSSProperties
+  /** For the monogram artwork. */
+  initial?: string
   children?: React.ReactNode
 }) {
+  const isArt = Boolean(photo?.art && !photo.src)
   return (
     <div className={cn('relative overflow-hidden bg-muted', shapeClass[shape], className)} style={style}>
-      {photo && (
+      {isArt && photo?.art && <Art kind={photo.art} initial={initial} />}
+      {photo?.src && (
         // eslint-disable-next-line @next/next/no-img-element -- device photos are data URLs
         <img
           src={photo.src}
@@ -69,7 +75,7 @@ export function ShapedPhoto({
           style={{ transform: `scale(${photo.zoom}) translate(${photo.x}%, ${photo.y}%)` }}
         />
       )}
-      {shape === 'capiz' && (
+      {shape === 'capiz' && !isArt && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,oklch(0.42_0.06_45)_3px,transparent_3px),linear-gradient(0deg,oklch(0.42_0.06_45)_3px,transparent_3px)] bg-[length:33.4%_25%] bg-[position:-1.5px_-1.5px] ring-4 ring-inset ring-[oklch(0.42_0.06_45)]"
@@ -87,11 +93,16 @@ export function PhotoEditor({
   photos,
   onChange,
   errorKeys,
+  art,
+  initial,
 }: {
   frames: FrameDef[]
   photos: Record<string, DraftPhoto | null>
   onChange: (id: string, photo: DraftPhoto | null) => void
   errorKeys: string[]
+  /** The template's artwork per frame (what "back to the artwork" restores). */
+  art: Record<string, ArtKind>
+  initial: string
 }) {
   const [active, setActive] = useState(frames[0].id)
   const [status, setStatus] = useState<Record<string, Status>>({})
@@ -99,6 +110,8 @@ export function PhotoEditor({
   const dragRef = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
   const frame = frames.find((f) => f.id === active)!
   const photo = photos[active]
+  const hasPhoto = Boolean(photo?.src)
+  const frameArt = art[active]
   const st = status[active] ?? { state: 'idle' }
 
   const pick = async (file: File | undefined) => {
@@ -107,7 +120,7 @@ export function PhotoEditor({
     setStatus((s) => ({ ...s, [id]: { state: 'compressing' } }))
     try {
       const [src] = await Promise.all([compressPhoto(file), new Promise((r) => setTimeout(r, 500))])
-      onChange(id, { src, sample: false, zoom: 1, x: 0, y: 0 })
+      onChange(id, { src, zoom: 1, x: 0, y: 0 })
       setStatus((s) => ({ ...s, [id]: { state: 'idle' } }))
     } catch (e) {
       setStatus((s) => ({ ...s, [id]: { state: 'error', message: (e as Error).message } }))
@@ -115,7 +128,7 @@ export function PhotoEditor({
   }
 
   const setZoom = (z: number) => {
-    if (!photo) return
+    if (!photo?.src) return
     const zoom = Math.max(1, Math.min(3, Math.round(z * 10) / 10))
     const lim = panLimit(zoom)
     onChange(active, { ...photo, zoom, x: clamp(photo.x, lim), y: clamp(photo.y, lim) })
@@ -140,12 +153,15 @@ export function PhotoEditor({
                   hasError && active !== f.id && 'ring-2 ring-primary',
                 )}
               >
-                <ShapedPhoto shape={f.shape} photo={p} className="w-full">
+                <ShapedPhoto shape={f.shape} photo={p} initial={initial} className="w-full">
                   {!p && <ImagePlus className="absolute inset-0 m-auto size-5 text-muted-foreground" aria-hidden="true" />}
                 </ShapedPhoto>
                 <span className="leading-tight">
                   {f.label}
                   {f.required && <span aria-label="required"> *</span>}
+                </span>
+                <span className={cn('text-[0.6rem] leading-none', active === f.id ? 'text-paper/70' : 'text-muted-foreground')}>
+                  {p?.src ? 'your photo' : p?.art ? 'artwork' : 'empty'}
                 </span>
               </button>
             </li>
@@ -159,9 +175,10 @@ export function PhotoEditor({
           <ShapedPhoto
             shape={frame.shape}
             photo={photo}
-            className={cn('w-full touch-none', photo && 'cursor-grab active:cursor-grabbing', errorKeys.includes(`photo:${active}`) && 'ring-2 ring-primary ring-offset-2')}
+            initial={initial}
+            className={cn('w-full touch-none', hasPhoto && 'cursor-grab active:cursor-grabbing', errorKeys.includes(`photo:${active}`) && 'ring-2 ring-primary ring-offset-2')}
           >
-            {photo && (
+            {photo?.src && (
               <div
                 className="absolute inset-0"
                 onPointerDown={(e) => {
@@ -181,9 +198,9 @@ export function PhotoEditor({
                 onPointerCancel={() => (dragRef.current = null)}
               />
             )}
-            {photo?.sample && (
+            {!hasPhoto && photo?.art && (
               <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-ink/75 px-2.5 py-1 text-[0.7rem] font-semibold text-paper">
-                sample photo
+                design artwork · animated
               </span>
             )}
             {st.state === 'compressing' && (
@@ -207,16 +224,21 @@ export function PhotoEditor({
 
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
-            {photo ? (
+            {hasPhoto ? (
               <span className="inline-flex items-center gap-1.5">
                 <Move className="size-4" aria-hidden="true" /> drag the photo to position it
               </span>
+            ) : photo?.art ? (
+              <>
+                This frame shows the design’s <span className="font-semibold text-ink">{artLabels[photo.art]}</span> artwork. Keep it, or use
+                your own photo.
+              </>
             ) : (
               'JPG, PNG or iPhone photos. We shrink them on your phone first.'
             )}
           </p>
 
-          {photo && (
+          {photo?.src && (
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -256,7 +278,7 @@ export function PhotoEditor({
           )}
           {errorKeys.includes(`photo:${active}`) && st.state !== 'error' && (
             <p role="alert" className="text-sm text-primary">
-              {photo?.sample ? 'Swap the sample for your own photo.' : 'This frame needs a photo.'}
+              This frame needs a photo or the design’s artwork.
             </p>
           )}
 
@@ -266,9 +288,19 @@ export function PhotoEditor({
               onClick={() => inputRef.current?.click()}
               className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-paper"
             >
-              {photo ? <RefreshCw className="size-4" aria-hidden="true" /> : <ImagePlus className="size-4" aria-hidden="true" />}
-              {photo ? (photo.sample ? 'use my photo' : 'replace') : 'upload'}
+              {hasPhoto ? <RefreshCw className="size-4" aria-hidden="true" /> : <ImagePlus className="size-4" aria-hidden="true" />}
+              {hasPhoto ? 'replace photo' : 'use my photo'}
             </button>
+            {frameArt && (hasPhoto || !photo) && (
+              <button
+                type="button"
+                onClick={() => onChange(active, { src: '', art: frameArt, zoom: 1, x: 0, y: 0 })}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/20 px-4 text-sm font-semibold"
+              >
+                <RefreshCw className="size-4" aria-hidden="true" />
+                {photo ? 'back to the artwork' : 'use the artwork'}
+              </button>
+            )}
             {photo && !frame.required && (
               <button
                 type="button"

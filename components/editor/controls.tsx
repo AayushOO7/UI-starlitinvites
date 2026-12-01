@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronUp, ClipboardPaste, MapPin, Pause, Play, Plus, VolumeX, X } from 'lucide-react'
 import type { Draft, DraftError, DraftList, DraftPhoto, EditorStep, FieldDef, FieldKey, ListKey, Template } from '@/lib/templates'
-import { dressColorLibrary, editorSteps } from '@/lib/templates'
+import { dressColorLibrary, initialsOf, stepsFor } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { PREVIEW_SECONDS, useTrackPreview } from './music-preview'
 import { DatePicker, TimePicker } from './date-picker'
@@ -28,10 +28,10 @@ type Props = {
   onUpdate: (fn: (d: Draft) => Draft) => void
 }
 
-export function StepChips({ step, onStep, errors }: Pick<Props, 'step' | 'onStep' | 'errors'>) {
+export function StepChips({ template, step, onStep, errors }: Pick<Props, 'template' | 'step' | 'onStep' | 'errors'>) {
   return (
     <nav aria-label="Editor steps" className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0">
-      {editorSteps.map((s, i) => {
+      {stepsFor(template).map((s, i) => {
         const bad = errors.some((e) => e.step === s.id)
         return (
           <button
@@ -163,9 +163,10 @@ function Field({
   )
 }
 
-function NextStep({ step, onStep }: { step: EditorStep; onStep: (s: EditorStep) => void }) {
-  const i = editorSteps.findIndex((s) => s.id === step)
-  const next = editorSteps[i + 1]
+function NextStep({ template, step, onStep }: { template: Template; step: EditorStep; onStep: (s: EditorStep) => void }) {
+  const steps = stepsFor(template)
+  const i = steps.findIndex((s) => s.id === step)
+  const next = steps[i + 1]
   if (!next) return null
   return (
     <button
@@ -231,13 +232,13 @@ function ListEditor({ template, draft, onUpdate }: Pick<Props, 'template' | 'dra
           on={draft.listsOn}
           onChange={(v) => onUpdate((d) => ({ ...d, listsOn: v }))}
           label="show this section on the invitation"
-          description="the 18 roses, candles and treasures. Totally optional."
+          description={`${template.lists.map((l) => l.label.toLowerCase()).join(', ')}. Totally optional.`}
         />
       </div>
 
       {draft.listsOn && (
         <>
-          <div role="tablist" aria-label="Lists" className="grid grid-cols-3 gap-1 rounded-full border border-ink/15 bg-paper p-1">
+          <div role="tablist" aria-label="Lists" className="grid gap-1 rounded-full border border-ink/15 bg-paper p-1" style={{ gridTemplateColumns: `repeat(${template.lists.length}, minmax(0, 1fr))` }}>
             {template.lists.map((l) => {
               const item = draft.lists[l.key]
               return (
@@ -508,13 +509,20 @@ export function StepPanel(props: Props) {
         <div>
           <h2 className="font-serif text-2xl">photos</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Only <span className="font-semibold text-ink">1 photo is needed</span>: your main photo. The other {template.frames.length - 1} are optional.
+            Every frame starts with this design’s <span className="font-semibold text-ink">animated artwork</span>. Keep it, or swap in your
+            own photos, frame by frame.
           </p>
           <p className="mb-4 mt-2 rounded-xl bg-muted px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-            Photos marked “sample” just show the design. They’re never put on your invitation: swap them for yours, or leave them and
-            they’ll be left out.
+            No photo is required. Your photos stay on this phone until you order, and we shrink them first.
           </p>
-          <PhotoEditor frames={template.frames} photos={draft.photos} onChange={onPhoto} errorKeys={errors.map((e) => e.key)} />
+          <PhotoEditor
+            frames={template.frames}
+            photos={draft.photos}
+            onChange={onPhoto}
+            errorKeys={errors.map((e) => e.key)}
+            art={template.art}
+            initial={initialsOf(draft.fields.name)}
+          />
         </div>
       )}
 
@@ -604,15 +612,17 @@ export function StepPanel(props: Props) {
         </div>
       )}
 
-      {step === 'extras' && (
+      {step === 'extras' && template.lists.length > 0 && (
         <div>
-          <h2 className="font-serif text-2xl">the eighteens</h2>
-          <p className="mb-4 mt-1 text-sm text-muted-foreground">Keep all three, rename them, switch some off, or skip the whole section.</p>
+          <h2 className="font-serif text-2xl">{template.wording.listsHeading?.eyebrow ?? 'extras'}</h2>
+          <p className="mb-4 mt-1 text-sm text-muted-foreground">
+            {template.lists.length > 1 ? 'Keep them all, rename them, switch some off, or skip the whole section.' : 'Rename it, add names, or skip the whole section.'}
+          </p>
           <ListEditor template={template} draft={draft} onUpdate={onUpdate} />
         </div>
       )}
 
-      <NextStep step={step} onStep={onStep} />
+      <NextStep template={template} step={step} onStep={onStep} />
     </div>
   )
 }

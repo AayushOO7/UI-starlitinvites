@@ -2,8 +2,15 @@
 // music and lists the editor shows (FR-08: the form is generated from the template's slots and
 // its category's field groups). A draft is what the customer has typed, saved on the device.
 // Later both come from Payload (docs/plan.md §5: Template / TemplateVersion / FieldGroup).
+//
+// Founder, 2026-12-01: every template belongs to ONE occasion (no "debuts & weddings" cards),
+// with its own wording and lists, and comes with its own animated artwork (components/art.tsx)
+// instead of stock photos. Customers keep the art or swap in their photos, frame by frame.
 
+import type { ArtKind } from '@/components/art'
 import type { InvitationConfig, InvitationTheme, PhotoShape } from '@/lib/invitations'
+
+export type Occasion = 'debut' | 'wedding' | 'christening' | 'birthday' | 'parties'
 
 export type EditorStep = 'details' | 'photos' | 'look' | 'music' | 'extras'
 
@@ -14,6 +21,9 @@ export const editorSteps: { id: EditorStep; label: string }[] = [
   { id: 'music', label: 'music' },
   { id: 'extras', label: 'extras' },
 ]
+
+/** The steps a template actually needs (no "extras" when it has no lists). */
+export const stepsFor = (t: Template) => editorSteps.filter((s) => s.id !== 'extras' || t.lists.length > 0)
 
 export type FieldKey = 'name' | 'line' | 'date' | 'time' | 'venue' | 'mapLink' | 'message' | 'rsvpBy' | 'dressCode'
 
@@ -34,28 +44,55 @@ export type Palette = { id: string; name: string; swatches: [string, string, str
 
 export type Track = { id: string; name: string; mood: string }
 
-export type ListKey = 'roses' | 'candles' | 'treasures'
+export type ListKey = string
 export type ListDef = { key: ListKey; label: string; hint: string; max: number }
 
 export type Template = {
   slug: string
   name: string
-  occasion: 'debut' | 'christening' | 'birthday' | 'wedding' | 'parties'
+  occasion: Occasion
+  /** The kind of celebration within the occasion, shown on the card (e.g. "Christmas party"). */
+  kind: string
   mood: string
+  description: string
   opener: InvitationConfig['web']['opener']
+  reveal: InvitationConfig['web']['reveal']
+  particles: InvitationConfig['web']['particles']
+  /** Catalog cover artwork. */
+  cover: ArtKind
+  /** A finished example invitation to show, if there is one. */
+  example?: string
+  featured?: boolean
+  wording: {
+    /** e.g. "{first}’s debut", "{name}", "{first}’s binyag". */
+    title: string
+    /** Small line on the opener card, e.g. "at eighteen". */
+    cardLine: string
+    /** The line under the name once the party is over. */
+    pastLine: string
+    /** Eyebrow on the image and print, e.g. "join us for the debut of". */
+    kicker: string
+    galleryEyebrow: string
+    listsHeading?: { eyebrow: string; title: string }
+  }
   fields: FieldDef[]
   frames: FrameDef[]
+  /** The artwork each frame starts with (kept unless the customer adds a photo). */
+  art: Record<string, ArtKind>
   palettes: Palette[]
   tracks: Track[]
   lists: ListDef[]
-  /** What a fresh draft starts with: sample text and sample photos, clearly marked. */
-  sample: Pick<Draft, 'fields' | 'palette' | 'music' | 'dressColors'> & { lists: Record<ListKey, string[]>; photos: Record<string, string> }
+  /** What a fresh draft starts with (sample text the customer overwrites). */
+  sample: Pick<Draft, 'fields' | 'palette' | 'music' | 'dressColors'> & { lists: Record<ListKey, string[]> }
 }
 
 export type DraftPhoto = {
+  /** The customer's photo (a data URL). Empty when the frame shows the template's artwork. */
   src: string
-  /** A template sample, not the customer's own photo (FR-15 asks for a real one in required frames). */
-  sample: boolean
+  /** The template's artwork for this frame (kept by default; no photo needed). */
+  art?: ArtKind
+  /** Old drafts only: a stock sample photo (upgraded to artwork on load). */
+  sample?: boolean
   /** 1 = cover the frame; up to 3. */
   zoom: number
   /** Pan in % of the frame, -50…50. */
@@ -73,7 +110,7 @@ export type Draft = {
   fields: Record<FieldKey, string>
   palette: string
   music: string | null
-  /** The whole "eighteens" section on or off. */
+  /** The whole lists section on or off. */
   listsOn: boolean
   lists: Record<ListKey, DraftList>
   /** Dress code colours, chosen freely by the host (not tied to the design's palette). Empty = any colour. */
@@ -110,7 +147,7 @@ export const dressColorLibrary: DressColor[] = [
 
 const foil = 'oklch(0.7 0.105 74)'
 
-const palettes: Palette[] = [
+const paletteLibrary: Palette[] = [
   {
     id: 'midnight-foil',
     name: 'midnight & foil',
@@ -183,110 +220,419 @@ const palettes: Palette[] = [
       envelopeDeep: 'oklch(0.34 0.07 300)',
     },
   },
+  {
+    id: 'ivory-gold',
+    name: 'ivory & gold',
+    swatches: ['oklch(0.95 0.02 85)', foil, 'oklch(0.3 0.03 60)'],
+    theme: {
+      paper: 'oklch(0.972 0.012 85)',
+      ink: 'oklch(0.3 0.03 60)',
+      primary: 'oklch(0.55 0.09 70)',
+      foil,
+      kraft: 'oklch(0.925 0.03 82)',
+      card: 'oklch(0.988 0.006 85)',
+      muted: 'oklch(0.935 0.02 82)',
+      mutedForeground: 'oklch(0.47 0.035 65)',
+      border: 'oklch(0.87 0.03 80)',
+      envelope: 'oklch(0.86 0.04 80)',
+      envelopeDeep: 'oklch(0.78 0.055 75)',
+    },
+  },
+  {
+    id: 'sky-pearl',
+    name: 'sky & pearl',
+    swatches: ['oklch(0.78 0.06 240)', 'oklch(0.94 0.015 240)', foil],
+    theme: {
+      paper: 'oklch(0.972 0.01 240)',
+      ink: 'oklch(0.3 0.05 250)',
+      primary: 'oklch(0.52 0.09 245)',
+      foil,
+      kraft: 'oklch(0.925 0.025 235)',
+      card: 'oklch(0.988 0.005 240)',
+      muted: 'oklch(0.935 0.018 240)',
+      mutedForeground: 'oklch(0.46 0.04 245)',
+      border: 'oklch(0.87 0.025 240)',
+      envelope: 'oklch(0.62 0.08 245)',
+      envelopeDeep: 'oklch(0.5 0.08 248)',
+    },
+  },
+  {
+    id: 'sunshine',
+    name: 'sunshine & fiesta',
+    swatches: ['oklch(0.8 0.13 85)', 'oklch(0.6 0.15 35)', 'oklch(0.6 0.1 150)'],
+    theme: {
+      paper: 'oklch(0.97 0.025 90)',
+      ink: 'oklch(0.3 0.04 40)',
+      primary: 'oklch(0.58 0.16 35)',
+      foil,
+      kraft: 'oklch(0.92 0.05 85)',
+      card: 'oklch(0.99 0.01 90)',
+      muted: 'oklch(0.94 0.03 88)',
+      mutedForeground: 'oklch(0.47 0.05 50)',
+      border: 'oklch(0.87 0.04 85)',
+      envelope: 'oklch(0.7 0.13 70)',
+      envelopeDeep: 'oklch(0.6 0.14 50)',
+    },
+  },
+  {
+    id: 'noche',
+    name: 'noche buena red',
+    swatches: ['oklch(0.42 0.13 25)', 'oklch(0.4 0.07 155)', foil],
+    theme: {
+      paper: 'oklch(0.965 0.015 80)',
+      ink: 'oklch(0.27 0.06 25)',
+      primary: 'oklch(0.48 0.15 25)',
+      foil,
+      kraft: 'oklch(0.92 0.025 80)',
+      card: 'oklch(0.985 0.008 80)',
+      muted: 'oklch(0.93 0.02 75)',
+      mutedForeground: 'oklch(0.45 0.05 30)',
+      border: 'oklch(0.86 0.03 70)',
+      envelope: 'oklch(0.4 0.12 25)',
+      envelopeDeep: 'oklch(0.32 0.1 25)',
+    },
+  },
 ]
 
-/* ─── the sample template ──────────────────────────────────────────────── */
+/** Pick palettes from the library by id (the first one is the template's default). */
+const pick = (...ids: string[]) => ids.map((id) => paletteLibrary.find((p) => p.id === id)!)
 
-const capizAtDusk: Template = {
-  slug: 'capiz-at-dusk',
-  name: 'Capiz at Dusk',
-  occasion: 'debut',
-  mood: 'capiz doors · midnight & foil',
-  opener: 'doors',
-  fields: [
-    { key: 'name', label: 'celebrant’s name', type: 'text', max: 24, required: true, placeholder: 'e.g. Bea Santos' },
-    { key: 'line', label: 'the line under the name', type: 'text', max: 28, required: true, placeholder: 'is turning eighteen' },
+
+/* ─── shared pieces ────────────────────────────────────────────────────── */
+
+const tracks: Track[] = [
+  { id: 'waltz', name: 'music-box waltz', mood: 'sweet · for the grand entrance' },
+  { id: 'strings', name: 'strings at dusk', mood: 'slow · elegant' },
+  { id: 'kundiman', name: 'kundiman piano', mood: 'tender · a little nostalgic' },
+  { id: 'harana', name: 'harana guitar', mood: 'warm · like a serenade' },
+]
+
+/** The common fields, with occasion-specific labels and limits. */
+function fields(o: { name: string; namePlaceholder: string; nameMax?: number; lineMax?: number; line: string; linePlaceholder: string; dress: string; message: string }): FieldDef[] {
+  return [
+    { key: 'name', label: o.name, type: 'text', max: o.nameMax ?? 24, required: true, placeholder: o.namePlaceholder },
+    { key: 'line', label: o.line, type: 'text', max: o.lineMax ?? 32, required: true, placeholder: o.linePlaceholder },
     { key: 'date', label: 'date', type: 'date', required: true, help: 'a date in the future' },
     { key: 'time', label: 'start time', type: 'time', required: true },
     { key: 'venue', label: 'venue', type: 'text', max: 40, required: true, placeholder: 'e.g. The Manila Hotel' },
     { key: 'mapLink', label: 'map link (optional)', type: 'url', required: false, placeholder: 'paste a Google Maps link', help: 'we’ll make one from the venue if you skip this' },
-    { key: 'message', label: 'a short message', type: 'longtext', max: 180, required: false, placeholder: 'a note from the family' },
+    { key: 'message', label: 'a short message', type: 'longtext', max: 180, required: false, placeholder: o.message },
     { key: 'rsvpBy', label: 'RSVP deadline', type: 'date', required: true, help: 'on or before the party' },
-    { key: 'dressCode', label: 'dress code', type: 'text', max: 24, required: false, placeholder: 'e.g. midnight & gold' },
-  ],
-  frames: [
-    { id: 'hero', label: 'main photo', shape: 'arch', required: true },
-    { id: 'g1', label: 'photo 2', shape: 'circle', required: false },
-    { id: 'g2', label: 'photo 3', shape: 'capiz', required: false },
-    { id: 'g3', label: 'photo 4', shape: 'arch', required: false },
-    { id: 'g4', label: 'photo 5', shape: 'capiz', required: false },
-  ],
-  palettes,
-  tracks: [
-    { id: 'waltz', name: 'music-box waltz', mood: 'sweet · for the grand entrance' },
-    { id: 'strings', name: 'strings at dusk', mood: 'slow · elegant' },
-    { id: 'kundiman', name: 'kundiman piano', mood: 'tender · a little nostalgic' },
-    { id: 'harana', name: 'harana guitar', mood: 'warm · like a serenade' },
-  ],
-  lists: [
-    { key: 'roses', label: '18 roses', hint: 'the men who dance with her', max: 18 },
-    { key: 'candles', label: '18 candles', hint: 'the women who light her wishes', max: 18 },
-    { key: 'treasures', label: '18 treasures', hint: 'friends who bring a gift and a story', max: 18 },
-  ],
-  sample: {
-    fields: {
-      name: 'Bea Santos',
-      line: 'is turning eighteen',
-      date: '2027-02-14',
-      time: '17:00',
-      venue: 'The Manila Hotel',
-      mapLink: '',
-      message: 'Eighteen years of Bea. Come dance with us under the capiz lights, and bring your loudest cheer.',
-      rsvpBy: '2027-01-31',
-      dressCode: 'midnight & gold',
-    },
-    lists: {
-      roses: ['Rommel Santos (Papa)', 'Lolo Ramon', 'Tito Jun', 'Ninong Carlo', 'Kuya Migs', 'Enzo'],
-      candles: ['Grace Santos (Mama)', 'Lola Cora', 'Tita Liza', 'Ninang Pia', 'Ate Steph', 'Chloe'],
-      treasures: ['Andrea', 'Carmela', 'Denise', 'Erika', 'Faye', 'Gwen'],
-    },
-    palette: 'midnight-foil',
-    music: 'waltz',
-    dressColors: [
-      { label: 'navy', color: '#1f2a4d' },
-      { label: 'gold', color: '#c5944f' },
-      { label: 'ivory', color: '#f7f1e3' },
-    ],
-    photos: {
-      hero: '/images/invite/bea-hero.webp',
-      g1: '/images/invite/bea-dance.webp',
-      g2: '/images/invite/roses-sampaguita.webp',
-    },
-  },
+    { key: 'dressCode', label: 'dress code', type: 'text', max: 24, required: false, placeholder: o.dress },
+  ]
 }
 
-export const templates: Record<string, Template> = { [capizAtDusk.slug]: capizAtDusk }
+/** Photo frames: only the main one is required, and every frame starts with artwork. */
+const frames = (shapes: FrameDef['shape'][]): FrameDef[] =>
+  shapes.map((shape, i) => ({ id: i === 0 ? 'hero' : `g${i}`, label: i === 0 ? 'main photo' : `photo ${i + 1}`, shape, required: i === 0 }))
+
+const debutLists: ListDef[] = [
+  { key: 'roses', label: '18 roses', hint: 'the men who dance with her', max: 18 },
+  { key: 'candles', label: '18 candles', hint: 'the women who light her wishes', max: 18 },
+  { key: 'treasures', label: '18 treasures', hint: 'friends who bring a gift and a story', max: 18 },
+]
+const weddingLists: ListDef[] = [
+  { key: 'sponsors', label: 'principal sponsors', hint: 'our ninongs and ninangs', max: 24 },
+  { key: 'entourage', label: 'entourage', hint: 'best man, maid of honour and friends', max: 24 },
+]
+const binyagLists: ListDef[] = [
+  { key: 'ninongs', label: 'ninongs', hint: 'the godfathers', max: 20 },
+  { key: 'ninangs', label: 'ninangs', hint: 'the godmothers', max: 20 },
+]
+
+const debutFields = fields({ name: 'celebrant’s name', namePlaceholder: 'e.g. Bea Santos', line: 'the line under the name', linePlaceholder: 'is turning eighteen', dress: 'e.g. midnight & gold', message: 'a note from the family' })
+
+const debutWording = (cardLine = 'at eighteen') => ({
+  title: '{first}’s debut',
+  cardLine,
+  pastLine: 'turned eighteen',
+  kicker: 'join us for the debut of',
+  galleryEyebrow: 'eighteen years in pictures',
+  listsHeading: { eyebrow: 'the eighteens', title: 'the people who made her who she is.' },
+})
+
+/* ─── the templates (one occasion each) ────────────────────────────────── */
+
+const all: Template[] = [
+  {
+    slug: 'capiz-at-dusk',
+    name: 'Capiz at Dusk',
+    occasion: 'debut',
+    kind: 'debut',
+    mood: 'capiz doors · midnight & foil',
+    description: 'Arched capiz doors swing open on a midnight sky. Gold foil, twinkling stars, a scratch-the-heart date reveal.',
+    opener: 'doors',
+    reveal: 'scratch',
+    particles: 'stars',
+    cover: 'capiz',
+    featured: true,
+    wording: debutWording(),
+    fields: debutFields,
+    frames: frames(['arch', 'circle', 'capiz', 'arch', 'capiz']),
+    art: { hero: 'capiz', g1: 'starry', g2: 'monogram' },
+    palettes: pick('midnight-foil', 'blush-gold', 'sage-cream', 'lavender-pearl'),
+    tracks,
+    lists: debutLists,
+    sample: {
+      fields: { name: 'Bea Santos', line: 'is turning eighteen', date: '2027-02-14', time: '17:00', venue: 'The Manila Hotel', mapLink: '', message: 'Eighteen years of Bea. Come dance with us under the capiz lights, and bring your loudest cheer.', rsvpBy: '2027-01-31', dressCode: 'midnight & gold' },
+      lists: {
+        roses: ['Rommel Santos (Papa)', 'Lolo Ramon', 'Tito Jun', 'Ninong Carlo', 'Kuya Migs', 'Enzo'],
+        candles: ['Grace Santos (Mama)', 'Lola Cora', 'Tita Liza', 'Ninang Pia', 'Ate Steph', 'Chloe'],
+        treasures: ['Andrea', 'Carmela', 'Denise', 'Erika', 'Faye', 'Gwen'],
+      },
+      palette: 'midnight-foil',
+      music: 'waltz',
+      dressColors: [{ label: 'navy', color: '#1f2a4d' }, { label: 'gold', color: '#c5944f' }, { label: 'ivory', color: '#f7f1e3' }],
+    },
+  },
+  {
+    slug: 'blush-letter',
+    name: 'Blush Letter',
+    occasion: 'debut',
+    kind: 'debut',
+    mood: 'wax-sealed letter · blush & gold',
+    description: 'The whole screen is a blush envelope with a gold wax seal. Tap the seal, the letter rises, and the date waits under a gold heart.',
+    opener: 'letter',
+    reveal: 'scratch',
+    particles: 'stars',
+    cover: 'monogram',
+    example: 'bea-debut-2027',
+    wording: debutWording(),
+    fields: debutFields,
+    frames: frames(['arch', 'circle', 'capiz', 'arch']),
+    art: { hero: 'monogram', g1: 'sampaguita', g2: 'starry' },
+    palettes: pick('blush-gold', 'lavender-pearl', 'ivory-gold', 'midnight-foil'),
+    tracks,
+    lists: debutLists,
+    sample: {
+      fields: { name: 'Bea Santos', line: 'is turning eighteen', date: '2027-02-14', time: '17:00', venue: 'The Manila Hotel', mapLink: '', message: 'Eighteen years of Bea: her first steps in Lola’s sala, a thousand videoke nights, and now this. Come dance with us.', rsvpBy: '2027-01-31', dressCode: 'blush & gold' },
+      lists: { roses: ['Rommel Santos (Papa)', 'Lolo Ramon', 'Kuya Migs'], candles: ['Grace Santos (Mama)', 'Lola Cora', 'Ate Steph'], treasures: [] },
+      palette: 'blush-gold',
+      music: 'waltz',
+      dressColors: [{ label: 'blush', color: '#e9b7bd' }, { label: 'gold', color: '#c5944f' }, { label: 'champagne', color: '#ecd9b6' }],
+    },
+  },
+  {
+    slug: 'pina-and-promise',
+    name: 'Piña & Promise',
+    occasion: 'wedding',
+    kind: 'wedding',
+    mood: 'capiz doors · sage & ivory',
+    description: 'Capiz doors open on sage and ivory, petals drift down, and your entourage and sponsors get the spotlight they deserve.',
+    opener: 'doors',
+    reveal: 'none',
+    particles: 'petals',
+    cover: 'rings',
+    featured: true,
+    example: 'kat-jomar-2027',
+    wording: { title: '{name}', cardLine: 'are getting married', pastLine: 'are married!', kicker: 'together with their families', galleryEyebrow: 'our story in pictures', listsHeading: { eyebrow: 'with the blessing of', title: 'our entourage.' } },
+    fields: fields({ name: 'your names', namePlaceholder: 'e.g. Kat & Jomar', nameMax: 28, line: 'the line under your names', linePlaceholder: 'are getting married', dress: 'e.g. sage & ivory', message: 'a note from the two of you' }),
+    frames: frames(['arch', 'circle', 'capiz', 'arch']),
+    art: { hero: 'rings', g1: 'sampaguita', g2: 'capiz' },
+    palettes: pick('sage-cream', 'ivory-gold', 'blush-gold', 'midnight-foil'),
+    tracks,
+    lists: weddingLists,
+    sample: {
+      fields: { name: 'Kat & Jomar', line: 'are getting married', date: '2027-04-24', time: '15:00', venue: 'San Pedro Cathedral, Davao', mapLink: '', message: 'Seven years, two cities, one very patient barkada. We’d love for you to be there when we say ‘I do.’', rsvpBy: '2027-03-31', dressCode: 'sage & ivory' },
+      lists: { sponsors: ['Mr. & Mrs. Ramon Dizon', 'Mr. & Mrs. Ben Ramos'], entourage: ['Migs Ramos (best man)', 'Steph Dizon (maid of honour)'] },
+      palette: 'sage-cream',
+      music: 'strings',
+      dressColors: [{ label: 'sage', color: '#a3b59a' }, { label: 'ivory', color: '#f7f1e3' }, { label: 'gold', color: '#c5944f' }],
+    },
+  },
+  {
+    slug: 'golden-hour',
+    name: 'Golden Hour',
+    occasion: 'wedding',
+    kind: 'wedding',
+    mood: 'wax-sealed letter · ivory & gold',
+    description: 'A warm ivory letter sealed in gold, golden-hour light and a gentle starfield. Classic, calm and very elegant.',
+    opener: 'letter',
+    reveal: 'none',
+    particles: 'stars',
+    cover: 'monogram',
+    wording: { title: '{name}', cardLine: 'are getting married', pastLine: 'are married!', kicker: 'together with their families', galleryEyebrow: 'our story in pictures', listsHeading: { eyebrow: 'with the blessing of', title: 'our entourage.' } },
+    fields: fields({ name: 'your names', namePlaceholder: 'e.g. Anna & Paolo', nameMax: 28, line: 'the line under your names', linePlaceholder: 'are getting married', dress: 'e.g. ivory & gold', message: 'a note from the two of you' }),
+    frames: frames(['arch', 'circle', 'arch']),
+    art: { hero: 'monogram', g1: 'rings', g2: 'starry' },
+    palettes: pick('ivory-gold', 'midnight-foil', 'sage-cream', 'blush-gold'),
+    tracks,
+    lists: weddingLists,
+    sample: {
+      fields: { name: 'Anna & Paolo', line: 'are getting married', date: '2027-06-12', time: '16:00', venue: 'Manila Cathedral', mapLink: '', message: 'We found our forever. Come celebrate it with us.', rsvpBy: '2027-05-15', dressCode: 'ivory & gold' },
+      lists: { sponsors: [], entourage: [] },
+      palette: 'ivory-gold',
+      music: 'strings',
+      dressColors: [{ label: 'ivory', color: '#f7f1e3' }, { label: 'gold', color: '#c5944f' }],
+    },
+  },
+  {
+    slug: 'sampaguita-morning',
+    name: 'Sampaguita Morning',
+    occasion: 'christening',
+    kind: 'binyag',
+    mood: 'wax-sealed letter · sage & white',
+    description: 'Fresh sampaguita on soft sage, a sealed letter and floating petals: gentle and pure for a little one’s binyag.',
+    opener: 'letter',
+    reveal: 'none',
+    particles: 'petals',
+    cover: 'sampaguita',
+    featured: true,
+    wording: { title: '{first}’s binyag', cardLine: 'is getting baptized', pastLine: 'was baptized', kicker: 'join us for the binyag of', galleryEyebrow: 'little moments', listsHeading: { eyebrow: 'with love from', title: 'our ninongs & ninangs.' } },
+    fields: fields({ name: 'baby’s name', namePlaceholder: 'e.g. Baby Eli', line: 'the line under the name', linePlaceholder: 'is getting baptized', dress: 'e.g. white & sage', message: 'a note from mommy and daddy' }),
+    frames: frames(['circle', 'arch', 'circle']),
+    art: { hero: 'sampaguita', g1: 'starry', g2: 'monogram' },
+    palettes: pick('sage-cream', 'sky-pearl', 'ivory-gold', 'blush-gold'),
+    tracks,
+    lists: binyagLists,
+    sample: {
+      fields: { name: 'Baby Eli', line: 'is getting baptized', date: '2027-03-13', time: '10:00', venue: 'Basilica del Santo Niño, Cebu', mapLink: '', message: 'Our little blessing is about to be blessed. Celebrate with us.', rsvpBy: '2027-02-28', dressCode: 'white & sage' },
+      lists: { ninongs: ['Tito Ben', 'Tito Carlo'], ninangs: ['Tita Liza', 'Tita Mae'] },
+      palette: 'sage-cream',
+      music: 'kundiman',
+      dressColors: [{ label: 'white', color: '#ffffff' }, { label: 'sage', color: '#a3b59a' }],
+    },
+  },
+  {
+    slug: 'little-star',
+    name: 'Little Star',
+    occasion: 'christening',
+    kind: 'binyag',
+    mood: 'starry envelope · sky & pearl',
+    description: 'A little envelope under a sky full of stars and a golden moon. Soft blues for a sweet binyag or dedication.',
+    opener: 'envelope',
+    reveal: 'none',
+    particles: 'stars',
+    cover: 'starry',
+    wording: { title: '{first}’s binyag', cardLine: 'is getting baptized', pastLine: 'was baptized', kicker: 'join us for the binyag of', galleryEyebrow: 'little moments', listsHeading: { eyebrow: 'with love from', title: 'our ninongs & ninangs.' } },
+    fields: fields({ name: 'baby’s name', namePlaceholder: 'e.g. Baby Mia', line: 'the line under the name', linePlaceholder: 'is getting baptized', dress: 'e.g. sky blue & white', message: 'a note from mommy and daddy' }),
+    frames: frames(['circle', 'circle', 'arch']),
+    art: { hero: 'starry', g1: 'monogram', g2: 'sampaguita' },
+    palettes: pick('sky-pearl', 'lavender-pearl', 'sage-cream', 'ivory-gold'),
+    tracks,
+    lists: binyagLists,
+    sample: {
+      fields: { name: 'Baby Mia', line: 'is getting baptized', date: '2027-05-08', time: '11:00', venue: 'Our Lady of Peñafrancia, Naga', mapLink: '', message: 'Twinkle, twinkle, little star: you’re invited to Mia’s binyag.', rsvpBy: '2027-04-24', dressCode: 'sky blue & white' },
+      lists: { ninongs: [], ninangs: [] },
+      palette: 'sky-pearl',
+      music: 'waltz',
+      dressColors: [{ label: 'sky blue', color: '#9cc3e4' }, { label: 'white', color: '#ffffff' }],
+    },
+  },
+  {
+    slug: 'banderitas-sa-bakuran',
+    name: 'Banderitas sa Bakuran',
+    occasion: 'birthday',
+    kind: '1st & 7th birthday',
+    mood: 'envelope · sunshine & fiesta',
+    description: 'Fluttering banderitas, sunshine colours and confetti: a happy backyard fiesta for a 1st or 7th birthday.',
+    opener: 'envelope',
+    reveal: 'none',
+    particles: 'petals',
+    cover: 'banderitas',
+    featured: true,
+    wording: { title: '{first}’s birthday', cardLine: 'is turning seven', pastLine: 'turned seven!', kicker: 'come celebrate with', galleryEyebrow: 'all the fun so far' },
+    fields: fields({ name: 'birthday kid’s name', namePlaceholder: 'e.g. Lucas', line: 'the line under the name', linePlaceholder: 'is turning seven!', dress: 'e.g. bright & comfy', message: 'a note for the guests' }),
+    frames: frames(['circle', 'circle', 'arch']),
+    art: { hero: 'banderitas', g1: 'monogram', g2: 'starry' },
+    palettes: pick('sunshine', 'sky-pearl', 'blush-gold', 'sage-cream'),
+    tracks,
+    lists: [],
+    sample: {
+      fields: { name: 'Lucas', line: 'is turning seven!', date: '2027-01-23', time: '14:00', venue: 'Lola’s garden, Pampanga', mapLink: '', message: 'Spaghetti, balloons and a big cake. Bring your appetite!', rsvpBy: '2027-01-15', dressCode: 'bright & comfy' },
+      lists: {},
+      palette: 'sunshine',
+      music: 'harana',
+      dressColors: [],
+    },
+  },
+  {
+    slug: 'parol-nights',
+    name: 'Parol Nights',
+    occasion: 'parties',
+    kind: 'Christmas party',
+    mood: 'wax-sealed letter · noche buena red',
+    description: 'Glowing parol lanterns, a starry night and a red-and-gold letter for Christmas parties, Noche Buena and New Year.',
+    opener: 'letter',
+    reveal: 'none',
+    particles: 'snow',
+    cover: 'parol',
+    featured: true,
+    wording: { title: '{name}', cardLine: 'you’re invited', pastLine: 'thank you for coming!', kicker: 'you’re invited to', galleryEyebrow: 'last year’s fun' },
+    fields: fields({ name: 'the party’s name', namePlaceholder: 'e.g. The Reyes Christmas Party', nameMax: 32, line: 'the line under it', linePlaceholder: 'merry merry, let’s party!', dress: 'e.g. red, green or gold', message: 'a note for the guests' }),
+    frames: frames(['rect', 'circle', 'arch']),
+    art: { hero: 'parol', g1: 'starry', g2: 'monogram' },
+    palettes: pick('noche', 'midnight-foil', 'ivory-gold', 'sage-cream'),
+    tracks,
+    lists: [],
+    sample: {
+      fields: { name: 'The Reyes Christmas Party', line: 'merry merry, let’s party!', date: '2026-12-19', time: '18:00', venue: 'The Reyes home, Quezon City', mapLink: '', message: 'Kris Kringle at 8pm. Bring a gift under ₱500 and your best Christmas sweater!', rsvpBy: '2026-12-15', dressCode: 'red, green or gold' },
+      lists: {},
+      palette: 'noche',
+      music: 'waltz',
+      dressColors: [{ label: 'red', color: '#b3262e' }, { label: 'emerald', color: '#2f6b4f' }, { label: 'gold', color: '#c5944f' }],
+    },
+  },
+  {
+    slug: 'open-doors',
+    name: 'Open Doors',
+    occasion: 'parties',
+    kind: 'housewarming & house blessing',
+    mood: 'capiz doors · ivory & gold',
+    description: 'Capiz doors open to welcome everyone home: warm, simple and blessed, for a housewarming or house blessing.',
+    opener: 'doors',
+    reveal: 'none',
+    particles: 'stars',
+    cover: 'capiz',
+    wording: { title: '{name}', cardLine: 'you’re invited', pastLine: 'thank you for coming!', kicker: 'you’re invited to', galleryEyebrow: 'our new home' },
+    fields: fields({ name: 'the occasion', namePlaceholder: 'e.g. The Cruz House Blessing', nameMax: 32, line: 'the line under it', linePlaceholder: 'come bless our new home', dress: 'e.g. smart casual', message: 'a note for the guests' }),
+    frames: frames(['arch', 'capiz', 'circle']),
+    art: { hero: 'capiz', g1: 'sampaguita', g2: 'monogram' },
+    palettes: pick('ivory-gold', 'sage-cream', 'sunshine', 'midnight-foil'),
+    tracks,
+    lists: [],
+    sample: {
+      fields: { name: 'The Cruz House Blessing', line: 'come bless our new home', date: '2027-01-16', time: '10:00', venue: '12 Sampaguita St., Antipolo', mapLink: '', message: 'Mass at 10am, lunch after. Come hungry!', rsvpBy: '2027-01-09', dressCode: 'smart casual' },
+      lists: {},
+      palette: 'ivory-gold',
+      music: 'harana',
+      dressColors: [],
+    },
+  },
+]
+
+export const templates: Record<string, Template> = Object.fromEntries(all.map((t) => [t.slug, t]))
+export const templateList = all
 
 export function getTemplate(slug: string): Template | undefined {
   return templates[slug.toLowerCase()]
 }
 
+export const templatesFor = (occasion: Occasion) => all.filter((t) => t.occasion === occasion)
+
 /* ─── drafts ───────────────────────────────────────────────────────────── */
 
 export const draftKey = (slug: string) => `starlit:draft:${slug}`
 
+const artPhoto = (art: ArtKind): DraftPhoto => ({ src: '', art, zoom: 1, x: 0, y: 0 })
+
 export function newDraft(t: Template): Draft {
   const photos: Draft['photos'] = {}
-  for (const f of t.frames) {
-    const src = t.sample.photos[f.id]
-    photos[f.id] = src ? { src, sample: true, zoom: 1, x: 0, y: 0 } : null
-  }
+  for (const f of t.frames) photos[f.id] = t.art[f.id] ? artPhoto(t.art[f.id]) : null
   return {
     template: t.slug,
     fields: { ...t.sample.fields },
     palette: t.sample.palette,
     music: t.sample.music,
     listsOn: true,
-    lists: Object.fromEntries(
-      t.lists.map((l) => [l.key, { on: true, label: l.label, hint: l.hint, names: [...(t.sample.lists[l.key] ?? [])] }]),
-    ) as Record<ListKey, DraftList>,
+    lists: Object.fromEntries(t.lists.map((l) => [l.key, { on: true, label: l.label, hint: l.hint, names: [...(t.sample.lists[l.key] ?? [])] }])),
     dressColors: [...t.sample.dressColors],
     photos,
     updatedAt: Date.now(),
   }
 }
 
-/** Bring a saved or linked draft up to today's shape (older drafts kept lists as plain name arrays). */
+/** Bring a saved or linked draft up to today's shape (older drafts kept lists as plain arrays and used stock sample photos). */
 export function normalizeDraft(t: Template, raw: Partial<Draft> & { lists?: Record<string, unknown> }): Draft {
   const base = newDraft(t)
   const lists = { ...base.lists }
@@ -295,11 +641,17 @@ export function normalizeDraft(t: Template, raw: Partial<Draft> & { lists?: Reco
     if (Array.isArray(v)) lists[l.key] = { ...base.lists[l.key], names: v }
     else if (v && typeof v === 'object') lists[l.key] = { ...base.lists[l.key], ...v }
   }
+  const photos = { ...base.photos }
+  for (const f of t.frames) {
+    const p = raw.photos?.[f.id]
+    if (p === null) photos[f.id] = null
+    else if (p && !p.sample && (p.src || p.art)) photos[f.id] = p
+  }
   return {
     ...base,
     ...raw,
     fields: { ...base.fields, ...(raw.fields ?? {}) },
-    photos: { ...base.photos, ...(raw.photos ?? {}) },
+    photos,
     lists,
     listsOn: raw.listsOn ?? true,
     dressColors: Array.isArray(raw.dressColors) ? raw.dressColors : base.dressColors,
@@ -311,7 +663,7 @@ export type DraftError = { step: EditorStep; key: string; message: string }
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
 
-/** FR-15: required fields, a future date, a real photo in each required frame. */
+/** FR-15: required fields, a future date, and something (a photo or the design's artwork) in each required frame. */
 export function validateDraft(t: Template, d: Draft): DraftError[] {
   const errors: DraftError[] = []
   for (const f of t.fields) {
@@ -324,7 +676,7 @@ export function validateDraft(t: Template, d: Draft): DraftError[] {
     errors.push({ step: 'details', key: 'rsvpBy', message: 'The RSVP deadline should be on or before the party.' })
   for (const f of t.frames) {
     const p = d.photos[f.id]
-    if (f.required && (!p || p.sample)) errors.push({ step: 'photos', key: `photo:${f.id}`, message: `Add your own ${f.label}.` })
+    if (f.required && !(p && (p.src || p.art))) errors.push({ step: 'photos', key: `photo:${f.id}`, message: `Add a ${f.label}, or keep the design’s artwork.` })
   }
   return errors
 }
@@ -372,33 +724,52 @@ export function paletteOf(t: Template, d: Draft) {
   return t.palettes.find((p) => p.id === d.palette) ?? t.palettes[0]
 }
 
+/** "Kat & Jomar" → "K&J", "Bea Santos" → "B", "The Reyes Christmas Party" → "R". */
+export function initialsOf(raw: string) {
+  const name = raw.replace(/^\s*the\s+/i, '')
+  const parts = name.split('&').map((p) => p.trim()).filter(Boolean)
+  return parts.length > 1 ? parts.map((p) => p.charAt(0).toUpperCase()).join('&') : (name.trim().charAt(0) || '✦').toUpperCase()
+}
+
+/** The template's title pattern with the host's names filled in. */
+export function titleOf(t: Template, name: string) {
+  const first = name.trim().split(' ')[0] || 'Your'
+  return t.wording.title.replace('{first}', first).replace('{name}', name.trim() || 'Your celebration')
+}
+
 export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
   const name = d.fields.name.trim() || 'Your Name'
   const first = name.split(' ')[0]
-  const date = d.fields.date || '2027-02-14'
-  const time = d.fields.time || '17:00'
+  const date = d.fields.date || t.sample.fields.date
+  const time = d.fields.time || t.sample.fields.time
   const start = `${date}T${time}:00+08:00`
   const endHour = Math.min(23, Number(time.split(':')[0]) + 6)
-  const photo = (id: string) => d.photos[id]?.src
-  // Sample photos only show the design while editing; they are never put on a real invitation.
+  const frame = (id: string) => d.photos[id]
   const gallery = t.frames
-    .filter((f) => f.id !== 'hero' && photo(f.id) && !d.photos[f.id]?.sample)
-    .map((f) => ({ src: photo(f.id)!, alt: `${first}’s photo`, shape: (f.shape === 'rect' ? 'arch' : f.shape) as PhotoShape }))
+    .filter((f) => f.id !== 'hero' && (frame(f.id)?.src || frame(f.id)?.art))
+    .map((f) => ({
+      src: frame(f.id)!.src,
+      art: frame(f.id)!.src ? undefined : frame(f.id)!.art,
+      alt: frame(f.id)!.src ? `${first}’s photo` : '',
+      shape: (f.shape === 'rect' ? 'arch' : f.shape) as PhotoShape,
+    }))
+  const hero = frame('hero')
   const theme = paletteOf(t, d).theme
+  const lists = t.lists.filter((l) => d.lists[l.key]?.on)
 
   return {
     slug: `${t.slug}-preview`,
     template: t.name,
     theme,
-    occasion: 'debut',
+    occasion: t.occasion,
     celebrant: {
       name,
       firstName: first,
-      initial: first.charAt(0).toUpperCase(),
-      line: d.fields.line || 'is turning eighteen',
-      pastLine: 'turned eighteen',
-      title: `${first}’s debut`,
-      cardLine: 'at eighteen',
+      initial: initialsOf(name),
+      line: d.fields.line || t.sample.fields.line,
+      pastLine: t.wording.pastLine,
+      title: titleOf(t, name),
+      cardLine: t.wording.cardLine,
     },
     event: {
       start,
@@ -411,16 +782,16 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
     password: { enabled: false, value: '' },
     web: {
       opener: t.opener,
-      reveal: 'scratch',
-      particles: 'stars',
+      reveal: t.reveal,
+      particles: t.particles,
       music: { enabled: d.music !== null, src: null, title: d.music ?? '' },
       sections: [
         { type: 'hero', order: 1, visible: true },
-        { type: 'reveal', order: 2, visible: true },
+        { type: 'reveal', order: 2, visible: t.reveal === 'scratch' },
         { type: 'message', order: 3, visible: Boolean(d.fields.message.trim()) },
         { type: 'calendar', order: 4, visible: true },
         { type: 'gallery', order: 5, visible: gallery.length > 0 },
-        { type: 'debutLists', order: 6, visible: d.listsOn && t.lists.some((l) => d.lists[l.key].on) },
+        { type: 'debutLists', order: 6, visible: d.listsOn && lists.length > 0 },
         { type: 'venue', order: 7, visible: true },
         { type: 'dressCode', order: 8, visible: Boolean(d.fields.dressCode.trim() || d.dressColors.length) },
         { type: 'rsvp', order: 9, visible: true },
@@ -428,16 +799,15 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
       ],
     },
     photos: {
-      hero: { src: photo('hero') ?? '/images/invite/bea-hero.webp', alt: `${first}’s main photo` },
-      backdrop: '/images/invite/bea-backdrop.webp',
+      hero: hero?.src ? { src: hero.src, alt: `${first}’s main photo` } : { src: '', alt: '', art: hero?.art ?? t.art.hero ?? t.cover },
+      backdrop: hero?.src ? '' : '',
       gallery,
     },
     content: {
       message: { text: d.fields.message, from: 'the family' },
-      galleryEyebrow: 'eighteen years in pictures',
-      lists: t.lists
-        .filter((l) => d.lists[l.key].on)
-        .map((l) => ({ key: l.key, label: d.lists[l.key].label || l.label, intro: d.lists[l.key].hint, names: d.lists[l.key].names.filter(Boolean) })),
+      galleryEyebrow: t.wording.galleryEyebrow,
+      listsHeading: t.wording.listsHeading,
+      lists: lists.map((l) => ({ key: l.key, label: d.lists[l.key].label || l.label, intro: d.lists[l.key].hint, names: d.lists[l.key].names.filter(Boolean) })),
       schedule: [],
       dressCode: { name: d.fields.dressCode || 'any colour you love', swatches: d.dressColors, dos: [], donts: [] },
       gifts: '',

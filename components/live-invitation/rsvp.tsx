@@ -32,6 +32,7 @@ const suggestions: Record<InvitationConfig['occasion'], string[]> = {
   wedding: ['congratulations!', 'can’t wait!', 'best wishes to you both'],
   christening: ['God bless the little one!', 'can’t wait!', 'congratulations!'],
   birthday: ['happy birthday!', 'can’t wait to party!', 'see you there!'],
+  parties: ['can’t wait!', 'see you there!', 'count me in for the food!'],
 }
 
 const storageKey = (slug: string) => `starlit:rsvp:${slug}`

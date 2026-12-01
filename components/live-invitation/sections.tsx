@@ -6,6 +6,7 @@ import { CalendarPlus, Check, Flame, Flower2, Gem, Heart, MapPin, Navigation, Pl
 import type { InvitationConfig, PhotoShape } from '@/lib/invitations'
 import { downloadIcs, googleCalendarUrl, mapsUrls } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
+import { Art } from '@/components/art'
 import { ConfettiBurst, Eyebrow, Rise, serifDisplay, useInView } from './motion'
 
 // The scroll sections of a Live Invitation (B2 §3–11, §13). Each takes the config and renders one
@@ -30,19 +31,29 @@ function WriteOn({ text, play }: { text: string; play: boolean }) {
   // A calligraphy-style write-on: letters ink in one after another (opacity + a tiny lift).
   return (
     <span aria-label={text} className="inline-block">
-      {Array.from(text).map((ch, i) => (
-        <span
-          key={i}
-          aria-hidden="true"
-          className={cn(
-            'inline-block whitespace-pre transition-[opacity,transform] duration-500 motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none',
-            play ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0',
-          )}
-          style={{ transitionDelay: play ? `${200 + i * 70}ms` : '0ms' }}
-        >
-          {ch}
-        </span>
-      ))}
+      {/* letters grouped per word, so long names wrap between words, never mid-word */}
+      {text.split(' ').map((word, w, words) => {
+        const start = words.slice(0, w).join(' ').length + (w > 0 ? 1 : 0)
+        return (
+          <span key={w} aria-hidden="true">
+            {w > 0 && ' '}
+            <span className="inline-block whitespace-nowrap">
+              {Array.from(word).map((ch, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    'inline-block transition-[opacity,transform] duration-500 motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none',
+                    play ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0',
+                  )}
+                  style={{ transitionDelay: play ? `${200 + (start + i) * 70}ms` : '0ms' }}
+                >
+                  {ch}
+                </span>
+              ))}
+            </span>
+          </span>
+        )
+      })}
     </span>
   )
 }
@@ -68,7 +79,9 @@ export function Hero({
     <section aria-labelledby="li-name" className="relative">
       <div className="relative aspect-[4/5] overflow-hidden bg-kraft">
         {/* Rendered only after the opener tap, so the photo never weighs on the first load. */}
-        {loaded && (
+        {photos.hero.art ? (
+          <Art kind={photos.hero.art} initial={config.celebrant.initial} />
+        ) : loaded && (
           <Image
             src={photos.hero.src}
             alt={photos.hero.alt}
@@ -85,7 +98,7 @@ export function Hero({
         <p className="font-serif text-3xl italic text-primary" style={serifDisplay}>
           <WriteOn text={afterEvent ? 'thank you for celebrating' : 'you’re invited'} play={play} />
         </p>
-        <h1 id="li-name" className="mt-1 font-script text-7xl leading-[0.95]">
+        <h1 id="li-name" className={cn('mt-1 text-balance font-script', celebrant.name.length > 14 ? 'text-[3.4rem] leading-[1.05]' : 'text-7xl leading-[0.95]')}>
           {celebrant.name}
         </h1>
         <p className="mt-2 font-serif text-2xl">{afterEvent ? celebrant.pastLine : celebrant.line}</p>
@@ -237,9 +250,11 @@ export function Gallery({ config }: { config: InvitationConfig }) {
         className="no-scrollbar mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-6 px-6 pb-2"
       >
         {config.photos.gallery.map((p, i) => (
-          <figure key={p.src} className="w-[70%] shrink-0 snap-start self-center">
+          <figure key={`${p.src}-${i}`} className="w-[70%] shrink-0 snap-start self-center">
             <Shaped shape={p.shape}>
-              {near && (
+              {p.art ? (
+                <Art kind={p.art} initial={config.celebrant.initial} />
+              ) : near && (
                 <Image
                   src={p.src}
                   alt={p.alt}
@@ -264,19 +279,21 @@ export function Gallery({ config }: { config: InvitationConfig }) {
 
 /* ─── 7 · 18 roses / candles / treasures ───────────────────────────────── */
 
-const listIcons = { roses: Flower2, candles: Flame, treasures: Gem } as const
+const listIcons: Record<string, typeof Flower2> = { roses: Flower2, candles: Flame, treasures: Gem }
 
 export function DebutLists({ config }: { config: InvitationConfig }) {
   const lists = config.content.lists ?? []
   const [active, setActive] = useState(0)
   const list = lists[active]
   if (!list) return null
-  const Icon = listIcons[list.key]
+  const Icon = listIcons[list.key] ?? Heart
+  const heading = config.content.listsHeading ?? { eyebrow: 'the eighteens', title: 'the people who made her who she is.' }
+  const words = heading.title.split(' ')
 
   return (
-    <section aria-label="18 roses, candles and treasures" className="px-6 py-12">
-      <SectionTitle eyebrow="the eighteens">
-        the people who made her <em className="text-primary">who she is.</em>
+    <section aria-label={heading.eyebrow} className="px-6 py-12">
+      <SectionTitle eyebrow={heading.eyebrow}>
+        {words.slice(0, -2).join(' ')} <em className="text-primary">{words.slice(-2).join(' ')}</em>
       </SectionTitle>
       {lists.length > 1 && (
       <div
