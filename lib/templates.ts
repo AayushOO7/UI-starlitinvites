@@ -127,6 +127,8 @@ export type Draft = {
   /** Dress code colours, chosen freely by the host (not tied to the design's palette). Empty = any colour. */
   dressColors: DressColor[]
   photos: Record<string, DraftPhoto | null>
+  /** The program, edited from the host dashboard (B10). Empty or missing = no schedule section. */
+  schedule?: { time: string; title: string }[]
   updatedAt: number
 }
 
@@ -841,6 +843,7 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
         { type: 'calendar', order: 4, visible: true },
         { type: 'gallery', order: 5, visible: gallery.length > 0 },
         { type: 'debutLists', order: 6, visible: d.listsOn && lists.length > 0 },
+        { type: 'schedule', order: 7, visible: Boolean(d.schedule?.some((x) => x.title.trim())) },
         { type: 'venue', order: 7, visible: true },
         { type: 'dressCode', order: 8, visible: Boolean(d.fields.dressCode.trim() || d.dressColors.length) },
         { type: 'rsvp', order: 9, visible: true },
@@ -857,7 +860,7 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
       galleryEyebrow: t.wording.galleryEyebrow,
       listsHeading: t.wording.listsHeading,
       lists: lists.map((l) => ({ key: l.key, label: d.lists[l.key].label || l.label, intro: d.lists[l.key].hint, names: d.lists[l.key].names.filter(Boolean) })),
-      schedule: [],
+      schedule: (d.schedule ?? []).filter((x) => x.title.trim()),
       dressCode: { name: d.fields.dressCode || 'any colour you love', swatches: d.dressColors, dos: [], donts: [] },
       gifts: '',
       faq: [],

@@ -21,7 +21,7 @@ import {
   saveOrder,
   type Order,
 } from '@/lib/orders'
-import { upgradeDifference } from '@/lib/pricing'
+import { prices, upgradeDifference } from '@/lib/pricing'
 import { gcashAccountName, messengerUrl, viberLabel, viberNumber } from '@/lib/site-data'
 import { cn } from '@/lib/utils'
 
@@ -32,11 +32,11 @@ import { cn } from '@/lib/utils'
 
 type View = 'pay' | 'waiting' | 'rejected' | 'expired'
 
-export function Pay({ code, upgrade }: { code: string; upgrade?: boolean }) {
+export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean; addon?: 'rsvp-plus' }) {
   const [order, setOrder] = useState<Order | null>(null)
   const [view, setView] = useState<View>('pay')
   const [forceOutside, setForceOutside] = useState<boolean | null>(null)
-  const [due, setDue] = useState<{ amount: number; note?: string } | null>(null)
+  const [due, setDue] = useState<{ amount: number; note?: string; addon?: boolean } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
   const flash = useCallback((msg: string) => {
@@ -52,7 +52,12 @@ export function Pay({ code, upgrade }: { code: string; upgrade?: boolean }) {
     else if (o.status === 'rejected') setView('rejected')
     else if (o.status === 'expired' || (o.status === 'awaiting-payment' && age > expiryHours)) setView('expired')
     if (upgrade && o.product !== 'complete') setDue({ amount: upgradeDifference(productPrice[o.product]), note: 'upgrade to the complete set: you only pay the difference' })
-  }, [code, upgrade])
+    // RSVP Plus bought later from the dashboard (FR-46): a small payment of its own; the order stays as it is.
+    if (addon === 'rsvp-plus') {
+      setDue({ amount: prices.rsvpPlusLater, note: 'adding RSVP Plus to your invitation', addon: true })
+      setView('pay')
+    }
+  }, [code, upgrade, addon])
 
   const update = (patch: Partial<Order>) =>
     setOrder((o) => {
@@ -78,7 +83,7 @@ export function Pay({ code, upgrade }: { code: string; upgrade?: boolean }) {
   const paid = () => {
     // FR-26: copy the message first, in case the pre-fill doesn't show up in Messenger.
     navigator.clipboard?.writeText(message).catch(() => {})
-    update({ status: 'awaiting-verification', paidTapAt: new Date().toISOString() })
+    if (!due?.addon) update({ status: 'awaiting-verification', paidTapAt: new Date().toISOString() })
     setTimeout(() => {
       setView('waiting')
       window.scrollTo({ top: 0 })

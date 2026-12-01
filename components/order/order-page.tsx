@@ -1,5 +1,6 @@
 'use client'
 
+import { dashKey, sampleGuests, stats, type Guest } from '@/lib/dashboard'
 import { NameText } from '@/components/look'
 import { useCallback, useEffect, useState } from 'react'
 import {
@@ -424,6 +425,16 @@ function ShareKit({
 }
 
 function DashboardCard({ order }: { order: Order }) {
+  // The same numbers the dashboard shows (its saved state, else the sample replies).
+  const [rsvp, setRsvp] = useState({ going: 0, maybe: 0, no: 0 })
+  useEffect(() => {
+    let guests: Guest[] | null = null
+    try {
+      guests = (JSON.parse(localStorage.getItem(dashKey(order.id)) || 'null') as { guests: Guest[] } | null)?.guests ?? null
+    } catch {}
+    const t = getTemplate(order.template)
+    setRsvp(stats(guests ?? sampleGuests(t?.occasion ?? 'debut')))
+  }, [order.id, order.template])
   return (
     <a
       href={`${orderPath(order)}/dashboard`}
@@ -435,7 +446,7 @@ function DashboardCard({ order }: { order: Order }) {
       <span className="min-w-0 flex-1">
         <span className="block font-serif text-xl">track your RSVPs</span>
         <span className="block text-sm text-muted-foreground">
-          <span className="font-semibold text-leaf">12 going</span> · 3 maybe · 1 sending love
+          <span className="font-semibold text-leaf">{rsvp.going} going</span> · {rsvp.maybe} maybe · {rsvp.no} sending love
         </span>
         <span className="mt-0.5 block text-xs text-muted-foreground">Change the time, venue or message anytime, for free.</span>
       </span>
