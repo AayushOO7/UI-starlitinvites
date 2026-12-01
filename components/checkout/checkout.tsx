@@ -1,5 +1,7 @@
 'use client'
 
+import { useDevTools } from '@/lib/dev'
+import { MiniFooter } from '@/components/mini-footer'
 import { NameText } from '@/components/look'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -336,6 +338,8 @@ export function Checkout({ template }: { template: Template }) {
           />
         </aside>
       </main>
+
+      <MiniFooter />
 
       {/* phones: the total and the button, always in reach */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-paper/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md lg:hidden">
@@ -677,7 +681,8 @@ type DevState = 'filled' | 'taken' | 'reserved' | 'invalid' | 'image' | 'errors'
 
 function DevSwitcher({ onState }: { onState: (s: DevState) => void }) {
   const [open, setOpen] = useState(false)
-  if (process.env.NODE_ENV === 'production') return null
+  const dev = useDevTools()
+  if (!dev) return null
   const states: { value: DevState; label: string }[] = [
     { value: 'filled', label: 'fill in sample details' },
     { value: 'taken', label: 'link: taken' },

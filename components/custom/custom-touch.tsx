@@ -1,5 +1,6 @@
 'use client'
 
+import { useDevTools } from '@/lib/dev'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, ImagePlus, Loader2, MessageCircle, Sparkles, X } from 'lucide-react'
 import { Art } from '@/components/art'
@@ -477,7 +478,8 @@ function Confirmation({ sent }: { sent: Sent }) {
 
 function DevSwitcher({ onState }: { onState: (s: View) => void }) {
   const [open, setOpen] = useState(false)
-  if (process.env.NODE_ENV === 'production') return null
+  const dev = useDevTools()
+  if (!dev) return null
   return (
     <div className="fixed bottom-3 right-3 z-[80] text-sm">
       {open && (

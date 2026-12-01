@@ -31,7 +31,7 @@ export function Pricing() {
     <section id="pricing" aria-labelledby="pricing-title" className="bg-kraft/60 py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <SectionHeading id="pricing-title" eyebrow="launch prices" title="one design. every format. one payment.">
-          See your preview first, then pay once with GCash. No subscription, no sign-up.
+          See your preview first, then pay once with GCash. That’s it.
         </SectionHeading>
 
         {/* the hero offer */}
@@ -158,7 +158,7 @@ export function Pricing() {
           ))}
         </ul>
 
-        <p className="mt-6 text-sm text-muted-foreground">launch prices · pay with GCash · no subscription</p>
+        <p className="mt-6 text-sm text-muted-foreground">launch prices · pay once with GCash</p>
       </div>
     </section>
   )

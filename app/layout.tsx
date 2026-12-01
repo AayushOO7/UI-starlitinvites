@@ -1,4 +1,5 @@
 import { Analytics } from '@vercel/analytics/next'
+import { prices } from '@/lib/pricing'
 import type { Metadata, Viewport } from 'next'
 import { Fraunces, Hanken_Grotesk, Pinyon_Script } from 'next/font/google'
 import './globals.css'
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://starlitinvites.com'),
   title: 'starlit invites · live invitations for Filipino celebrations',
   description:
-    'One design, the whole set: a Live Invitation your guests open from one link, plus the image, a reel for Messenger and Viber, and a print-ready PDF. Complete set ₱499, pay with GCash.',
+    `One design, the whole set: a Live Invitation your guests open from one link, plus the image, a reel for Messenger and Viber, and a print-ready PDF. Complete set ₱${prices.complete}, pay with GCash.`,
   generator: 'v0.app',
   openGraph: {
     title: 'starlit invites · the party starts the moment they open it',

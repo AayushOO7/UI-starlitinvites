@@ -1,5 +1,7 @@
 'use client'
 
+import { useDevTools } from '@/lib/dev'
+import { MiniFooter } from '@/components/mini-footer'
 import { dashKey, sampleGuests, stats, type Guest } from '@/lib/dashboard'
 import { NameText } from '@/components/look'
 import { useCallback, useEffect, useState } from 'react'
@@ -131,6 +133,8 @@ export function OrderPage({ link }: { link: string }) {
       {view === 'delivered' && (
         <Delivered order={order} template={template} draft={draft} theme={theme} burst={burst} copy={copy} flash={flash} />
       )}
+
+      <MiniFooter />
 
       <div
         role="status"
@@ -417,7 +421,7 @@ function ShareKit({
             </div>
           </div>
         </div>
-        <p className="mt-3 text-xs text-paper/60">Guests tap the card, the invitation opens. No app, no sign-up.</p>
+        <p className="mt-3 text-xs text-paper/60">Guests tap the card and the invitation opens. No app needed.</p>
       </div>
       <span className="sr-only">order {order.code}</span>
     </section>
@@ -856,7 +860,8 @@ type DevState = 'rendering' | 'slow' | 'complete' | 'live' | 'image' | 'reel' | 
 
 function DevSwitcher({ onState }: { onState: (s: DevState) => void }) {
   const [open, setOpen] = useState(false)
-  if (process.env.NODE_ENV === 'production') return null
+  const dev = useDevTools()
+  if (!dev) return null
   const states: { value: DevState; label: string }[] = [
     { value: 'rendering', label: 'rendering' },
     { value: 'slow', label: 'taking longer' },

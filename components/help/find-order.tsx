@@ -1,5 +1,6 @@
 'use client'
 
+import { prices } from '@/lib/pricing'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowRight, Loader2, MessageCircle } from 'lucide-react'
@@ -146,7 +147,7 @@ export function FindOrder() {
               <br />
               Order code: <mark className="rounded bg-foil px-1 font-mono font-bold text-ink">INV-7K3Q</mark>
               <br />
-              Amount: ₱499
+              Amount: ₱{prices.complete}
             </p>
           </div>
         </div>
@@ -154,7 +155,7 @@ export function FindOrder() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">2 · your GCash receipt</p>
           <div className="mt-2 rounded-2xl bg-card p-3 text-xs shadow-sm">
             <p className="flex justify-between text-muted-foreground">
-              <span>Sent via GCash</span> <span>₱499.00</span>
+              <span>Sent via GCash</span> <span>₱{prices.complete}.00</span>
             </p>
             <p className="mt-2 text-muted-foreground">Message</p>
             <p className="font-mono font-bold">

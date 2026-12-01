@@ -1,5 +1,6 @@
 'use client'
 
+import { useDevTools } from '@/lib/dev'
 import { hasLanding } from '@/lib/landing'
 import { useId, useState } from 'react'
 import { Lock, Settings2 } from 'lucide-react'
@@ -128,7 +129,8 @@ export function StateSwitcher({
   onReplay: () => void
 }) {
   const [open, setOpen] = useState(false)
-  if (process.env.NODE_ENV === 'production') return null
+  const dev = useDevTools()
+  if (!dev) return null
 
   return (
     <div className="fixed bottom-3 left-3 z-[80] text-sm">

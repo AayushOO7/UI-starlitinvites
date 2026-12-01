@@ -1,3 +1,4 @@
+import { prices } from '@/lib/pricing'
 import type { Occasion } from '@/lib/templates'
 
 // B9 · occasion landing pages (/ph/debut, /ph/christening, /ph/birthday, /ph/wedding, /ph/parties) for ads.
@@ -36,7 +37,7 @@ const gcashFaq = [
   },
   {
     q: 'what if I spot a typo after paying?',
-    a: 'You get two free fixes within 48 hours. After that a re-render is ₱49. Details on the Live Invitation itself can be changed anytime, for free.',
+    a: `You get two free fixes within 48 hours. After that a re-render is ₱${prices.rerender}. Details on the Live Invitation itself can be changed anytime, for free.`,
   },
 ]
 
@@ -88,7 +89,7 @@ export const landings: Record<Landing['slug'], Landing> = {
     faq: [
       { q: 'do I have to list all 18 roses, candles and treasures?', a: 'No. Each list is optional: fill it in, rename it, switch it off, or keep the names a surprise for the night.' },
       { q: 'can I use my own photos?', a: 'Yes, or none at all. Every frame starts with the design’s animated artwork; swap in her photos whenever you like.' },
-      { q: 'how do guests reply?', a: 'They open the link, type their name and tap a reply. No app, no sign-up. You see every reply with a name and headcount.' },
+      { q: 'how do guests reply?', a: 'They open the link, type their name and tap a reply. No app needed. You see every reply with a name and headcount.' },
       ...gcashFaq,
     ],
     closing: { before: 'her night, her entrance. ', accent: 'your invitation.' },

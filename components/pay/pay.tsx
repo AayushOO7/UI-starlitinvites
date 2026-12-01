@@ -1,5 +1,7 @@
 'use client'
 
+import { useDevTools } from '@/lib/dev'
+import { MiniFooter } from '@/components/mini-footer'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowRight, Clock, Copy, Download, MessageCircle, Moon, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Envelope } from '@/components/envelope'
@@ -125,6 +127,8 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
           }}
         />
       )}
+
+      <MiniFooter />
 
       <div
         role="status"
@@ -573,7 +577,8 @@ type DevState = 'pay' | 'waiting' | 'outside' | 'rejected' | 'expired' | 'approv
 
 function DevSwitcher({ onState }: { onState: (s: DevState) => void }) {
   const [open, setOpen] = useState(false)
-  if (process.env.NODE_ENV === 'production') return null
+  const dev = useDevTools()
+  if (!dev) return null
   const states: { value: DevState; label: string }[] = [
     { value: 'pay', label: 'pay' },
     { value: 'waiting', label: 'waiting (in hours)' },

@@ -1,5 +1,7 @@
 'use client'
 
+import { useDevTools } from '@/lib/dev'
+import { MiniFooter } from '@/components/mini-footer'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -263,6 +265,8 @@ export function Dashboard({ link }: { link: string }) {
           {tab === 'plus' && <PlusPanel {...panelProps} />}
         </main>
       </div>
+
+      <MiniFooter />
 
       <div
         role="status"
@@ -1307,7 +1311,8 @@ type DevState = 'plus' | 'empty' | 'sample' | 'after' | 'files'
 
 function DevSwitcher({ onState }: { onState: (s: DevState) => void }) {
   const [open, setOpen] = useState(false)
-  if (process.env.NODE_ENV === 'production') return null
+  const dev = useDevTools()
+  if (!dev) return null
   const states: { value: DevState; label: string }[] = [
     { value: 'plus', label: 'toggle RSVP Plus bought' },
     { value: 'empty', label: 'no replies yet' },

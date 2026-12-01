@@ -53,7 +53,7 @@ export function Formats() {
               </h3>
               <p className="mt-3 max-w-md leading-relaxed text-paper/70">
                 An animated invitation page your guests open from one link in Messenger or Viber. Countdown, map, program
-                and RSVP, all in one place. No app, no sign-up.
+                and RSVP, all in one place. No app needed.
               </p>
               <ul className="mt-7 grid gap-5 sm:grid-cols-2">
                 {liveFeatures.map((f) => (

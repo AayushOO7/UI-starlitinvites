@@ -126,8 +126,9 @@ export function Art({ kind, initial = '✦', className }: { kind: ArtKind; initi
     return (
       <div aria-hidden="true" className={cn(base, 'bg-ink bg-[linear-gradient(180deg,var(--ink),color-mix(in_oklch,var(--ink)_70%,var(--primary)))]')}>
         <Twinkles count={18} />
-        <span className="absolute right-[16%] top-[14%] size-[22%] rounded-full bg-foil shadow-[0_0_40px_var(--foil)]" />
-        <span className="absolute right-[11%] top-[11%] size-[20%] rounded-full bg-ink" />
+        <svg viewBox="0 0 40 40" className="absolute right-[12%] top-[10%] w-[26%] drop-shadow-[0_0_14px_var(--foil)]">
+          <path d="M26 4 A16 16 0 1 0 36 30 A13 13 0 1 1 26 4 Z" fill="var(--foil)" />
+        </svg>
         <span className="absolute inset-x-0 bottom-0 h-1/3 bg-[linear-gradient(transparent,color-mix(in_oklch,var(--ink)_85%,black))]" />
       </div>
     )
