@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Link2, Loader2, MessageCircle, RotateCcw } from 'lucide-react'
-import { prices } from '@/lib/pricing'
+import { ArrowLeft, ArrowRight, Check, Link2, Loader2, MessageCircle, RotateCcw, Sparkles } from 'lucide-react'
+import { formatPeso, prices } from '@/lib/pricing'
 import { messengerUrl } from '@/lib/site-data'
 import type { Draft, DraftError, EditorStep, FieldKey, Template } from '@/lib/templates'
 import { decodeDraft, draftKey, encodeDraft, newDraft, normalizeDraft, validateDraft } from '@/lib/templates'
@@ -150,7 +150,7 @@ export function Editor({ template }: { template: Template }) {
     }
   }
 
-  const customTouch = `${messengerUrl}?text=${encodeURIComponent(`Hi! I'd like a Custom Touch on the ${template.name} design.`)}`
+  const customTouch = `/ph/custom?template=${template.slug}`
   const errorCount = showErrors ? errors.length : 0
 
   // The words stay the same while saving; only the small icon changes, so nothing jumps.
@@ -258,12 +258,10 @@ export function Editor({ template }: { template: Template }) {
             <div className="mt-10 flex flex-col gap-3 border-t border-ink/10 pt-6 text-sm">
               <a
                 href={customTouch}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-foil decoration-2 underline-offset-[6px]"
               >
-                <MessageCircle className="size-4" aria-hidden="true" />
-                want it more personal? Custom Touch from ₱{prices.customFrom}
+                <Sparkles className="size-4" aria-hidden="true" />
+                want it more personal? Custom Touch from ₱{formatPeso(prices.customFrom)}
               </a>
               {process.env.NODE_ENV !== 'production' && (
                 <button

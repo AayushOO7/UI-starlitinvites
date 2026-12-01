@@ -232,12 +232,12 @@ export function TemplateDetail({ template: t }: { template: Template }) {
             <dd>{t.tracks.map((x) => x.name).join(' · ')}</dd>
           </dl>
 
-          <a href={chat} target="_blank" rel="noopener" className="mt-6 flex items-center gap-3 rounded-2xl bg-kraft/60 p-4 text-sm hover:bg-kraft">
+          <a href={`/ph/custom?template=${t.slug}`} className="mt-6 flex items-center gap-3 rounded-2xl bg-kraft/60 p-4 text-sm hover:bg-kraft">
             <Sparkles className="size-5 shrink-0 text-primary" aria-hidden="true" />
             <span className="flex-1">
               <span className="font-semibold">want changes?</span> A Custom Touch from ₱{prices.customFrom.toLocaleString('en-PH')}: we adjust the design for you.
             </span>
-            <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+            <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
           </a>
         </aside>
       </div>
