@@ -218,6 +218,21 @@
   }
 }
 
+/* a quick, springy pop for a just-selected choice */
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 /* soft twinkle for ambient stars */
 @keyframes twinkle {
   0%,
@@ -259,6 +274,9 @@
 .animate-twinkle {
   animation: twinkle var(--twinkle-duration, 3s) ease-in-out infinite;
 }
+.animate-pop {
+  animation: pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -276,7 +294,8 @@
     animation: none;
     opacity: 0;
   }
-  .animate-twinkle {
+  .animate-twinkle,
+  .animate-pop {
     animation: none;
   }
 }

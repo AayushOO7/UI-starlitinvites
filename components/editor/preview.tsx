@@ -1,10 +1,12 @@
 'use client'
 
-import { ExternalLink, Film, Image as ImageIcon, Pencil, Printer, Smartphone } from 'lucide-react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { ExternalLink, Film, Heart, Image as ImageIcon, PartyPopper, Pencil, Printer, Smartphone, Sparkles } from 'lucide-react'
+import { ConfettiBurst } from '@/components/live-invitation/motion'
 import { QrCode } from '@/components/qr-code'
 import { Sparkle } from '@/components/motifs'
 import { themeStyle } from '@/lib/invitations'
-import type { Draft, EditorStep, FieldKey, Template } from '@/lib/templates'
+import type { Draft, FieldKey, Template } from '@/lib/templates'
 import { dateLabel, paletteOf, timeLabel } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { ShapedPhoto } from './photo-frame'
@@ -21,7 +23,7 @@ export const previewTabs: { id: PreviewTab; label: string; icon: typeof Smartpho
   { id: 'print', label: 'Print', icon: Printer },
 ]
 
-type EditTarget = FieldKey | 'photos' | 'extras' | 'look'
+type EditTarget = FieldKey | 'photos' | 'extras' | 'look' | 'dressColors'
 
 type PreviewProps = {
   template: Template
@@ -91,126 +93,260 @@ function Ribbon() {
 
 /* ─── Live Invitation: a short, tappable version of the guest page ─────── */
 
+/* The preview scrolls inside its own frame, so "in view" is measured against that frame. */
+const ScrollRoot = createContext<React.RefObject<HTMLDivElement | null> | null>(null)
+
+/** Rises in when it scrolls into view inside the preview frame (transform + opacity). */
+function PRise({ children, className, delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+  const root = useContext(ScrollRoot)
+  const ref = useRef<HTMLDivElement>(null)
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || shown) return
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setShown(true)
+          io.disconnect()
+        }
+      },
+      { root: root?.current ?? null, rootMargin: '0px 0px -8% 0px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [root, shown])
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        'transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none',
+        shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
+        className,
+      )}
+      style={{ transitionDelay: shown ? `${delay}ms` : '0ms' }}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** Letters ink in one by one (opacity + a small lift), replayed when the text changes. */
+function WriteIn({ text }: { text: string }) {
+  return (
+    <span aria-label={text}>
+      {Array.from(text).map((ch, i) => (
+        <span
+          key={`${text}-${i}`}
+          aria-hidden="true"
+          className="animate-rise inline-block whitespace-pre"
+          style={{ animationDelay: `${150 + i * 45}ms`, animationDuration: '0.6s' }}
+        >
+          {ch}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+const twinkles = [
+  [8, 14], [22, 6], [78, 10], [90, 22], [12, 40], [86, 44], [6, 70], [94, 74],
+] as const
+
 function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: Omit<PreviewProps, 'tab'>) {
   const f = draft.fields
   const first = f.name.trim().split(' ')[0] || 'Your'
-  const palette = paletteOf(template, draft)
   const gallery = template.frames.filter((fr) => fr.id !== 'hero' && draft.photos[fr.id])
+  const lists = template.lists.map((l) => ({ def: l, item: draft.lists[l.key] })).filter((x) => x.item.on)
   const common = { activeField, onEdit }
+  const scrollRef = useRef<HTMLDivElement>(null)
+  // A little celebration when the preview opens, and again whenever the colours change.
+  const [burst, setBurst] = useState(0)
+  useEffect(() => {
+    const t = setTimeout(() => setBurst((b) => b + 1), 350)
+    return () => clearTimeout(t)
+  }, [draft.palette])
 
   return (
-    <div className="relative h-full overflow-y-auto overscroll-contain bg-paper text-ink">
-      <Ribbon />
-      <div className="flex h-11 items-center border-b border-foil/25 px-4">
-        <span className="font-script text-2xl leading-none">{first.charAt(0)}</span>
-      </div>
-
-      <section className="px-6 pb-8 pt-6 text-center">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-primary">you’re invited</p>
-        <Editable field="photos" label="the main photo" {...common} className="mx-auto mt-4 block w-[62%] px-0">
-          <ShapedPhoto shape="arch" photo={draft.photos.hero} className="w-full border-4 border-card shadow-md" />
-        </Editable>
-        <Editable field="name" label="the name" {...common} className="mt-4 block w-full">
-          <span className="block font-script text-[2.9rem] leading-[1.05]">{f.name || 'Your Name'}</span>
-        </Editable>
-        <Editable field="line" label="the line under the name" {...common} className="mt-1">
-          <span className="font-serif text-lg">{f.line || 'is turning eighteen'}</span>
-        </Editable>
-        <div className="mt-4 flex flex-col items-center gap-0.5">
-          <Editable field="date" label="the date" {...common}>
-            <span className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{dateLabel(f.date)}</span>
-          </Editable>
-          <span className="flex flex-wrap items-center justify-center font-serif italic">
-            <Editable field="time" label="the time" {...common}>
-              {timeLabel(f.time) || 'time'}
-            </Editable>
-            <span aria-hidden="true">·</span>
-            <Editable field="venue" label="the venue" {...common}>
-              {f.venue || 'venue'}
-            </Editable>
-          </span>
+    <ScrollRoot.Provider value={scrollRef}>
+      <div ref={scrollRef} className="relative h-full overflow-y-auto overscroll-contain bg-paper text-ink">
+        <Ribbon />
+        <div className="sticky top-0 z-10 flex h-11 items-center border-b border-foil/25 bg-paper/90 px-4 backdrop-blur-sm">
+          <span className="font-script text-2xl leading-none">{first.charAt(0)}</span>
         </div>
-      </section>
 
-      {f.message.trim() && (
-        <section className="bg-kraft/50 px-6 py-7 text-center">
-          <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">
-            <Sparkle /> a note from the family
-          </p>
-          <Editable field="message" label="the message" {...common} className="mt-2 block w-full">
-            <span className="font-serif text-lg italic leading-snug">“{f.message}”</span>
-          </Editable>
-        </section>
-      )}
-
-      {gallery.length > 0 && (
-        <section className="py-7">
-          <Editable field="photos" label="the photos" {...common} className="mx-auto flex w-full gap-3 overflow-hidden px-6">
-            {gallery.map((fr) => (
-              <ShapedPhoto key={fr.id} shape={fr.shape} photo={draft.photos[fr.id]} className="w-[38%] shrink-0" />
-            ))}
-          </Editable>
-        </section>
-      )}
-
-      <section className="px-6 py-6 text-center">
-        <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">
-          <Sparkle /> the eighteens
-        </p>
-        <Editable field="extras" label="the 18 roses, candles and treasures" {...common} className="mt-3 block w-full">
-          <span className="grid grid-cols-3 gap-2 text-left">
-            {template.lists.map((l) => (
-              <span key={l.key} className="rounded-xl bg-card p-2.5 ring-1 ring-ink/10">
-                <span className="block text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-primary">{l.label}</span>
-                <span className="mt-1 block font-serif text-2xl leading-none">{draft.lists[l.key].filter(Boolean).length}</span>
-                <span className="block truncate text-[0.7rem] text-muted-foreground">{draft.lists[l.key][0] ?? 'add names'}</span>
-              </span>
-            ))}
-          </span>
-        </Editable>
-      </section>
-
-      {f.dressCode.trim() && (
-        <section className="px-6 py-6 text-center">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">dress code</p>
-          <Editable field="dressCode" label="the dress code" {...common} className="mt-1">
-            <span className="font-serif text-2xl italic text-primary">{f.dressCode}</span>
-          </Editable>
-          <Editable field="look" label="the colours" {...common} className="mx-auto mt-3 flex w-fit gap-2 py-1">
-            {palette.swatches.map((c) => (
-              <span key={c} className="size-8 rounded-full border-2 border-card shadow" style={{ background: c }} />
-            ))}
-          </Editable>
-        </section>
-      )}
-
-      <section className="px-6 pb-10 pt-4 text-center">
-        <p className="font-serif text-3xl">will you be there?</p>
-        <div className="mt-4 flex flex-col gap-2 opacity-55" aria-hidden="true">
-          {['yes, I’ll be there', 'maybe', 'can’t make it'].map((r) => (
-            <span key={r} className="rounded-full border-2 border-ink/20 py-2.5 text-sm font-semibold">
-              {r}
+        <section className="relative overflow-hidden px-6 pb-8 pt-6 text-center">
+          {twinkles.map(([x, y], i) => (
+            <span
+              key={i}
+              aria-hidden="true"
+              className="animate-twinkle pointer-events-none absolute text-foil"
+              style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${-i * 0.5}s` } as React.CSSProperties}
+            >
+              <Sparkle className={i % 3 === 0 ? 'size-3' : 'size-2'} />
             </span>
           ))}
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">RSVP turns on once your order is confirmed.</p>
-        <Editable field="rsvpBy" label="the RSVP deadline" {...common} className="mt-1">
-          <span className="text-xs">please reply by {dateLabel(f.rsvpBy).split(' · ')[1] ?? '…'}</span>
-        </Editable>
-      </section>
+          <ConfettiBurst burst={burst} className="top-[35%]" />
+          <p className="animate-rise text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-primary">you’re invited</p>
+          <Editable field="photos" label="the main photo" {...common} className="mx-auto mt-4 block w-[62%] px-0">
+            <ShapedPhoto shape="arch" photo={draft.photos.hero} className="animate-rise w-full border-4 border-card shadow-md [animation-delay:120ms]" />
+          </Editable>
+          <Editable field="name" label="the name" {...common} className="mt-4 block w-full">
+            <span className="block font-script text-[2.9rem] leading-[1.05]">
+              <WriteIn text={f.name || 'Your Name'} />
+            </span>
+          </Editable>
+          <Editable field="line" label="the line under the name" {...common} className="mt-1">
+            <span className="font-serif text-lg">{f.line || 'is turning eighteen'}</span>
+          </Editable>
+          <div className="mt-4 flex flex-col items-center gap-0.5">
+            <Editable field="date" label="the date" {...common}>
+              <span className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{dateLabel(f.date)}</span>
+            </Editable>
+            <span className="flex flex-wrap items-center justify-center font-serif italic">
+              <Editable field="time" label="the time" {...common}>
+                {timeLabel(f.time) || 'time'}
+              </Editable>
+              <span aria-hidden="true">·</span>
+              <Editable field="venue" label="the venue" {...common}>
+                {f.venue || 'venue'}
+              </Editable>
+            </span>
+          </div>
+        </section>
 
-      <div className="sticky bottom-0 border-t border-foil/25 bg-paper/90 p-3 backdrop-blur-sm">
-        <a
-          href={fullPreviewHref}
-          target="_blank"
-          rel="noopener"
-          className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-paper"
-        >
-          open the full animated preview
-          <ExternalLink className="size-4" aria-hidden="true" />
-        </a>
+        {f.message.trim() && (
+          <PRise>
+            <section className="bg-kraft/50 px-6 py-7 text-center">
+              <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">
+                <Sparkle /> a note from the family
+              </p>
+              <Editable field="message" label="the message" {...common} className="mt-2 block w-full">
+                <span className="font-serif text-lg italic leading-snug">“{f.message}”</span>
+              </Editable>
+            </section>
+          </PRise>
+        )}
+
+        {gallery.length > 0 && (
+          <PRise>
+            <section className="py-7">
+              <p className="mb-3 text-center text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">in pictures</p>
+              {/* centred rows that always fit the screen (no clipped photos) */}
+              <div className="px-6">
+                <Editable field="photos" label="the photos" {...common} className="mx-auto flex w-full flex-wrap items-center justify-center gap-3 px-0">
+                  {gallery.map((fr, i) => (
+                    <ShapedPhoto
+                      key={fr.id}
+                      shape={fr.shape}
+                      photo={draft.photos[fr.id]}
+                      className="animate-rise w-[calc(50%-0.375rem)] max-w-[8.5rem]"
+                      style={{ animationDelay: `${i * 90}ms` } as React.CSSProperties}
+                    />
+                  ))}
+                </Editable>
+              </div>
+            </section>
+          </PRise>
+        )}
+
+        {draft.listsOn && lists.length > 0 && (
+          <PRise>
+            <section className="px-6 py-6 text-center">
+              <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">
+                <Sparkle /> the eighteens
+              </p>
+              <Editable field="extras" label="the 18 roses, candles and treasures" {...common} className="mt-3 block w-full">
+                <span className="grid gap-2 text-left" style={{ gridTemplateColumns: `repeat(${lists.length}, minmax(0, 1fr))` }}>
+                  {lists.map(({ def, item }) => {
+                    const names = item.names.filter(Boolean)
+                    return (
+                      <span key={def.key} className="rounded-xl bg-card p-2.5 ring-1 ring-ink/10">
+                        <span className="block truncate text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-primary">{item.label || def.label}</span>
+                        {names.length ? (
+                          <>
+                            <span className="mt-1 block font-serif text-2xl leading-none">{names.length}</span>
+                            <span className="block truncate text-[0.7rem] text-muted-foreground">{names[0]}</span>
+                          </>
+                        ) : (
+                          <span className="mt-1 block font-serif text-sm italic leading-tight text-muted-foreground">names on the night</span>
+                        )}
+                      </span>
+                    )
+                  })}
+                </span>
+              </Editable>
+            </section>
+          </PRise>
+        )}
+
+        {(f.dressCode.trim() || draft.dressColors.length > 0) && (
+          <PRise>
+            <section className="px-6 py-6 text-center">
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">dress code</p>
+              <Editable field="dressCode" label="the dress code" {...common} className="mt-1">
+                <span className="font-serif text-2xl italic text-primary">{f.dressCode || 'any colour you love'}</span>
+              </Editable>
+              {draft.dressColors.length > 0 && (
+                <Editable field="dressColors" label="the dress code colours" {...common} className="mx-auto mt-3 flex w-fit flex-wrap justify-center gap-2 py-1">
+                  {draft.dressColors.map((c, i) => (
+                    <span
+                      key={`${c.color}-${i}`}
+                      title={c.label}
+                      className="animate-pop size-8 rounded-full border-2 border-card shadow"
+                      style={{ background: c.color, animationDelay: `${i * 70}ms` }}
+                    />
+                  ))}
+                </Editable>
+              )}
+            </section>
+          </PRise>
+        )}
+
+        <PRise>
+          <section className="px-6 pb-10 pt-4 text-center">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">RSVP</p>
+            <p className="mt-1 font-serif text-3xl">
+              save you <em className="text-primary">a seat?</em>
+            </p>
+            <div className="mt-4 rounded-2xl bg-card p-3 text-left ring-1 ring-ink/10" aria-hidden="true">
+              <p className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">first, who’s replying?</p>
+              <p className="mt-1.5 rounded-lg border border-ink/15 px-3 py-2 text-sm text-muted-foreground">your name</p>
+            </div>
+            <div className="mt-2 flex flex-col gap-2 opacity-70" aria-hidden="true">
+              {[
+                { icon: PartyPopper, label: 'count me in!' },
+                { icon: Sparkles, label: 'I’ll try my best' },
+                { icon: Heart, label: 'sending love' },
+              ].map((r) => (
+                <span key={r.label} className="flex items-center gap-3 rounded-2xl border-2 border-ink/10 bg-card px-3 py-2 text-left">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-kraft">
+                    <r.icon className="size-4" />
+                  </span>
+                  <span className="font-serif text-base">{r.label}</span>
+                </span>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">RSVP turns on once your order is confirmed.</p>
+            <Editable field="rsvpBy" label="the RSVP deadline" {...common} className="mt-1">
+              <span className="text-xs">kindly reply by {dateLabel(f.rsvpBy).split(' · ')[1] ?? '…'}</span>
+            </Editable>
+          </section>
+        </PRise>
+
+        <div className="sticky bottom-0 border-t border-foil/25 bg-paper/90 p-3 backdrop-blur-sm">
+          <a
+            href={fullPreviewHref}
+            target="_blank"
+            rel="noopener"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink text-sm font-semibold text-paper"
+          >
+            open the full animated preview
+            <ExternalLink className="size-4" aria-hidden="true" />
+          </a>
+        </div>
       </div>
-    </div>
+    </ScrollRoot.Provider>
   )
 }
 

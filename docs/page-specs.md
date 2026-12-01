@@ -128,7 +128,7 @@ Flow and sections (each section animates in on scroll; transform/opacity only; a
 9. VENUE: map card + "open in Google Maps" and "open in Waze" buttons.
 10. DRESS CODE: "blush & gold" with motif color swatches and do/don't chips.
 11. GIFT NOTES (optional) and a mini FAQ (parking, kids, plus-ones).
-12. RSVP: one-tap "yes, I'll be there" / "maybe" / "can't make it" pills, then name, number of guests (stepper), optional message, privacy consent checkbox. Submit → big confetti burst + "salamat! see you there" card + "add to Google / Apple calendar" buttons + "change my reply" link. Show a "RSVP closes 31 January" note.
+12. RSVP (updated 2026-12-01): "save you a seat?". The guest's name comes FIRST ("first, who's replying?"), then three joyful animated reply cards ("count me in!" with confetti, "I'll try my best" with sparkles, "sending love" with floating hearts), then number of guests (stepper), an optional note with one-tap suggestions, privacy consent checkbox. Submit → big confetti burst + "salamat! see you there" card + "add to Google / Apple calendar" buttons + "change my reply" link. Show a "RSVP closes 31 January" note.
 13. CLOSING: "see you there!" big serif line on an ink section with scallop edges and drifting stars.
 14. FOOTER CREDIT: tiny "made with starlit invites · create your own" link + "report this page" text link.
 States to include (toggle in a small dev menu): password gate (elegant card asking for the page password), "RSVP closed", "thank you for celebrating with us" after-event mode, and a PREVIEW mode (a fixed diagonal "PREVIEW" ribbon and the RSVP disabled).
@@ -147,7 +147,9 @@ CONTROLS (stepper chips at the top of the sheet/panel: details · photos · look
 3. Photos: 1–5 photo frames. Upload (JPG/PNG/HEIC), then crop/zoom/position inside each frame shape. "compressing…" state and a friendly error state.
 4. Look: 4 color palettes as round swatch trios (blush & gold, sage & cream, lavender & pearl, midnight & foil). The preview recolors instantly.
 5. Music: 4 curated tracks as cards with a 10-second play button + "no music".
-6. Extras (debut field group): 18 roses, 18 candles, 18 treasures. Each is an editable list with add/remove/reorder and quick-paste of many names.
+6. Extras (debut field group): 18 roses, 18 candles, 18 treasures, all optional (updated 2026-12-01): the whole section and each list can be switched off and renamed; names are optional (no names → "names revealed on the night"); add/remove/reorder and quick-paste of many names.
+7. Dress code (updated 2026-12-01): free text plus colours the host picks freely (named colours + their own), not tied to the design palette.
+8. Dates and times use our own animated picker (bottom sheet on phones, modal on desktop), not the browser's.
 Preview shows a diagonal "PREVIEW" watermark across the center on image/reel, and a "PREVIEW" ribbon on the Live Invitation.
 Small "want it more personal? Custom Touch from ₱999" link. "copy draft link" button (resume on another device).
 Validation: when you tap continue with missing required fields, open the right step and highlight them in primary.

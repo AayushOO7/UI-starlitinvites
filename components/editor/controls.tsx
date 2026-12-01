@@ -2,10 +2,11 @@
 
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronUp, ClipboardPaste, MapPin, Pause, Play, Plus, VolumeX, X } from 'lucide-react'
-import type { Draft, DraftError, DraftPhoto, EditorStep, FieldDef, FieldKey, ListKey, Template } from '@/lib/templates'
-import { editorSteps } from '@/lib/templates'
+import type { Draft, DraftError, DraftList, DraftPhoto, EditorStep, FieldDef, FieldKey, ListKey, Template } from '@/lib/templates'
+import { dressColorLibrary, editorSteps } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { PREVIEW_SECONDS, useTrackPreview } from './music-preview'
+import { DatePicker, TimePicker } from './date-picker'
 import { PhotoEditor } from './photo-frame'
 
 // The editor's controls (B3), generated from the template (FR-08): details · photos · look ·
@@ -23,7 +24,8 @@ type Props = {
   onPhoto: (id: string, p: DraftPhoto | null) => void
   onPalette: (id: string) => void
   onMusic: (id: string | null) => void
-  onList: (key: ListKey, names: string[]) => void
+  /** Any other change to the draft (lists, dress colours…). */
+  onUpdate: (fn: (d: Draft) => Draft) => void
 }
 
 export function StepChips({ step, onStep, errors }: Pick<Props, 'step' | 'onStep' | 'errors'>) {
@@ -67,6 +69,7 @@ function Field({
   onChange,
   onFocus,
   venue,
+  maxDate,
 }: {
   def: FieldDef
   value: string
@@ -75,6 +78,8 @@ function Field({
   onChange: (v: string) => void
   onFocus: (focused: boolean) => void
   venue: string
+  /** For the RSVP deadline: no later than the party. */
+  maxDate?: string
 }) {
   const id = `field-${def.key}`
   const near = def.max ? value.length >= Math.floor(def.max * 0.85) : false
@@ -95,7 +100,20 @@ function Field({
           </span>
         )}
       </div>
-      {def.type === 'longtext' ? (
+      {def.type === 'date' ? (
+        <DatePicker
+          id={id}
+          label={def.key === 'rsvpBy' ? 'reply by when?' : 'when’s the party?'}
+          value={value}
+          onChange={onChange}
+          min={todayPlus(1)}
+          max={maxDate}
+          invalid={Boolean(error)}
+          onOpenChange={onFocus}
+        />
+      ) : def.type === 'time' ? (
+        <TimePicker id={id} label="what time does it start?" value={value} onChange={onChange} invalid={Boolean(error)} onOpenChange={onFocus} />
+      ) : def.type === 'longtext' ? (
         <textarea
           id={id}
           value={value}
@@ -115,7 +133,6 @@ function Field({
           type={def.type === 'url' ? 'url' : def.type}
           value={value}
           maxLength={def.max}
-          min={def.type === 'date' ? todayPlus(1) : undefined}
           placeholder={def.placeholder}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-err` : undefined}
@@ -162,13 +179,42 @@ function NextStep({ step, onStep }: { step: EditorStep; onStep: (s: EditorStep) 
   )
 }
 
-function ListEditor({ template, draft, onList }: Pick<Props, 'template' | 'draft' | 'onList'>) {
+/** An on/off switch (role="switch"); the knob moves with transform only. */
+export function Switch({ on, onChange, label, description }: { on: boolean; onChange: (v: boolean) => void; label: string; description?: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className="flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl text-left"
+    >
+      <span>
+        <span className="block text-sm font-semibold">{label}</span>
+        {description && <span className="block text-xs text-muted-foreground">{description}</span>}
+      </span>
+      <span className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', on ? 'bg-leaf' : 'bg-ink/20')}>
+        <span
+          className={cn(
+            'absolute left-1 top-1 size-5 rounded-full bg-card shadow transition-transform duration-200 motion-reduce:transition-none',
+            on ? 'translate-x-5' : 'translate-x-0',
+          )}
+        />
+      </span>
+    </button>
+  )
+}
+
+function ListEditor({ template, draft, onUpdate }: Pick<Props, 'template' | 'draft' | 'onUpdate'>) {
   const [active, setActive] = useState<ListKey>(template.lists[0].key)
   const [pasteOpen, setPasteOpen] = useState(false)
   const [paste, setPaste] = useState('')
   const def = template.lists.find((l) => l.key === active)!
-  const names = draft.lists[active]
-  const set = (next: string[]) => onList(active, next.slice(0, def.max))
+  const list = draft.lists[active]
+  const names = list.names
+  const setList = (patch: Partial<DraftList>) =>
+    onUpdate((d) => ({ ...d, lists: { ...d.lists, [active]: { ...d.lists[active], ...patch } } }))
+  const set = (next: string[]) => setList({ names: next.slice(0, def.max) })
   const move = (i: number, d: -1 | 1) => {
     const j = i + d
     if (j < 0 || j >= names.length) return
@@ -176,109 +222,252 @@ function ListEditor({ template, draft, onList }: Pick<Props, 'template' | 'draft
     ;[next[i], next[j]] = [next[j], next[i]]
     set(next)
   }
+  const pasted = paste.split(/\r?\n|,/).map((x) => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean)
 
   return (
-    <div>
-      <div role="tablist" aria-label="Lists" className="grid grid-cols-3 gap-1 rounded-full border border-ink/15 bg-paper p-1">
-        {template.lists.map((l) => (
-          <button
-            key={l.key}
-            type="button"
-            role="tab"
-            aria-selected={l.key === active}
-            onClick={() => setActive(l.key)}
-            className={cn('min-h-11 rounded-full px-2 text-sm font-semibold', l.key === active ? 'bg-ink text-paper' : 'text-ink/70')}
-          >
-            {l.label}
-          </button>
-        ))}
-      </div>
-      <p className="mt-3 flex items-baseline justify-between text-sm">
-        <span className="text-muted-foreground">{def.hint}</span>
-        <span className={cn('font-mono text-xs', names.length >= def.max ? 'font-semibold text-primary' : 'text-muted-foreground')}>
-          {names.length}/{def.max}
-        </span>
-      </p>
-
-      <ol className="mt-3 flex flex-col gap-1.5">
-        {names.map((n, i) => (
-          <li key={i} className="flex items-center gap-1.5">
-            <span className="w-6 shrink-0 text-right font-serif text-sm italic text-muted-foreground">{i + 1}</span>
-            <input
-              value={n}
-              maxLength={32}
-              onChange={(e) => set(names.map((x, k) => (k === i ? e.target.value : x)))}
-              aria-label={`${def.label} name ${i + 1}`}
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-ink/15 bg-paper px-3 text-[0.95rem] outline-none focus:border-ink"
-            />
-            <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="inline-flex size-9 items-center justify-center rounded-full hover:bg-muted disabled:opacity-25">
-              <ChevronUp className="size-4" aria-hidden="true" />
-              <span className="sr-only">Move up</span>
-            </button>
-            <button type="button" onClick={() => move(i, 1)} disabled={i === names.length - 1} className="inline-flex size-9 items-center justify-center rounded-full hover:bg-muted disabled:opacity-25">
-              <ChevronDown className="size-4" aria-hidden="true" />
-              <span className="sr-only">Move down</span>
-            </button>
-            <button type="button" onClick={() => set(names.filter((_, k) => k !== i))} className="inline-flex size-9 items-center justify-center rounded-full text-primary hover:bg-primary/10">
-              <X className="size-4" aria-hidden="true" />
-              <span className="sr-only">Remove</span>
-            </button>
-          </li>
-        ))}
-      </ol>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={names.length >= def.max}
-          onClick={() => {
-            set([...names, ''])
-            requestAnimationFrame(() => {
-              const inputs = document.querySelectorAll<HTMLInputElement>(`input[aria-label^="${def.label} name"]`)
-              inputs[inputs.length - 1]?.focus()
-            })
-          }}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-paper disabled:opacity-40"
-        >
-          <Plus className="size-4" aria-hidden="true" /> add a name
-        </button>
-        <button
-          type="button"
-          onClick={() => setPasteOpen((o) => !o)}
-          aria-expanded={pasteOpen}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink/20 px-4 text-sm font-semibold"
-        >
-          <ClipboardPaste className="size-4" aria-hidden="true" /> paste many names
-        </button>
+    <div className="flex flex-col gap-4">
+      <div className="rounded-2xl bg-paper px-4 py-1 ring-1 ring-ink/10">
+        <Switch
+          on={draft.listsOn}
+          onChange={(v) => onUpdate((d) => ({ ...d, listsOn: v }))}
+          label="show this section on the invitation"
+          description="the 18 roses, candles and treasures. Totally optional."
+        />
       </div>
 
-      {pasteOpen && (
-        <div className="mt-3 rounded-2xl bg-muted p-3">
-          <label htmlFor="paste-names" className="text-sm font-semibold">
-            one name per line (from the family GC is fine)
+      {draft.listsOn && (
+        <>
+          <div role="tablist" aria-label="Lists" className="grid grid-cols-3 gap-1 rounded-full border border-ink/15 bg-paper p-1">
+            {template.lists.map((l) => {
+              const item = draft.lists[l.key]
+              return (
+                <button
+                  key={l.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={l.key === active}
+                  onClick={() => setActive(l.key)}
+                  className={cn(
+                    'inline-flex min-h-11 items-center justify-center gap-1.5 truncate rounded-full px-2 text-sm font-semibold',
+                    l.key === active ? 'bg-ink text-paper' : 'text-ink/70',
+                    !item.on && 'line-through opacity-60',
+                  )}
+                >
+                  {item.label || l.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="rounded-2xl bg-paper px-4 py-1 ring-1 ring-ink/10">
+            <Switch on={list.on} onChange={(v) => setList({ on: v })} label={`include ${list.label || def.label}`} />
+          </div>
+
+          {list.on && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  title
+                  <input
+                    value={list.label}
+                    maxLength={24}
+                    onChange={(e) => setList({ label: e.target.value })}
+                    placeholder={def.label}
+                    className="min-h-11 rounded-xl border border-ink/20 bg-paper px-3 text-base font-normal outline-none focus:border-ink"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  a short line
+                  <input
+                    value={list.hint}
+                    maxLength={40}
+                    onChange={(e) => setList({ hint: e.target.value })}
+                    placeholder={def.hint}
+                    className="min-h-11 rounded-xl border border-ink/20 bg-paper px-3 text-base font-normal outline-none focus:border-ink"
+                  />
+                </label>
+              </div>
+
+              <div>
+                <p className="flex items-baseline justify-between text-sm">
+                  <span className="font-semibold">names <span className="font-normal text-muted-foreground">(optional)</span></span>
+                  <span className={cn('font-mono text-xs', names.length >= def.max ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+                    {names.length}/{def.max}
+                  </span>
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Add as many as you like, or none. With no names, guests see “names revealed on the night”.
+                </p>
+              </div>
+
+              {names.length > 0 && (
+                <ol className="flex flex-col gap-1.5">
+                  {names.map((n, i) => (
+                    <li key={i} className="flex items-center gap-1">
+                      <span className="w-6 shrink-0 text-right font-serif text-sm italic text-muted-foreground">{i + 1}</span>
+                      <input
+                        value={n}
+                        maxLength={32}
+                        onChange={(e) => set(names.map((x, k) => (k === i ? e.target.value : x)))}
+                        aria-label={`${list.label} name ${i + 1}`}
+                        className="min-h-11 min-w-0 flex-1 rounded-xl border border-ink/15 bg-paper px-3 text-[0.95rem] outline-none focus:border-ink"
+                      />
+                      <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-muted disabled:opacity-25">
+                        <ChevronUp className="size-4" aria-hidden="true" />
+                        <span className="sr-only">Move up</span>
+                      </button>
+                      <button type="button" onClick={() => move(i, 1)} disabled={i === names.length - 1} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-muted disabled:opacity-25">
+                        <ChevronDown className="size-4" aria-hidden="true" />
+                        <span className="sr-only">Move down</span>
+                      </button>
+                      <button type="button" onClick={() => set(names.filter((_, k) => k !== i))} className="inline-flex size-10 items-center justify-center rounded-full text-primary hover:bg-primary/10">
+                        <X className="size-4" aria-hidden="true" />
+                        <span className="sr-only">Remove</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={names.length >= def.max}
+                  onClick={() => {
+                    set([...names, ''])
+                    requestAnimationFrame(() => {
+                      const inputs = document.querySelectorAll<HTMLInputElement>(`input[aria-label^="${list.label} name"]`)
+                      inputs[inputs.length - 1]?.focus()
+                    })
+                  }}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-paper disabled:opacity-40"
+                >
+                  <Plus className="size-4" aria-hidden="true" /> add a name
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPasteOpen((o) => !o)}
+                  aria-expanded={pasteOpen}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink/20 px-4 text-sm font-semibold"
+                >
+                  <ClipboardPaste className="size-4" aria-hidden="true" /> paste many names
+                </button>
+                {names.length > 0 && (
+                  <button type="button" onClick={() => set([])} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-muted-foreground underline underline-offset-4">
+                    clear names
+                  </button>
+                )}
+              </div>
+
+              {pasteOpen && (
+                <div className="rounded-2xl bg-muted p-3">
+                  <label htmlFor="paste-names" className="text-sm font-semibold">
+                    one name per line (copying from the family GC is fine)
+                  </label>
+                  <textarea
+                    id="paste-names"
+                    rows={5}
+                    value={paste}
+                    onChange={(e) => setPaste(e.target.value)}
+                    placeholder={'Lolo Ramon\nTito Jun\nKuya Migs'}
+                    className="mt-2 w-full rounded-xl border border-ink/15 bg-paper px-3 py-2 text-base outline-none focus:border-ink"
+                  />
+                  <button
+                    type="button"
+                    disabled={!pasted.length}
+                    onClick={() => {
+                      set([...names.filter(Boolean), ...pasted])
+                      setPaste('')
+                      setPasteOpen(false)
+                    }}
+                    className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-paper disabled:opacity-40"
+                  >
+                    <Check className="size-4" aria-hidden="true" /> add {pasted.length ? Math.min(def.max - names.filter(Boolean).length, pasted.length) : ''} names
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Dress code colours: free choice, not tied to the design's palette. */
+function DressColors({ draft, onUpdate }: Pick<Props, 'draft' | 'onUpdate'>) {
+  const chosen = draft.dressColors
+  const has = (c: string) => chosen.some((x) => x.color.toLowerCase() === c.toLowerCase())
+  const toggle = (label: string, color: string) =>
+    onUpdate((d) => ({
+      ...d,
+      dressColors: has(color) ? d.dressColors.filter((x) => x.color.toLowerCase() !== color.toLowerCase()) : [...d.dressColors, { label, color }].slice(0, 6),
+    }))
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-semibold">dress code colours <span className="font-normal text-muted-foreground">(optional)</span></p>
+        <span className="font-mono text-xs text-muted-foreground">{chosen.length}/6</span>
+      </div>
+      <p className="-mt-1 text-xs text-muted-foreground">Pick any colours you’d like guests to wear. They don’t have to match your design.</p>
+      <ul className="grid grid-cols-5 gap-x-1 gap-y-2.5 sm:grid-cols-7" aria-label="Colours">
+        {dressColorLibrary.map((c) => {
+          const on = has(c.color)
+          return (
+            <li key={c.label}>
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggle(c.label, c.color)}
+                className="flex w-full flex-col items-center gap-1 text-[0.68rem] leading-tight"
+              >
+                <span
+                  className={cn(
+                    'relative flex size-11 items-center justify-center rounded-full border border-ink/15 transition-transform duration-200 motion-reduce:transition-none',
+                    on && 'scale-110 ring-2 ring-ink ring-offset-2 ring-offset-card',
+                  )}
+                  style={{ background: c.color }}
+                >
+                  {on && <Check className={cn('size-4', ['#ffffff', '#f7f1e3', '#ecd9b6', '#d8c6e8', '#c4c7cc'].includes(c.color) ? 'text-ink' : 'text-white')} aria-hidden="true" />}
+                </span>
+                {c.label}
+              </button>
+            </li>
+          )
+        })}
+        <li>
+          <label className="flex w-full cursor-pointer flex-col items-center gap-1 text-[0.68rem] leading-tight">
+            <span className="relative flex size-11 items-center justify-center rounded-full border-2 border-dashed border-ink/30 bg-[conic-gradient(from_0deg,#e9b7bd,#c5944f,#a3b59a,#9cc3e4,#b9a7d6,#e9b7bd)]">
+              <Plus className="size-4 text-ink" aria-hidden="true" />
+              <input
+                type="color"
+                className="absolute inset-0 cursor-pointer opacity-0"
+                onChange={(e) => toggle('custom', e.target.value)}
+                aria-label="Add your own colour"
+              />
+            </span>
+            your own
           </label>
-          <textarea
-            id="paste-names"
-            rows={5}
-            value={paste}
-            onChange={(e) => setPaste(e.target.value)}
-            placeholder={'Lolo Ramon\nTito Jun\nKuya Migs'}
-            className="mt-2 w-full rounded-xl border border-ink/15 bg-paper px-3 py-2 text-base outline-none focus:border-ink"
-          />
-          <button
-            type="button"
-            onClick={() => {
-              const added = paste
-                .split(/\r?\n|,/)
-                .map((s) => s.replace(/^\s*\d+[.)]\s*/, '').trim())
-                .filter(Boolean)
-              set([...names.filter(Boolean), ...added])
-              setPaste('')
-              setPasteOpen(false)
-            }}
-            className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-paper"
-          >
-            <Check className="size-4" aria-hidden="true" /> add {Math.min(def.max - names.filter(Boolean).length, paste.split(/\r?\n|,/).filter((s) => s.trim()).length) || ''} names
+        </li>
+      </ul>
+      {chosen.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          {chosen.map((c) => (
+            <button
+              key={c.color}
+              type="button"
+              onClick={() => toggle(c.label, c.color)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-paper py-1 pl-1.5 pr-2.5 text-xs"
+            >
+              <span className="size-5 rounded-full border border-ink/10" style={{ background: c.color }} />
+              {c.label}
+              <X className="size-3" aria-hidden="true" />
+              <span className="sr-only">remove</span>
+            </button>
+          ))}
+          <button type="button" onClick={() => onUpdate((d) => ({ ...d, dressColors: [] }))} className="min-h-9 px-2 text-xs font-semibold underline underline-offset-4">
+            any colour is fine
           </button>
         </div>
       )}
@@ -287,7 +476,7 @@ function ListEditor({ template, draft, onList }: Pick<Props, 'template' | 'draft
 }
 
 export function StepPanel(props: Props) {
-  const { template, draft, step, errors, activeField, onStep, onField, onFocusField, onPhoto, onPalette, onMusic, onList } = props
+  const { template, draft, step, errors, activeField, onStep, onField, onFocusField, onPhoto, onPalette, onMusic, onUpdate } = props
   const music = useTrackPreview()
   const errorFor = (key: string) => errors.find((e) => e.key === key)?.message
 
@@ -304,10 +493,14 @@ export function StepPanel(props: Props) {
               error={errorFor(def.key)}
               active={activeField === def.key}
               venue={draft.fields.venue}
+              maxDate={def.key === 'rsvpBy' && draft.fields.date ? draft.fields.date : undefined}
               onChange={(v) => onField(def.key, v)}
               onFocus={(f) => onFocusField(f ? def.key : null)}
             />
           ))}
+          <div id="field-dressColors" tabIndex={-1} className="outline-none">
+            <DressColors draft={draft} onUpdate={onUpdate} />
+          </div>
         </div>
       )}
 
@@ -408,8 +601,8 @@ export function StepPanel(props: Props) {
       {step === 'extras' && (
         <div>
           <h2 className="font-serif text-2xl">the eighteens</h2>
-          <p className="mb-4 mt-1 text-sm text-muted-foreground">Up to 18 names each. Use the arrows to reorder.</p>
-          <ListEditor template={template} draft={draft} onList={onList} />
+          <p className="mb-4 mt-1 text-sm text-muted-foreground">Keep all three, rename them, switch some off, or skip the whole section.</p>
+          <ListEditor template={template} draft={draft} onUpdate={onUpdate} />
         </div>
       )}
 

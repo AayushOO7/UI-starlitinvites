@@ -6,7 +6,7 @@ import { CalendarPlus, Check, Flame, Flower2, Gem, Heart, MapPin, Navigation, Pl
 import type { InvitationConfig, PhotoShape } from '@/lib/invitations'
 import { downloadIcs, googleCalendarUrl, mapsUrls } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
-import { Eyebrow, Rise, serifDisplay, useInView } from './motion'
+import { ConfettiBurst, Eyebrow, Rise, serifDisplay, useInView } from './motion'
 
 // The scroll sections of a Live Invitation (B2 §3–11, §13). Each takes the config and renders one
 // block; LiveInvitation decides which ones show and in what order.
@@ -77,6 +77,8 @@ export function Hero({
         <div className="absolute inset-0 bg-gradient-to-b from-ink/25 via-transparent to-paper" />
       </div>
       <div className="relative -mt-28 px-6 text-center">
+        {/* a burst of confetti as the opener fades into the page */}
+        <ConfettiBurst burst={play ? 1 : 0} className="top-6" />
         <p className="font-serif text-3xl italic text-primary" style={serifDisplay}>
           <WriteOn text={afterEvent ? 'thank you for celebrating' : 'you’re invited'} play={play} />
         </p>
@@ -261,7 +263,13 @@ export function DebutLists({ config }: { config: InvitationConfig }) {
       <SectionTitle eyebrow="the eighteens">
         the people who made her <em className="text-primary">who she is.</em>
       </SectionTitle>
-      <div role="tablist" aria-label="Lists" className="mt-7 grid grid-cols-3 gap-1.5 rounded-full border border-ink/15 bg-card p-1">
+      {lists.length > 1 && (
+      <div
+        role="tablist"
+        aria-label="Lists"
+        className="mt-7 grid gap-1.5 rounded-full border border-ink/15 bg-card p-1"
+        style={{ gridTemplateColumns: `repeat(${lists.length}, minmax(0, 1fr))` }}
+      >
         {lists.map((l, i) => (
           <button
             key={l.key}
@@ -280,8 +288,17 @@ export function DebutLists({ config }: { config: InvitationConfig }) {
           </button>
         ))}
       </div>
+      )}
       <div key={list.key} role="tabpanel" id={`panel-${list.key}`} aria-labelledby={`tab-${list.key}`} className="mt-6">
+        {lists.length === 1 && <p className="mt-6 text-center font-serif text-2xl">{list.label}</p>}
         <p className="text-center font-serif text-lg italic text-muted-foreground">{list.intro}</p>
+        {list.names.length === 0 ? (
+          <div className="animate-rise mx-auto mt-5 max-w-xs rounded-[1.25rem] border border-dashed border-foil/60 bg-card px-5 py-6 text-center">
+            <Icon className="mx-auto size-6 text-primary" aria-hidden="true" />
+            <p className="mt-2 font-serif text-lg italic">names revealed on the night</p>
+            <p className="mt-1 text-xs text-muted-foreground">a little surprise for the program</p>
+          </div>
+        ) : (
         <ol className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5">
           {list.names.map((n, i) => (
             <li
@@ -294,6 +311,7 @@ export function DebutLists({ config }: { config: InvitationConfig }) {
             </li>
           ))}
         </ol>
+        )}
       </div>
     </section>
   )
@@ -394,32 +412,43 @@ export function DressCode({ config }: { config: InvitationConfig }) {
       <SectionTitle eyebrow="dress code">
         <em className="text-primary">{d.name}</em>
       </SectionTitle>
-      <Rise delay={100} className="mt-7 flex justify-center gap-4">
-        {d.swatches.map((s) => (
-          <div key={s.label} className="flex flex-col items-center gap-2">
-            <span className="size-14 rounded-full border-4 border-card shadow-[0_6px_14px_-8px_oklch(0.23_0.028_20/0.5)]" style={{ background: s.color }} />
-            <span className="text-xs text-muted-foreground">{s.label}</span>
-          </div>
-        ))}
-      </Rise>
-      <Rise delay={180} className="mt-8 flex flex-col gap-4">
-        <ul className="flex flex-wrap justify-center gap-2" aria-label="Yes, please">
-          {d.dos.map((x) => (
-            <li key={x} className="inline-flex items-center gap-1.5 rounded-full border border-leaf/30 bg-card px-3 py-1.5 text-sm">
-              <Check className="size-3.5 text-leaf" aria-hidden="true" />
-              {x}
-            </li>
+      {d.swatches.length > 0 && (
+        <Rise delay={100} className="mt-7 flex flex-wrap justify-center gap-x-4 gap-y-3">
+          {d.swatches.map((s, i) => (
+            <div key={`${s.color}-${i}`} className="flex flex-col items-center gap-2">
+              <span
+                className="animate-pop size-14 rounded-full border-4 border-card shadow-[0_6px_14px_-8px_oklch(0.23_0.028_20/0.5)]"
+                style={{ background: s.color, animationDelay: `${200 + i * 90}ms` }}
+              />
+              {s.label && <span className="text-xs text-muted-foreground">{s.label}</span>}
+            </div>
           ))}
-        </ul>
-        <ul className="flex flex-wrap justify-center gap-2" aria-label="Please skip">
-          {d.donts.map((x) => (
-            <li key={x} className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-sm text-muted-foreground">
-              <X className="size-3.5 text-primary" aria-hidden="true" />
-              {x}
-            </li>
-          ))}
-        </ul>
-      </Rise>
+        </Rise>
+      )}
+      {(d.dos.length > 0 || d.donts.length > 0) && (
+        <Rise delay={180} className="mt-8 flex flex-col gap-4">
+          {d.dos.length > 0 && (
+            <ul className="flex flex-wrap justify-center gap-2" aria-label="Yes, please">
+              {d.dos.map((x) => (
+                <li key={x} className="inline-flex items-center gap-1.5 rounded-full border border-leaf/30 bg-card px-3 py-1.5 text-sm">
+                  <Check className="size-3.5 text-leaf" aria-hidden="true" />
+                  {x}
+                </li>
+              ))}
+            </ul>
+          )}
+          {d.donts.length > 0 && (
+            <ul className="flex flex-wrap justify-center gap-2" aria-label="Please skip">
+              {d.donts.map((x) => (
+                <li key={x} className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-sm text-muted-foreground">
+                  <X className="size-3.5 text-primary" aria-hidden="true" />
+                  {x}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Rise>
+      )}
     </section>
   )
 }

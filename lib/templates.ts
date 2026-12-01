@@ -49,7 +49,7 @@ export type Template = {
   tracks: Track[]
   lists: ListDef[]
   /** What a fresh draft starts with: sample text and sample photos, clearly marked. */
-  sample: Pick<Draft, 'fields' | 'lists' | 'palette' | 'music'> & { photos: Record<string, string> }
+  sample: Pick<Draft, 'fields' | 'palette' | 'music' | 'dressColors'> & { lists: Record<ListKey, string[]>; photos: Record<string, string> }
 }
 
 export type DraftPhoto = {
@@ -63,15 +63,48 @@ export type DraftPhoto = {
   y: number
 }
 
+/** One of the program lists (18 roses…): the host can switch it off, rename it, and leave names out. */
+export type DraftList = { on: boolean; label: string; hint: string; names: string[] }
+
+export type DressColor = { label: string; color: string }
+
 export type Draft = {
   template: string
   fields: Record<FieldKey, string>
   palette: string
   music: string | null
-  lists: Record<ListKey, string[]>
+  /** The whole "eighteens" section on or off. */
+  listsOn: boolean
+  lists: Record<ListKey, DraftList>
+  /** Dress code colours, chosen freely by the host (not tied to the design's palette). Empty = any colour. */
+  dressColors: DressColor[]
   photos: Record<string, DraftPhoto | null>
   updatedAt: number
 }
+
+/** Named colours for the dress code picker; hosts can also add any colour of their own. */
+export const dressColorLibrary: DressColor[] = [
+  { label: 'blush', color: '#e9b7bd' },
+  { label: 'dusty rose', color: '#c98a93' },
+  { label: 'red', color: '#b3262e' },
+  { label: 'terracotta', color: '#c0583f' },
+  { label: 'peach', color: '#f2b48f' },
+  { label: 'champagne', color: '#ecd9b6' },
+  { label: 'gold', color: '#c5944f' },
+  { label: 'ivory', color: '#f7f1e3' },
+  { label: 'white', color: '#ffffff' },
+  { label: 'sage', color: '#a3b59a' },
+  { label: 'emerald', color: '#2f6b4f' },
+  { label: 'sky blue', color: '#9cc3e4' },
+  { label: 'navy', color: '#1f2a4d' },
+  { label: 'lavender', color: '#b9a7d6' },
+  { label: 'lilac', color: '#d8c6e8' },
+  { label: 'silver', color: '#c4c7cc' },
+  { label: 'grey', color: '#7d7f86' },
+  { label: 'black', color: '#1d1b1b' },
+  { label: 'brown', color: '#7a5236' },
+  { label: 'mustard', color: '#d4a62a' },
+]
 
 /* ─── palettes ─────────────────────────────────────────────────────────── */
 
@@ -209,6 +242,11 @@ const capizAtDusk: Template = {
     },
     palette: 'midnight-foil',
     music: 'waltz',
+    dressColors: [
+      { label: 'navy', color: '#1f2a4d' },
+      { label: 'gold', color: '#c5944f' },
+      { label: 'ivory', color: '#f7f1e3' },
+    ],
     photos: {
       hero: '/images/invite/bea-hero.webp',
       g1: '/images/invite/bea-dance.webp',
@@ -238,10 +276,35 @@ export function newDraft(t: Template): Draft {
     fields: { ...t.sample.fields },
     palette: t.sample.palette,
     music: t.sample.music,
-    lists: { roses: [...t.sample.lists.roses], candles: [...t.sample.lists.candles], treasures: [...t.sample.lists.treasures] },
+    listsOn: true,
+    lists: Object.fromEntries(
+      t.lists.map((l) => [l.key, { on: true, label: l.label, hint: l.hint, names: [...(t.sample.lists[l.key] ?? [])] }]),
+    ) as Record<ListKey, DraftList>,
+    dressColors: [...t.sample.dressColors],
     photos,
     updatedAt: Date.now(),
   }
+}
+
+/** Bring a saved or linked draft up to today's shape (older drafts kept lists as plain name arrays). */
+export function normalizeDraft(t: Template, raw: Partial<Draft> & { lists?: Record<string, unknown> }): Draft {
+  const base = newDraft(t)
+  const lists = { ...base.lists }
+  for (const l of t.lists) {
+    const v = raw.lists?.[l.key] as DraftList | string[] | undefined
+    if (Array.isArray(v)) lists[l.key] = { ...base.lists[l.key], names: v }
+    else if (v && typeof v === 'object') lists[l.key] = { ...base.lists[l.key], ...v }
+  }
+  return {
+    ...base,
+    ...raw,
+    fields: { ...base.fields, ...(raw.fields ?? {}) },
+    photos: { ...base.photos, ...(raw.photos ?? {}) },
+    lists,
+    listsOn: raw.listsOn ?? true,
+    dressColors: Array.isArray(raw.dressColors) ? raw.dressColors : base.dressColors,
+    template: t.slug,
+  } as Draft
 }
 
 export type DraftError = { step: EditorStep; key: string; message: string }
@@ -279,7 +342,7 @@ export function decodeDraft(t: Template, code: string): Draft | null {
     const json = decodeURIComponent(escape(atob(b64)))
     const data = JSON.parse(json) as Omit<Draft, 'photos'>
     if (data.template !== t.slug) return null
-    return { ...newDraft(t), ...data, photos: newDraft(t).photos, updatedAt: Date.now() }
+    return { ...normalizeDraft(t, data), photos: newDraft(t).photos, updatedAt: Date.now() }
   } catch {
     return null
   }
@@ -356,9 +419,9 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
         { type: 'message', order: 3, visible: Boolean(d.fields.message.trim()) },
         { type: 'calendar', order: 4, visible: true },
         { type: 'gallery', order: 5, visible: gallery.length > 0 },
-        { type: 'debutLists', order: 6, visible: true },
+        { type: 'debutLists', order: 6, visible: d.listsOn && t.lists.some((l) => d.lists[l.key].on) },
         { type: 'venue', order: 7, visible: true },
-        { type: 'dressCode', order: 8, visible: Boolean(d.fields.dressCode.trim()) },
+        { type: 'dressCode', order: 8, visible: Boolean(d.fields.dressCode.trim() || d.dressColors.length) },
         { type: 'rsvp', order: 9, visible: true },
         { type: 'closing', order: 10, visible: true },
       ],
@@ -371,9 +434,11 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
     content: {
       message: { text: d.fields.message, from: 'the family' },
       galleryEyebrow: 'eighteen years in pictures',
-      lists: t.lists.map((l) => ({ key: l.key, label: l.label, intro: l.hint, names: d.lists[l.key].filter(Boolean) })),
+      lists: t.lists
+        .filter((l) => d.lists[l.key].on)
+        .map((l) => ({ key: l.key, label: d.lists[l.key].label || l.label, intro: d.lists[l.key].hint, names: d.lists[l.key].names.filter(Boolean) })),
       schedule: [],
-      dressCode: { name: d.fields.dressCode, swatches: paletteOf(t, d).swatches.map((c, i) => ({ label: ['', '', ''][i], color: c })), dos: [], donts: [] },
+      dressCode: { name: d.fields.dressCode || 'any colour you love', swatches: d.dressColors, dos: [], donts: [] },
       gifts: '',
       faq: [],
       closing: 'see you there!',

@@ -48,15 +48,17 @@ export function ShapedPhoto({
   shape,
   photo,
   className,
+  style,
   children,
 }: {
   shape: FrameDef['shape']
   photo: DraftPhoto | null
   className?: string
+  style?: React.CSSProperties
   children?: React.ReactNode
 }) {
   return (
-    <div className={cn('relative overflow-hidden bg-muted', shapeClass[shape], className)}>
+    <div className={cn('relative overflow-hidden bg-muted', shapeClass[shape], className)} style={style}>
       {photo && (
         // eslint-disable-next-line @next/next/no-img-element -- device photos are data URLs
         <img

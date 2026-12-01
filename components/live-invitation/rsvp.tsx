@@ -1,32 +1,57 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
-import { ArrowRight, CalendarPlus, Lock, Minus, Plus } from 'lucide-react'
+import { ArrowRight, CalendarPlus, Check, Heart, Lock, Minus, PartyPopper, Plus, Sparkles } from 'lucide-react'
 import type { InvitationConfig } from '@/lib/invitations'
 import { downloadIcs, googleCalendarUrl } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { ConfettiBurst, Eyebrow, Rise, serifDisplay } from './motion'
 
-// RSVP (B2 §12, FR-54–56). One-tap reply pills, then name, party size, message and consent.
-// The reply is kept on this device so the guest can change it later (FR-55). Mock only: nothing
-// is sent anywhere yet. `mode` covers RSVP closed (FR-56) and the preview (RSVP disabled).
+// RSVP (B2 §12, FR-54–56), redesigned 2026-12-01 (founder): the guest's NAME comes first (so the
+// family always knows who replied), then three joyful reply cards that react when tapped
+// (confetti · sparkles · floating hearts), then party size, an optional note with one-tap
+// suggestions, and consent. Kept on this device so the reply can be changed (FR-55). Mock only.
 
 type Reply = 'yes' | 'maybe' | 'no'
 type Saved = { reply: Reply; name: string; party: number; message: string }
 
-const replies: { value: Reply; label: string }[] = [
-  { value: 'yes', label: 'yes, I’ll be there' },
-  { value: 'maybe', label: 'maybe' },
-  { value: 'no', label: 'can’t make it' },
+const replies: { value: Reply; label: string; sub: string; icon: typeof PartyPopper }[] = [
+  { value: 'yes', label: 'count me in!', sub: 'I’ll be there with bells on', icon: PartyPopper },
+  { value: 'maybe', label: 'I’ll try my best', sub: 'pencilled in, fingers crossed', icon: Sparkles },
+  { value: 'no', label: 'sending love', sub: 'can’t make it, but I’m cheering', icon: Heart },
 ]
 
 const thanks: Record<Reply, { title: React.ReactNode; body: string }> = {
   yes: { title: <>salamat! <em className="text-foil">see you there.</em></>, body: 'Your seat is saved. Save the date so you don’t miss the grand entrance.' },
   maybe: { title: <>salamat! <em className="text-foil">hope you can come.</em></>, body: 'We’ve noted you as a maybe. You can change your reply anytime before the deadline.' },
-  no: { title: <>salamat for <em className="text-foil">telling us.</em></>, body: 'We’ll miss you on the dance floor. Thank you for letting the family know.' },
+  no: { title: <>salamat for <em className="text-foil">the love.</em></>, body: 'We’ll miss you. Thank you for letting the family know.' },
+}
+
+const suggestions: Record<InvitationConfig['occasion'], string[]> = {
+  debut: ['happy 18th!', 'can’t wait to dance!', 'so proud of you'],
+  wedding: ['congratulations!', 'can’t wait!', 'best wishes to you both'],
+  christening: ['God bless the little one!', 'can’t wait!', 'congratulations!'],
+  birthday: ['happy birthday!', 'can’t wait to party!', 'see you there!'],
 }
 
 const storageKey = (slug: string) => `starlit:rsvp:${slug}`
+
+/** Little hearts / sparkles that float up from a card (transform + opacity only). */
+function Floaters({ kind, run }: { kind: Reply; run: number }) {
+  if (!run || kind === 'yes') return null
+  const Icon = kind === 'no' ? Heart : Sparkles
+  return (
+    <span key={run} aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {[-26, -8, 10, 28, 0].map((dx, i) => (
+        <Icon
+          key={i}
+          className={cn('animate-drift absolute left-1/2 top-1/2 size-4', kind === 'no' ? 'fill-primary text-primary' : 'text-foil')}
+          style={{ '--dx': `${dx * 2}px`, '--dy': `${-40 - (i % 3) * 18}px`, animationDelay: `${i * 70}ms` } as React.CSSProperties}
+        />
+      ))}
+    </span>
+  )
+}
 
 export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' | 'closed' | 'preview' }) {
   const id = useId()
@@ -40,8 +65,14 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
   const [trap, setTrap] = useState('')
   const [errors, setErrors] = useState<string[]>([])
   const [burst, setBurst] = useState(0)
+  const [cardBurst, setCardBurst] = useState(0)
   const max = config.rsvp.maxPartySize
   const disabled = mode !== 'open'
+  // "Tita Cora Reyes" → "Tita Cora": keep the honorific with the name, the Filipino way.
+  const words = name.trim().split(/\s+/)
+  const honorific = /^(tita|tito|lola|lolo|ninang|ninong|kuya|ate|manang|manong|mr\.?|mrs\.?|ms\.?|dr\.?|sir|ma'?am)$/i.test(words[0] ?? '')
+  const first = honorific && words[1] ? `${words[0]} ${words[1]}` : words[0]
+  const nameReady = name.trim().length >= 2
 
   useEffect(() => {
     try {
@@ -60,13 +91,25 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
     }
   }, [config.slug])
 
+  const choose = (r: Reply) => {
+    if (disabled) return
+    if (!nameReady) {
+      setErrors(['name'])
+      document.getElementById(`${id}-name`)?.focus()
+      return
+    }
+    setReply(r)
+    setCardBurst((b) => b + 1)
+    navigator.vibrate?.(8)
+  }
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (disabled) return
     if (trap) return // honeypot: bots fill every field
     const problems: string[] = []
+    if (!nameReady) problems.push('name')
     if (!reply) problems.push('reply')
-    if (!name.trim()) problems.push('name')
     if (!consent) problems.push('consent')
     setErrors(problems)
     if (problems.length) return
@@ -80,7 +123,6 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
     navigator.vibrate?.(15)
   }
 
-  // The preview never shows a saved reply: its RSVP is always the switched-off form.
   const showDone = saved && !editing && mode !== 'preview'
 
   return (
@@ -88,10 +130,10 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
       <Rise className="text-center">
         <Eyebrow className="justify-center">RSVP</Eyebrow>
         <h2 id={`${id}-title`} className="mt-3 font-serif text-4xl leading-[1.02] tracking-tight" style={serifDisplay}>
-          will you <em className="text-primary">be there?</em>
+          save you <em className="text-primary">a seat?</em>
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {mode === 'closed' ? `RSVP closed on ${config.rsvp.deadlineLabel}` : `please reply by ${config.rsvp.deadlineLabel}`}
+          {mode === 'closed' ? `RSVP closed on ${config.rsvp.deadlineLabel}` : `kindly reply by ${config.rsvp.deadlineLabel}`}
         </p>
       </Rise>
 
@@ -103,8 +145,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
             <Lock className="mx-auto size-6 text-primary" aria-hidden="true" />
             <p className="mt-3 font-serif text-2xl leading-tight">RSVP is closed.</p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              The guest list is final. If you still need to reach the family, please contact {config.rsvp.hostContact}{' '}
-              directly.
+              The guest list is final. If you still need to reach the family, please contact {config.rsvp.hostContact} directly.
             </p>
           </div>
         )}
@@ -116,7 +157,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
             </p>
             <p className="mt-3 text-sm leading-relaxed text-paper/75">{thanks[saved.reply].body}</p>
             <p className="mt-3 text-sm text-paper/60">
-              {saved.name}
+              replied as <span className="font-semibold text-paper">{saved.name}</span>
               {saved.reply !== 'no' && ` · party of ${saved.party}`}
             </p>
             {saved.reply !== 'no' && (
@@ -155,63 +196,93 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
         {mode !== 'closed' && !showDone && (
           <form onSubmit={submit} noValidate className="flex flex-col gap-5">
             {mode === 'preview' && (
-              <p className="rounded-2xl bg-kraft px-4 py-3 text-center text-sm">
-                This is a preview. RSVP turns on once the order is confirmed.
-              </p>
+              <p className="rounded-2xl bg-kraft px-4 py-3 text-center text-sm">This is a preview. RSVP turns on once the order is confirmed.</p>
             )}
 
-            <fieldset disabled={disabled} className="flex flex-col gap-2">
-              <legend className="sr-only">Your reply</legend>
-              {replies.map((r) => (
-                <label
-                  key={r.value}
-                  className={cn(
-                    'flex min-h-13 cursor-pointer items-center justify-center rounded-full border-2 px-4 font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-                    reply === r.value
-                      ? 'border-primary bg-primary text-primary-foreground shadow-[0_3px_0_0_var(--ink)]'
-                      : 'border-ink/20 bg-card hover:border-ink/50',
-                    errors.includes('reply') && !reply && 'border-primary/60',
-                    disabled && 'cursor-not-allowed opacity-60',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="reply"
-                    value={r.value}
-                    checked={reply === r.value}
-                    onChange={() => setReply(r.value)}
-                    className="sr-only"
-                  />
-                  {r.label}
-                </label>
-              ))}
-              {errors.includes('reply') && !reply && <p className="text-center text-sm text-primary">Pick a reply first.</p>}
+            {/* 1 · who's replying */}
+            <fieldset disabled={disabled} className="rounded-[1.25rem] bg-card p-4 ring-1 ring-ink/10">
+              <legend className="sr-only">Your name</legend>
+              <label htmlFor={`${id}-name`} className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                first, who’s replying?
+              </label>
+              <input
+                id={`${id}-name`}
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value)
+                  if (errors.includes('name')) setErrors((x) => x.filter((k) => k !== 'name'))
+                }}
+                autoComplete="name"
+                maxLength={60}
+                aria-invalid={errors.includes('name')}
+                placeholder="your name, as the family knows you"
+                className={cn(
+                  'mt-2 min-h-13 w-full rounded-xl border-2 bg-paper px-4 font-serif text-xl outline-none transition-colors placeholder:font-sans placeholder:text-base focus:border-ink',
+                  errors.includes('name') ? 'border-primary' : 'border-ink/15',
+                )}
+              />
+              <p className={cn('mt-2 min-h-5 text-sm', errors.includes('name') ? 'text-primary' : 'text-muted-foreground')} aria-live="polite">
+                {errors.includes('name') ? (
+                  'Type your name first, so the family knows who replied.'
+                ) : nameReady ? (
+                  <span className="animate-rise inline-block">
+                    hi, <span className="font-semibold text-ink">{first}</span> ✦ will you join us?
+                  </span>
+                ) : (
+                  'e.g. Tita Cora & Tito Ben'
+                )}
+              </p>
             </fieldset>
 
+            {/* 2 · the reply */}
+            <fieldset disabled={disabled} className="flex flex-col gap-2.5">
+              <legend className="sr-only">Your reply</legend>
+              {replies.map((r) => {
+                const selected = reply === r.value
+                return (
+                  <label
+                    key={r.value}
+                    className={cn(
+                      'relative flex min-h-[4.5rem] cursor-pointer items-center gap-4 rounded-[1.25rem] border-2 bg-card px-4 py-3 transition-[transform,border-color,background-color] duration-200 active:scale-[0.98] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring motion-reduce:transition-none',
+                      selected ? 'scale-[1.02] border-primary bg-primary/[0.06] shadow-[0_10px_24px_-14px_oklch(0.23_0.028_20/0.5)]' : 'border-ink/10 hover:border-ink/35',
+                      !nameReady && 'opacity-60',
+                      disabled && 'cursor-not-allowed',
+                    )}
+                  >
+                    <input type="radio" name={`${id}-reply`} value={r.value} checked={selected} onChange={() => choose(r.value)} className="sr-only" />
+                    <span
+                      className={cn(
+                        'relative flex size-12 shrink-0 items-center justify-center rounded-full transition-colors',
+                        selected ? 'bg-primary text-primary-foreground' : 'bg-kraft text-ink',
+                      )}
+                    >
+                      <r.icon className={cn('size-5', selected && 'animate-pop')} aria-hidden="true" />
+                      {selected && <Floaters kind={r.value} run={cardBurst} />}
+                      {selected && r.value === 'yes' && <ConfettiBurst burst={cardBurst} className="scale-50" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-serif text-xl leading-tight">{r.label}</span>
+                      <span className="block text-sm text-muted-foreground">{r.sub}</span>
+                    </span>
+                    {selected && (
+                      <span className="animate-pop flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <Check className="size-3.5" aria-hidden="true" />
+                      </span>
+                    )}
+                  </label>
+                )
+              })}
+              {errors.includes('reply') && !reply && <p className="text-center text-sm text-primary">Pick a reply.</p>}
+            </fieldset>
+
+            {/* 3 · the details */}
             {reply && (
               <fieldset disabled={disabled} className="animate-rise flex flex-col gap-4">
                 <legend className="sr-only">Your details</legend>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-sm font-semibold">your name</span>
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    autoComplete="name"
-                    maxLength={60}
-                    aria-invalid={errors.includes('name') && !name.trim()}
-                    placeholder="e.g. Tita Cora Reyes"
-                    className={cn(
-                      'min-h-12 rounded-xl border bg-card px-4 text-base outline-none focus:border-ink',
-                      errors.includes('name') && !name.trim() ? 'border-primary' : 'border-ink/20',
-                    )}
-                  />
-                  {errors.includes('name') && !name.trim() && <span className="text-sm text-primary">We need a name for the guest list.</span>}
-                </label>
-
                 {reply !== 'no' && (
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-sm font-semibold" id={`${id}-party`}>
-                      how many are coming?
+                      how many in your party?
                       <span className="block text-xs font-normal text-muted-foreground">including you, up to {max}</span>
                     </span>
                     <div className="flex items-center gap-1 rounded-full border border-ink/20 bg-card p-1" role="group" aria-labelledby={`${id}-party`}>
@@ -224,7 +295,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
                         <Minus className="size-4" aria-hidden="true" />
                         <span className="sr-only">One fewer</span>
                       </button>
-                      <output aria-live="polite" className="w-8 text-center font-serif text-2xl tabular-nums">
+                      <output key={party} aria-live="polite" className="animate-pop w-8 text-center font-serif text-2xl tabular-nums">
                         {party}
                       </output>
                       <button
@@ -240,18 +311,31 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
                   </div>
                 )}
 
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-sm font-semibold">
-                    a message for {config.celebrant.firstName} <span className="font-normal text-muted-foreground">(optional)</span>
-                  </span>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor={`${id}-msg`} className="text-sm font-semibold">
+                    a note for {config.celebrant.firstName} <span className="font-normal text-muted-foreground">(optional)</span>
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {suggestions[config.occasion].map((sg) => (
+                      <button
+                        key={sg}
+                        type="button"
+                        onClick={() => setMessage((m) => (m ? `${m} ${sg}` : sg))}
+                        className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-card px-3 text-xs font-semibold transition-transform hover:border-ink/40 active:scale-95"
+                      >
+                        + {sg}
+                      </button>
+                    ))}
+                  </div>
                   <textarea
+                    id={`${id}-msg`}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={3}
                     maxLength={280}
                     className="rounded-xl border border-ink/20 bg-card px-4 py-3 text-base outline-none focus:border-ink"
                   />
-                </label>
+                </div>
 
                 {/* honeypot (FR-54): hidden from people, bots fill it in */}
                 <input
@@ -266,14 +350,9 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
                 />
 
                 <label className="flex items-start gap-3 text-sm leading-relaxed">
-                  <input
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(e) => setConsent(e.target.checked)}
-                    className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
-                  />
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]" />
                   <span className={cn(errors.includes('consent') && !consent && 'text-primary')}>
-                    I’m OK with the family seeing my reply and message. They’re only used for this event.
+                    I’m OK with the family seeing my reply and note. They’re only used for this event.
                   </span>
                 </label>
               </fieldset>

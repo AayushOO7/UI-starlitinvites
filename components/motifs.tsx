@@ -71,7 +71,7 @@ export function StarDivider({ className }: { className?: string }) {
   return (
     <div aria-hidden="true" className={cn('flex items-center justify-center gap-3 text-foil', className)}>
       <span className="h-px w-12 bg-current opacity-50" />
-      <Sparkle className="size-3" />
+      <Sparkle className="animate-twinkle size-3" />
       <span className="h-px w-12 bg-current opacity-50" />
     </div>
   )

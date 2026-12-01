@@ -88,7 +88,7 @@ export function ReelPlayer({ className }: { className?: string }) {
         <button
           type="button"
           onClick={() => setPaused((p) => !p)}
-          className="absolute right-1.5 top-4 inline-flex size-10 items-center justify-center rounded-full text-paper"
+          className="absolute right-0.5 top-3 inline-flex size-11 items-center justify-center rounded-full text-paper"
         >
           {paused ? <Play className="size-4 fill-current" aria-hidden="true" /> : <Pause className="size-4 fill-current" aria-hidden="true" />}
           <span className="sr-only">{paused ? 'Play invitation reel' : 'Pause invitation reel'}</span>

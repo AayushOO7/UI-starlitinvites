@@ -12,7 +12,7 @@ export function Stories() {
         <SectionHeading id="stories-title" eyebrow="family stories" title="from the families who threw the party." />
       </div>
 
-      <ul className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 pt-2 md:mx-auto md:grid md:max-w-7xl md:grid-cols-3 md:gap-8 md:overflow-visible md:px-8">
+      <ul className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-5 px-5 pb-6 pt-2 md:mx-auto md:grid md:max-w-7xl md:grid-cols-3 md:gap-8 md:overflow-visible md:px-8">
         {stories.map((s, i) => (
           <li key={s.name} className="w-[82%] shrink-0 snap-center md:w-auto">
             <figure className="flex h-full flex-col">

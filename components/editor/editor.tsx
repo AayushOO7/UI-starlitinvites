@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Link2, Loader2, MessageCircle, RotateCcw 
 import { prices } from '@/lib/pricing'
 import { messengerUrl } from '@/lib/site-data'
 import type { Draft, DraftError, EditorStep, FieldKey, Template } from '@/lib/templates'
-import { decodeDraft, draftKey, encodeDraft, newDraft, validateDraft } from '@/lib/templates'
+import { decodeDraft, draftKey, encodeDraft, newDraft, normalizeDraft, validateDraft } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { StepChips, StepPanel } from './controls'
 import { Preview, previewTabs, type PreviewTab } from './preview'
@@ -46,7 +46,7 @@ export function Editor({ template }: { template: Template }) {
     } else {
       try {
         const raw = localStorage.getItem(draftKey(template.slug))
-        if (raw) next = { ...newDraft(template), ...(JSON.parse(raw) as Draft) }
+        if (raw) next = normalizeDraft(template, JSON.parse(raw))
       } catch {}
     }
     if (next) setDraft(next)
@@ -147,20 +147,17 @@ export function Editor({ template }: { template: Template }) {
   const customTouch = `${messengerUrl}?text=${encodeURIComponent(`Hi! I'd like a Custom Touch on the ${template.name} design.`)}`
   const errorCount = showErrors ? errors.length : 0
 
-  const saveLabel =
-    save === 'saving' ? (
-      <span className="inline-flex items-center gap-1">
-        <Loader2 className="size-3 motion-safe:animate-spin" aria-hidden="true" /> saving…
-      </span>
-    ) : save === 'saved' ? (
-      <span className="inline-flex items-center gap-1">
-        <Check className="size-3 text-leaf" aria-hidden="true" /> saved on this device
-      </span>
-    ) : save === 'saved-no-photos' ? (
-      'saved, no photos'
-    ) : (
-      'not saved yet'
-    )
+  // The words stay the same while saving; only the small icon changes, so nothing jumps.
+  const saveLabel = (
+    <span className="inline-flex items-center gap-1">
+      {save === 'saving' ? (
+        <Loader2 className="size-3 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+      ) : (
+        <Check className={cn('size-3 shrink-0', save === 'idle' ? 'opacity-0' : 'text-leaf')} aria-hidden="true" />
+      )}
+      {save === 'saved-no-photos' ? 'saved, without photos' : 'saved on this device'}
+    </span>
+  )
 
   return (
     <div className="min-h-dvh bg-paper lg:bg-kraft/40">
@@ -249,7 +246,7 @@ export function Editor({ template }: { template: Template }) {
               onPhoto={(id, p) => update((d) => ({ ...d, photos: { ...d.photos, [id]: p } }))}
               onPalette={(id) => update((d) => ({ ...d, palette: id }))}
               onMusic={(id) => update((d) => ({ ...d, music: id }))}
-              onList={(key, names) => update((d) => ({ ...d, lists: { ...d.lists, [key]: names } }))}
+              onUpdate={update}
             />
 
             <div className="mt-10 flex flex-col gap-3 border-t border-ink/10 pt-6 text-sm">
@@ -283,10 +280,11 @@ export function Editor({ template }: { template: Template }) {
           {/* bottom bar: fixed on phones, sticky under the panel on desktop */}
           <div className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-paper/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md lg:sticky lg:bottom-6 lg:mt-4 lg:rounded-[1.5rem] lg:border lg:bg-card lg:p-4 lg:shadow-[0_16px_40px_-20px_oklch(0.23_0.028_20/0.45)]">
             <div className="flex items-center gap-3">
-              <div className="shrink-0 leading-none">
+              {/* fixed width, so the save status changing never resizes the button */}
+              <div className="w-[8rem] shrink-0 leading-none">
                 <p className="font-serif text-xl">₱{prices.complete}</p>
                 <p className="mt-1 text-[0.7rem] text-muted-foreground">complete set</p>
-                <p className="mt-1 text-[0.65rem] text-muted-foreground" aria-live="polite">
+                <p className="mt-1 h-3 truncate text-[0.65rem] text-muted-foreground" aria-live="polite">
                   {saveLabel}
                 </p>
               </div>
