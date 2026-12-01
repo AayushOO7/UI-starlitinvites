@@ -35,6 +35,8 @@ type PreviewProps = {
   activeField: string | null
   onEdit: (target: EditTarget) => void
   fullPreviewHref: string
+  /** Landing pages: the Live Invitation scrolls by itself (stops when touched; off with reduced motion). */
+  autoplay?: boolean
 }
 
 /** A piece of text on the preview that opens its field when tapped. */
@@ -175,7 +177,7 @@ const twinkles = [
 
 const heroShape: Record<HeroLayout, 'arch' | 'circle' | 'rect'> = { arch: 'arch', oval: 'circle', moon: 'circle', cinema: 'rect', framed: 'rect', polaroid: 'rect' }
 
-function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: Omit<PreviewProps, 'tab'>) {
+function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref, autoplay }: Omit<PreviewProps, 'tab'>) {
   const f = draft.fields
   const look = template.look
   const initial = initialsOf(f.name)
@@ -184,6 +186,32 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
   const lists = template.lists.map((l) => ({ def: l, item: draft.lists[l.key] })).filter((x) => x.item.on)
   const common = { activeField, onEdit }
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  // Autoplay: a slow scroll down the invitation, a pause, back to the top. Any touch stops it for a while.
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!autoplay || !el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let hold = Date.now() + 2500
+    const stop = () => (hold = Date.now() + 8000)
+    const t = setInterval(() => {
+      if (Date.now() < hold || document.hidden) return
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+        hold = Date.now() + 2500
+        el.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+      el.scrollTop += 1
+    }, 28)
+    el.addEventListener('pointerdown', stop)
+    el.addEventListener('wheel', stop, { passive: true })
+    el.addEventListener('touchstart', stop, { passive: true })
+    return () => {
+      clearInterval(t)
+      el.removeEventListener('pointerdown', stop)
+      el.removeEventListener('wheel', stop)
+      el.removeEventListener('touchstart', stop)
+    }
+  }, [autoplay])
   // A little celebration when the preview opens, and again whenever the colours change.
   const [burst, setBurst] = useState(0)
   useEffect(() => {
@@ -383,6 +411,7 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
           </section>
         </PRise>
 
+        {fullPreviewHref && (
         <div className="sticky bottom-0 border-t border-foil/25 bg-paper/90 p-3 backdrop-blur-sm">
           <a
             href={fullPreviewHref}
@@ -394,6 +423,7 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
             <ExternalLink className="size-4" aria-hidden="true" />
           </a>
         </div>
+        )}
       </div>
     </ScrollRoot.Provider>
   )

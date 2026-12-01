@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { hasLanding } from '@/lib/landing'
 import { ArrowRight } from 'lucide-react'
 import { Sparkle } from '@/components/motifs'
 import { SectionHeading } from '@/components/section-heading'
@@ -6,7 +7,7 @@ import { comingSoon, occasionBadge, occasions, quickOccasions } from '@/lib/site
 
 // Occasion groups with their sub-types (Greetings Island-style grouped catalog), then big tappable
 // "popular right now" rows. Phones: a swipeable row of group cards. Desktop: a 5-column grid.
-// Each group opens the catalog on its tab (/ph/templates?occasion=…) until B9 adds /ph/<group>.
+// Each group opens its landing page (/ph/<group>), or the gallery tab for groups without one.
 
 export function Occasions() {
   return (
@@ -24,7 +25,7 @@ export function Occasions() {
           const more = o.types.length - shown.length
           return (
             <li key={o.slug} className="w-[78%] shrink-0 snap-start md:w-auto">
-              <a href={`/ph/templates?occasion=${o.slug}`} className="group flex h-full flex-col">
+              <a href={hasLanding(o.slug) ? `/ph/${o.slug}` : `/ph/templates?occasion=${o.slug}`} className="group flex h-full flex-col">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-muted">
                   <Image
                     src={o.image}

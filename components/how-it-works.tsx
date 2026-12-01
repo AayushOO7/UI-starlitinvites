@@ -2,7 +2,7 @@ import { SectionHeading } from '@/components/section-heading'
 import { EnvelopeReveal } from '@/components/envelope-reveal'
 import { steps } from '@/lib/site-data'
 
-export function HowItWorks() {
+export function HowItWorks({ chooseAside }: { chooseAside?: string } = {}) {
   return (
     <section id="how" aria-labelledby="how-title" className="bg-kraft/60 py-16 md:py-24">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 md:px-8 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-20">
@@ -27,7 +27,7 @@ export function HowItWorks() {
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <h3 className="font-serif text-2xl leading-tight">{s.title}</h3>
                     <span className="rounded-full bg-paper px-2.5 py-0.5 text-xs font-semibold text-primary">
-                      {s.aside}
+                      {i === 0 && chooseAside ? chooseAside : s.aside}
                     </span>
                   </div>
                   <p className="mt-1.5 max-w-md leading-relaxed text-muted-foreground">{s.body}</p>

@@ -1,5 +1,6 @@
 'use client'
 
+import { hasLanding } from '@/lib/landing'
 import { useId, useState } from 'react'
 import { Lock, Settings2 } from 'lucide-react'
 import { StarMark } from '@/components/motifs'
@@ -95,8 +96,8 @@ export function FooterCredit({ config }: { config: InvitationConfig }) {
   const markId = useId()
   return (
     <footer className="bg-ink px-6 pb-[max(6.5rem,calc(env(safe-area-inset-bottom)+6rem))] pt-6 text-center text-paper/60">
-      {/* FR-58: links to the occasion's page with ?ref=<slug>. Points home until B9 adds /ph/<category>. */}
-      <a href={`/?ref=${config.slug}`} className="inline-flex min-h-11 items-center gap-2 text-sm hover:text-paper">
+      {/* FR-58: links to the occasion's page with ?ref=<slug> (the gallery for occasions without one). */}
+      <a href={hasLanding(config.occasion) ? `/ph/${config.occasion}?ref=${config.slug}` : `/ph/templates?occasion=${config.occasion}&ref=${config.slug}`} className="inline-flex min-h-11 items-center gap-2 text-sm hover:text-paper">
         <StarMark id={markId} className="size-5" />
         made with <span className="font-serif italic text-paper">starlit invites</span> · create your own
       </a>
