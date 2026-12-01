@@ -22,7 +22,7 @@ export function Collections() {
       <ul className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 md:mx-auto md:grid md:max-w-7xl md:grid-cols-2 md:gap-x-6 md:gap-y-12 md:overflow-visible md:px-8 lg:grid-cols-5 lg:gap-x-5">
         {featured.map((t, i) => (
           <li key={t.slug} className={cn('w-[72%] shrink-0 snap-start md:w-auto', i === 4 && 'md:hidden lg:block')}>
-            <TemplateCard template={t} sizes="sm" />
+            <TemplateCard template={t} />
           </li>
         ))}
       </ul>

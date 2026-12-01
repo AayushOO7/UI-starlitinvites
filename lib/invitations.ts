@@ -15,7 +15,18 @@ export function isReservedSlug(slug: string) {
 /** envelope: small envelope on a starry night · letter: the whole screen is a wax-sealed letter ·
  *  doors: arched capiz doors swing open. (Starry sky, clouds + dove and gift wrap come later, FR-53.) */
 export type OpenerType = 'envelope' | 'letter' | 'doors'
-export type RevealType = 'scratch' | 'none' // calligraphy write-on and tap-to-unwrap come later
+export type RevealType = 'scratch' | 'none'
+
+/**
+ * Each design's own personality (founder, 2026-12-01: "not monotonous for all occasions").
+ * hero: how the main picture is framed · name: the lettering of the names · ornament: the little
+ * drawing between sections.
+ */
+export type HeroLayout = 'cinema' | 'arch' | 'oval' | 'framed' | 'moon' | 'polaroid'
+export type NameStyle = 'script' | 'serif' | 'party'
+export type OrnamentKind = 'star' | 'rose' | 'sampaguita' | 'rings' | 'moon' | 'flags' | 'parol' | 'leaf'
+export type Look = { hero: HeroLayout; name: NameStyle; ornament: OrnamentKind }
+export const defaultLook: Look = { hero: 'cinema', name: 'script', ornament: 'star' } // calligraphy write-on and tap-to-unwrap come later
 export type ParticleStyle = 'stars' | 'petals' | 'snow' | 'none'
 
 export type SectionType =
@@ -93,6 +104,8 @@ export type InvitationConfig = {
     opener: OpenerType
     reveal: RevealType
     particles: ParticleStyle
+    /** The design's personality: hero framing, name lettering, ornaments. */
+    look?: Look
     /** `src: null` plays the built-in placeholder melody until real tracks exist. */
     music: { enabled: boolean; src: string | null; title: string }
     sections: SectionConfig[]
@@ -169,6 +182,7 @@ const bea: InvitationConfig = {
     opener: 'letter',
     reveal: 'scratch',
     particles: 'stars',
+    look: { hero: 'oval', name: 'script', ornament: 'rose' },
     music: { enabled: true, src: null, title: 'a little music-box waltz' },
     sections: [
       { type: 'hero', order: 1, visible: true },
@@ -312,6 +326,7 @@ const kat: InvitationConfig = {
     opener: 'doors',
     reveal: 'scratch',
     particles: 'petals',
+    look: { hero: 'framed', name: 'script', ornament: 'leaf' },
     music: { enabled: true, src: null, title: 'a little music-box waltz' },
     sections: [
       { type: 'hero', order: 1, visible: true },

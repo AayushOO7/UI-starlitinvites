@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { CalendarPlus, Check, Flame, Flower2, Gem, Heart, MapPin, Navigation, Plus, X } from 'lucide-react'
-import type { InvitationConfig, PhotoShape } from '@/lib/invitations'
-import { downloadIcs, googleCalendarUrl, mapsUrls } from '@/lib/invitations'
+import type { HeroLayout, InvitationConfig, PhotoShape } from '@/lib/invitations'
+import { defaultLook, downloadIcs, googleCalendarUrl, mapsUrls } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { Art } from '@/components/art'
+import { NameText, Ornament } from '@/components/look'
+import { Banderitas, flagColors } from '@/components/motifs'
 import { ConfettiBurst, Eyebrow, Rise, serifDisplay, useInView } from './motion'
 
 // The scroll sections of a Live Invitation (B2 §3–11, §13). Each takes the config and renders one
@@ -58,6 +60,78 @@ function WriteOn({ text, play }: { text: string; play: boolean }) {
   )
 }
 
+/** How the hero picture is framed, per design (`Look.hero`). */
+function HeroFrame({ layout, children }: { layout: HeroLayout; children: React.ReactNode }) {
+  if (layout === 'cinema') {
+    return (
+      <div className="relative aspect-[4/5] overflow-hidden bg-kraft">
+        {children}
+        <div className="absolute inset-0 bg-gradient-to-b from-ink/25 via-transparent to-paper" />
+      </div>
+    )
+  }
+  if (layout === 'arch') {
+    return (
+      <div className="px-10 pt-10">
+        <div className="rounded-t-full p-2 ring-1 ring-foil/70">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-t-full bg-kraft shadow-[0_20px_40px_-24px_oklch(0.23_0.028_20/0.6)]">{children}</div>
+        </div>
+      </div>
+    )
+  }
+  if (layout === 'oval') {
+    return (
+      <div className="flex justify-center pt-10">
+        <div className="relative w-[72%] rounded-[50%] p-2.5 ring-1 ring-foil/70">
+          <span aria-hidden="true" className="absolute -inset-2 rounded-[50%] border border-dashed border-foil/40" />
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[50%] bg-kraft">{children}</div>
+        </div>
+      </div>
+    )
+  }
+  if (layout === 'framed') {
+    // piña: an embroidered double border with little leaf corners
+    return (
+      <div className="px-7 pt-9">
+        <div className="relative border border-foil/60 p-3">
+          <span aria-hidden="true" className="absolute inset-1.5 border border-dashed border-leaf/50" />
+          {['-left-2 -top-2', '-right-2 -top-2 rotate-90', '-bottom-2 -right-2 rotate-180', '-bottom-2 -left-2 -rotate-90'].map((pos) => (
+            <span key={pos} aria-hidden="true" className={cn('absolute size-4 rounded-[0_100%] bg-leaf/60', pos)} />
+          ))}
+          <div className="relative aspect-[4/5] overflow-hidden bg-kraft">{children}</div>
+        </div>
+      </div>
+    )
+  }
+  if (layout === 'moon') {
+    return (
+      <div className="flex justify-center pt-10">
+        <div className="relative w-[80%]">
+          <span aria-hidden="true" className="absolute -inset-3 rounded-full border-2 border-dotted border-foil/50" />
+          <div className="relative aspect-square overflow-hidden rounded-full bg-kraft shadow-[0_0_60px_-10px_var(--foil)]">{children}</div>
+        </div>
+      </div>
+    )
+  }
+  // polaroid: a tilted snapshot with tape, confetti dots around it
+  return (
+    <div className="relative px-10 pt-12">
+      {Array.from({ length: 14 }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden="true"
+          className={cn('absolute size-2 rounded-full opacity-60', flagColors[i % flagColors.length])}
+          style={{ left: `${(i * 41) % 94}%`, top: `${(i * 29) % 90}%` }}
+        />
+      ))}
+      <div className="relative -rotate-3 bg-card p-3 pb-14 shadow-[0_18px_30px_-16px_oklch(0.23_0.028_20/0.55)]">
+        <span aria-hidden="true" className="absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 rotate-2 bg-kraft/80 shadow-sm" />
+        <div className="relative aspect-square overflow-hidden bg-kraft">{children}</div>
+      </div>
+    </div>
+  )
+}
+
 export function Hero({
   config,
   loaded,
@@ -75,31 +149,38 @@ export function Hero({
   dateSecret?: boolean
 }) {
   const { celebrant, event, photos } = config
+  const look = config.web.look ?? defaultLook
+  const media = photos.hero.art ? (
+    <Art kind={photos.hero.art} initial={config.celebrant.initial} />
+  ) : (
+    loaded && (
+      <Image
+        src={photos.hero.src}
+        alt={photos.hero.alt}
+        fill
+        sizes="(min-width: 1024px) 430px, 100vw"
+        className={cn('object-cover object-top', play && 'animate-kenburns')}
+      />
+    )
+  )
+  const long = celebrant.name.length > 14
+  const nameSize =
+    look.name === 'script'
+      ? long ? 'text-[3.4rem] leading-[1.05]' : 'text-7xl leading-[0.95]'
+      : look.name === 'serif'
+        ? long ? 'text-[2.7rem] leading-[1.02]' : 'text-6xl leading-[0.98]'
+        : long ? 'text-[2.5rem] leading-[1.05]' : 'text-[3.6rem] leading-none'
   return (
-    <section aria-labelledby="li-name" className="relative">
-      <div className="relative aspect-[4/5] overflow-hidden bg-kraft">
-        {/* Rendered only after the opener tap, so the photo never weighs on the first load. */}
-        {photos.hero.art ? (
-          <Art kind={photos.hero.art} initial={config.celebrant.initial} />
-        ) : loaded && (
-          <Image
-            src={photos.hero.src}
-            alt={photos.hero.alt}
-            fill
-            sizes="(min-width: 1024px) 430px, 100vw"
-            className={cn('object-cover object-top', play && 'animate-kenburns')}
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-b from-ink/25 via-transparent to-paper" />
-      </div>
-      <div className="relative -mt-28 px-6 text-center">
+    <section aria-labelledby="li-name" className={cn('relative', look.hero === 'polaroid' && 'overflow-hidden')}>
+      <HeroFrame layout={look.hero}>{media}</HeroFrame>
+      <div className={cn('relative px-6 text-center', look.hero === 'cinema' ? '-mt-28' : 'mt-6')}>
         {/* a burst of confetti as the opener fades into the page */}
         <ConfettiBurst burst={play ? 1 : 0} className="top-6" />
         <p className="font-serif text-3xl italic text-primary" style={serifDisplay}>
           <WriteOn text={afterEvent ? 'thank you for celebrating' : 'you’re invited'} play={play} />
         </p>
-        <h1 id="li-name" className={cn('mt-1 text-balance font-script', celebrant.name.length > 14 ? 'text-[3.4rem] leading-[1.05]' : 'text-7xl leading-[0.95]')}>
-          {celebrant.name}
+        <h1 id="li-name" className={cn('mt-1 text-balance', nameSize)}>
+          <NameText name={celebrant.name} style={look.name} />
         </h1>
         <p className="mt-2 font-serif text-2xl">{afterEvent ? celebrant.pastLine : celebrant.line}</p>
         <Rise className="mt-6 flex flex-col items-center gap-1">
@@ -195,9 +276,16 @@ export function Message({ config, afterEvent }: { config: InvitationConfig; afte
   const m = afterEvent ? config.content.afterEvent : config.content.message
   return (
     <section aria-label="A note from the family" className="bg-kraft/60 px-6 pb-14 pt-10 text-center">
-      <Garland />
+      {(() => {
+        const o = config.web.look?.ornament ?? 'sampaguita'
+        if (o === 'sampaguita' || o === 'leaf' || o === 'star') return <Garland />
+        if (o === 'flags') return <Banderitas count={16} className="justify-center" />
+        return <Ornament kind={o} className="scale-150 py-3" />
+      })()}
       <Rise className="mt-6">
-        <Eyebrow className="justify-center">{afterEvent ? 'from all of us' : 'a note from the family'}</Eyebrow>
+        <Eyebrow className="justify-center">
+          {afterEvent ? 'from all of us' : config.occasion === 'wedding' ? 'a note from the two of us' : config.occasion === 'parties' ? 'a note from the hosts' : 'a note from the family'}
+        </Eyebrow>
         <p className="mt-4 font-serif text-2xl italic leading-snug text-balance" style={serifDisplay}>
           “{m.text}”
         </p>
@@ -661,8 +749,8 @@ export function Closing({ config, afterEvent }: { config: InvitationConfig; afte
           <Eyebrow tone="dark" className="justify-center">
             {afterEvent ? 'until the next one' : config.event.dateLabel}
           </Eyebrow>
-          <p className="mt-5 font-script text-6xl leading-[1.05] text-foil">
-            {afterEvent ? 'thank you!' : `${words.join(' ')} ${last}`}
+          <p className="mt-5 text-6xl leading-[1.05] text-foil">
+            <NameText name={afterEvent ? 'thank you!' : `${words.join(' ')} ${last}`} style={config.web.look?.name === 'party' ? 'serif' : config.web.look?.name} />
           </p>
           <p className="mt-4 font-serif text-lg italic text-paper/70">love, {config.celebrant.firstName}</p>
         </Rise>

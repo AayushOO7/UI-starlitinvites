@@ -102,7 +102,7 @@ flowchart TD
 - **FR-03:** Home page: autoplaying reel hero, category cards, "how it works" in 3 steps, featured templates, sample outputs, "Pay with GCash" badge, trust signals (testimonials when available).
 
 ### 3.2 Browse & choose a template
-- **FR-04:** Filter the gallery by category, style (elegant/modern/floral/playful…), format (image, reel) and color. Sort by featured or newest.
+- **FR-04:** Filter the gallery by category, style (elegant/modern/floral/playful…), format (image, reel) and color. Sort by featured or newest. *(UI, 2026-12-01: no format filter, since every design comes in every format; the gallery filters by how the invitation opens instead.)*
 - **FR-05:** Each template card autoplays a short muted reel sample (lazy-loaded) and shows **"Complete set ₱499"** (single-item prices appear only at checkout).
 - **FR-06:** The template detail page shows:
   - full preview of the image, reel and print layout,

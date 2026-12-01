@@ -8,7 +8,7 @@
 // instead of stock photos. Customers keep the art or swap in their photos, frame by frame.
 
 import type { ArtKind } from '@/components/art'
-import type { InvitationConfig, InvitationTheme, PhotoShape } from '@/lib/invitations'
+import type { InvitationConfig, InvitationTheme, Look, PhotoShape } from '@/lib/invitations'
 
 export type Occasion = 'debut' | 'wedding' | 'christening' | 'birthday' | 'parties'
 
@@ -44,6 +44,9 @@ export type Palette = { id: string; name: string; swatches: [string, string, str
 
 export type Track = { id: string; name: string; mood: string }
 
+export type StyleTag = 'elegant' | 'modern' | 'floral' | 'playful' | 'foil'
+export const styleTags: StyleTag[] = ['elegant', 'modern', 'floral', 'playful', 'foil']
+
 export type ListKey = string
 export type ListDef = { key: ListKey; label: string; hint: string; max: number }
 
@@ -60,6 +63,14 @@ export type Template = {
   particles: InvitationConfig['web']['particles']
   /** Catalog cover artwork. */
   cover: ArtKind
+  /** The design's personality: hero framing, name lettering, ornament (see `Look`). */
+  look: Look
+  /** For the gallery's style filter (FR-04). */
+  styles: StyleTag[]
+  /** Shows a "new" badge in the gallery. */
+  isNew?: boolean
+  /** Gold-foil details: a "foil finish" badge. */
+  foil?: boolean
   /** A finished example invitation to show, if there is one. */
   example?: string
   featured?: boolean
@@ -147,7 +158,7 @@ export const dressColorLibrary: DressColor[] = [
 
 const foil = 'oklch(0.7 0.105 74)'
 
-const paletteLibrary: Palette[] = [
+export const paletteLibrary: Palette[] = [
   {
     id: 'midnight-foil',
     name: 'midnight & foil',
@@ -365,6 +376,9 @@ const all: Template[] = [
     reveal: 'scratch',
     particles: 'stars',
     cover: 'capiz',
+    look: { hero: 'arch', name: 'script', ornament: 'star' },
+    styles: ['elegant', 'foil'],
+    foil: true,
     featured: true,
     wording: debutWording(),
     fields: debutFields,
@@ -395,12 +409,14 @@ const all: Template[] = [
     opener: 'letter',
     reveal: 'scratch',
     particles: 'stars',
-    cover: 'monogram',
+    cover: 'roses',
+    look: { hero: 'oval', name: 'script', ornament: 'rose' },
+    styles: ['floral', 'elegant'],
     example: 'bea-debut-2027',
     wording: debutWording(),
     fields: debutFields,
     frames: frames(['arch', 'circle', 'capiz', 'arch']),
-    art: { hero: 'monogram', g1: 'sampaguita', g2: 'starry' },
+    art: { hero: 'roses', g1: 'monogram', g2: 'sampaguita' },
     palettes: pick('blush-gold', 'lavender-pearl', 'ivory-gold', 'midnight-foil'),
     tracks,
     lists: debutLists,
@@ -422,13 +438,15 @@ const all: Template[] = [
     opener: 'doors',
     reveal: 'none',
     particles: 'petals',
-    cover: 'rings',
+    cover: 'pina',
+    look: { hero: 'framed', name: 'script', ornament: 'leaf' },
+    styles: ['elegant', 'floral'],
     featured: true,
     example: 'kat-jomar-2027',
     wording: { title: '{name}', cardLine: 'are getting married', pastLine: 'are married!', kicker: 'together with their families', galleryEyebrow: 'our story in pictures', listsHeading: { eyebrow: 'with the blessing of', title: 'our entourage.' } },
     fields: fields({ name: 'your names', namePlaceholder: 'e.g. Kat & Jomar', nameMax: 28, line: 'the line under your names', linePlaceholder: 'are getting married', dress: 'e.g. sage & ivory', message: 'a note from the two of you' }),
     frames: frames(['arch', 'circle', 'capiz', 'arch']),
-    art: { hero: 'rings', g1: 'sampaguita', g2: 'capiz' },
+    art: { hero: 'pina', g1: 'rings', g2: 'sampaguita' },
     palettes: pick('sage-cream', 'ivory-gold', 'blush-gold', 'midnight-foil'),
     tracks,
     lists: weddingLists,
@@ -450,11 +468,15 @@ const all: Template[] = [
     opener: 'letter',
     reveal: 'none',
     particles: 'stars',
-    cover: 'monogram',
+    cover: 'sunset',
+    look: { hero: 'cinema', name: 'serif', ornament: 'rings' },
+    styles: ['modern', 'elegant', 'foil'],
+    foil: true,
+    isNew: true,
     wording: { title: '{name}', cardLine: 'are getting married', pastLine: 'are married!', kicker: 'together with their families', galleryEyebrow: 'our story in pictures', listsHeading: { eyebrow: 'with the blessing of', title: 'our entourage.' } },
     fields: fields({ name: 'your names', namePlaceholder: 'e.g. Anna & Paolo', nameMax: 28, line: 'the line under your names', linePlaceholder: 'are getting married', dress: 'e.g. ivory & gold', message: 'a note from the two of you' }),
     frames: frames(['arch', 'circle', 'arch']),
-    art: { hero: 'monogram', g1: 'rings', g2: 'starry' },
+    art: { hero: 'sunset', g1: 'rings', g2: 'monogram' },
     palettes: pick('ivory-gold', 'midnight-foil', 'sage-cream', 'blush-gold'),
     tracks,
     lists: weddingLists,
@@ -477,6 +499,8 @@ const all: Template[] = [
     reveal: 'none',
     particles: 'petals',
     cover: 'sampaguita',
+    look: { hero: 'oval', name: 'script', ornament: 'sampaguita' },
+    styles: ['floral', 'elegant'],
     featured: true,
     wording: { title: '{first}’s binyag', cardLine: 'is getting baptized', pastLine: 'was baptized', kicker: 'join us for the binyag of', galleryEyebrow: 'little moments', listsHeading: { eyebrow: 'with love from', title: 'our ninongs & ninangs.' } },
     fields: fields({ name: 'baby’s name', namePlaceholder: 'e.g. Baby Eli', line: 'the line under the name', linePlaceholder: 'is getting baptized', dress: 'e.g. white & sage', message: 'a note from mommy and daddy' }),
@@ -503,11 +527,14 @@ const all: Template[] = [
     opener: 'envelope',
     reveal: 'none',
     particles: 'stars',
-    cover: 'starry',
+    cover: 'nursery',
+    look: { hero: 'moon', name: 'script', ornament: 'moon' },
+    styles: ['playful', 'modern'],
+    isNew: true,
     wording: { title: '{first}’s binyag', cardLine: 'is getting baptized', pastLine: 'was baptized', kicker: 'join us for the binyag of', galleryEyebrow: 'little moments', listsHeading: { eyebrow: 'with love from', title: 'our ninongs & ninangs.' } },
     fields: fields({ name: 'baby’s name', namePlaceholder: 'e.g. Baby Mia', line: 'the line under the name', linePlaceholder: 'is getting baptized', dress: 'e.g. sky blue & white', message: 'a note from mommy and daddy' }),
     frames: frames(['circle', 'circle', 'arch']),
-    art: { hero: 'starry', g1: 'monogram', g2: 'sampaguita' },
+    art: { hero: 'nursery', g1: 'starry', g2: 'monogram' },
     palettes: pick('sky-pearl', 'lavender-pearl', 'sage-cream', 'ivory-gold'),
     tracks,
     lists: binyagLists,
@@ -530,11 +557,13 @@ const all: Template[] = [
     reveal: 'none',
     particles: 'petals',
     cover: 'banderitas',
+    look: { hero: 'polaroid', name: 'party', ornament: 'flags' },
+    styles: ['playful'],
     featured: true,
     wording: { title: '{first}’s birthday', cardLine: 'is turning seven', pastLine: 'turned seven!', kicker: 'come celebrate with', galleryEyebrow: 'all the fun so far' },
     fields: fields({ name: 'birthday kid’s name', namePlaceholder: 'e.g. Lucas', line: 'the line under the name', linePlaceholder: 'is turning seven!', dress: 'e.g. bright & comfy', message: 'a note for the guests' }),
     frames: frames(['circle', 'circle', 'arch']),
-    art: { hero: 'banderitas', g1: 'monogram', g2: 'starry' },
+    art: { hero: 'balloons', g1: 'banderitas', g2: 'monogram' },
     palettes: pick('sunshine', 'sky-pearl', 'blush-gold', 'sage-cream'),
     tracks,
     lists: [],
@@ -557,6 +586,10 @@ const all: Template[] = [
     reveal: 'none',
     particles: 'snow',
     cover: 'parol',
+    look: { hero: 'cinema', name: 'serif', ornament: 'parol' },
+    styles: ['modern', 'foil'],
+    foil: true,
+    isNew: true,
     featured: true,
     wording: { title: '{name}', cardLine: 'you’re invited', pastLine: 'thank you for coming!', kicker: 'you’re invited to', galleryEyebrow: 'last year’s fun' },
     fields: fields({ name: 'the party’s name', namePlaceholder: 'e.g. The Reyes Christmas Party', nameMax: 32, line: 'the line under it', linePlaceholder: 'merry merry, let’s party!', dress: 'e.g. red, green or gold', message: 'a note for the guests' }),
@@ -583,11 +616,14 @@ const all: Template[] = [
     opener: 'doors',
     reveal: 'none',
     particles: 'stars',
-    cover: 'capiz',
+    cover: 'house',
+    look: { hero: 'arch', name: 'serif', ornament: 'leaf' },
+    styles: ['modern', 'elegant'],
+    isNew: true,
     wording: { title: '{name}', cardLine: 'you’re invited', pastLine: 'thank you for coming!', kicker: 'you’re invited to', galleryEyebrow: 'our new home' },
     fields: fields({ name: 'the occasion', namePlaceholder: 'e.g. The Cruz House Blessing', nameMax: 32, line: 'the line under it', linePlaceholder: 'come bless our new home', dress: 'e.g. smart casual', message: 'a note for the guests' }),
     frames: frames(['arch', 'capiz', 'circle']),
-    art: { hero: 'capiz', g1: 'sampaguita', g2: 'monogram' },
+    art: { hero: 'house', g1: 'capiz', g2: 'sampaguita' },
     palettes: pick('ivory-gold', 'sage-cream', 'sunshine', 'midnight-foil'),
     tracks,
     lists: [],
@@ -609,6 +645,17 @@ export function getTemplate(slug: string): Template | undefined {
 }
 
 export const templatesFor = (occasion: Occasion) => all.filter((t) => t.occasion === occasion)
+
+/** The gallery's "coming soon" card, per occasion tab ('' = all). */
+const comingSoon: Record<string, string> = {
+  '': 'graduation parties',
+  debut: 'debut save the dates',
+  wedding: 'save the date cards',
+  christening: 'baby showers',
+  birthday: 'milestone birthdays: 60th, 80th',
+  parties: 'New Year & Media Noche',
+}
+export const comingSoonFor = (occasion: string) => comingSoon[occasion] ?? comingSoon['']
 
 /* ─── drafts ───────────────────────────────────────────────────────────── */
 
@@ -645,7 +692,8 @@ export function normalizeDraft(t: Template, raw: Partial<Draft> & { lists?: Reco
   for (const f of t.frames) {
     const p = raw.photos?.[f.id]
     if (p === null) photos[f.id] = null
-    else if (p && !p.sample && (p.src || p.art)) photos[f.id] = p
+    // the customer's own photo is kept; frames showing artwork always get the design's current artwork
+    else if (p && !p.sample && p.src) photos[f.id] = p
   }
   return {
     ...base,
@@ -784,6 +832,7 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
       opener: t.opener,
       reveal: t.reveal,
       particles: t.particles,
+      look: t.look,
       music: { enabled: d.music !== null, src: null, title: d.music ?? '' },
       sections: [
         { type: 'hero', order: 1, visible: true },

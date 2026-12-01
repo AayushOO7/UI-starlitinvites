@@ -1,5 +1,6 @@
 'use client'
 
+import { NameText } from '@/components/look'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ArrowRight,
@@ -400,7 +401,9 @@ function ShareKit({
                   <Art kind={draft.photos.hero?.art ?? template.cover} initial={initialsOf(draft.fields.name)} />
                 )}
                 <div className="absolute inset-x-[18%] bottom-[10%] rounded-md bg-card/95 px-3 py-2 text-center shadow-md">
-                  <p className="truncate font-script text-[clamp(1.1rem,7cqw,1.8rem)] leading-tight">{draft.fields.name || 'Your Name'}</p>
+                  <p className="truncate text-[clamp(1.1rem,7cqw,1.8rem)] leading-tight">
+                    <NameText name={draft.fields.name || 'Your Name'} style={template.look.name} />
+                  </p>
                 </div>
               </div>
               <div className="px-3 py-2">
@@ -561,7 +564,9 @@ function Face({ thumb, ratio, className, withQr, playing, children }: { thumb: T
       )}
       <div className="absolute inset-x-[10%] bottom-[8%] rounded-md bg-card/95 px-[5cqw] py-[4cqw] text-center shadow-md">
         <p className="truncate text-[clamp(0.4rem,4cqw,0.6rem)] font-semibold uppercase tracking-[0.2em] text-primary">{template.wording.kicker}</p>
-        <p className="truncate font-script text-[clamp(0.9rem,12cqw,2rem)] leading-tight">{draft.fields.name || 'Your Name'}</p>
+        <p className="truncate text-[clamp(0.9rem,10cqw,1.8rem)] leading-tight">
+          <NameText name={draft.fields.name || 'Your Name'} style={template.look.name} />
+        </p>
         <p className="truncate text-[clamp(0.4rem,3.6cqw,0.6rem)] uppercase tracking-[0.15em] text-muted-foreground">{dateLabel(draft.fields.date)}</p>
       </div>
       {withQr && (

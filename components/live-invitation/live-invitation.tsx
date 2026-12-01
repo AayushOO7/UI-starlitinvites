@@ -1,9 +1,10 @@
 'use client'
 
+import { NameText } from '@/components/look'
 import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import { MapPin, RotateCcw, Volume2, VolumeX } from 'lucide-react'
-import { StarDivider } from '@/components/motifs'
+import { Ornament } from '@/components/look'
 import type { InvitationConfig, InvitationState, SectionType } from '@/lib/invitations'
 import { mapsUrls, stateFromDates, themeStyle, visibleSections } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
@@ -223,7 +224,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
               const divide = prev && plain.includes(prev.type) && plain.includes(s.type)
               return (
                 <div key={`${s.type}-${i}`}>
-                  {divide && <StarDivider className="pt-2" />}
+                  {divide && <Ornament kind={config.web.look?.ornament} className="pt-2" />}
                   {section(s.type)}
                 </div>
               )
@@ -293,7 +294,7 @@ function DetailsCard({
   return (
     <div className="sticky top-10 mt-10 w-80 rounded-[1.75rem] border border-ink/10 bg-card/90 p-7 shadow-[0_20px_40px_-20px_oklch(0.23_0.028_20/0.4)] backdrop-blur-sm">
       <Eyebrow>{afterEvent ? 'thank you for coming' : 'you’re invited'}</Eyebrow>
-      <p className="mt-3 font-script text-5xl leading-[0.95]">{celebrant.title}</p>
+      <p className="mt-3 text-balance text-5xl leading-[0.95]"><NameText name={celebrant.title} style={config.web.look?.name} /></p>
       <dl className="mt-6 flex flex-col gap-4 text-sm">
         <div>
           <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">when</dt>

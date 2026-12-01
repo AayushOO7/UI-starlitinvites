@@ -1,5 +1,6 @@
 'use client'
 
+import { NameText } from '@/components/look'
 import { useEffect, useState } from 'react'
 import type { InvitationConfig } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
@@ -181,7 +182,7 @@ export function LetterOpener({ config, reduced, afterEvent, onStart, onDone }: O
           <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-primary">
             {afterEvent ? 'with love and thanks' : 'you’re invited'}
           </p>
-          <p className="mt-4 font-script text-6xl leading-[0.9]">{celebrant.firstName}</p>
+          <p className="mt-4 text-6xl leading-[0.9]"><NameText name={celebrant.firstName} style={config.web.look?.name} /></p>
           <p className="mt-3 font-serif text-xl">{celebrant.cardLine}</p>
           <span className="my-5 h-px w-16 bg-foil/70" />
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{event.dateLabel}</p>
@@ -206,7 +207,7 @@ export function LetterOpener({ config, reduced, afterEvent, onStart, onDone }: O
         className="absolute inset-x-0 bottom-[max(7%,env(safe-area-inset-bottom))] z-20 px-6 text-center text-ink"
       >
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] opacity-70">with love from the family</p>
-        <p className="mt-2 font-script text-5xl leading-none">{celebrant.title}</p>
+        <p className="mt-2 text-5xl leading-none"><NameText name={celebrant.title} style={config.web.look?.name} /></p>
         <p className="mt-2 text-xs uppercase tracking-[0.22em] opacity-70">{event.dateLabel}</p>
       </div>
       {/* paper grain over everything */}
@@ -334,7 +335,7 @@ export function DoorsOpener({ config, reduced, afterEvent, onStart, onDone }: Op
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-primary">
           {afterEvent ? 'with love and thanks' : 'together with their families'}
         </p>
-        <p className="mt-5 font-script text-7xl leading-[0.95]">{celebrant.title}</p>
+        <p className="mt-5 text-balance text-6xl leading-[0.95]"><NameText name={celebrant.title} style={config.web.look?.name} /></p>
         <p className="mt-4 font-serif text-2xl">{afterEvent ? celebrant.pastLine : celebrant.line}</p>
         <span className="my-6 h-px w-16 bg-foil/70" />
         <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">{event.dateLabel}</p>

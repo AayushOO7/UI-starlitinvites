@@ -1,5 +1,6 @@
 'use client'
 
+import { NameText } from '@/components/look'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowRight, Check, Copy, Loader2, Sparkles } from 'lucide-react'
@@ -612,7 +613,9 @@ function Summary({
           <ShapedPhoto shape="arch" photo={draft.photos.hero} initial={initialsOf(name)} className="w-full" />
         </div>
         <div className="min-w-0">
-          <p className="truncate font-script text-2xl leading-tight">{name}</p>
+          <p className="truncate text-2xl leading-tight">
+            <NameText name={name} style={template.look.name} />
+          </p>
           <p className="text-sm leading-snug text-muted-foreground">
             {template.name}
             <span className="block text-xs">{dateLabel(draft.fields.date)}</span>

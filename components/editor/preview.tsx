@@ -11,6 +11,8 @@ import { dateLabel, paletteOf, timeLabel, initialsOf } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { ShapedPhoto } from './photo-frame'
 import { Art } from '@/components/art'
+import { NameText, Ornament } from '@/components/look'
+import type { HeroLayout } from '@/lib/invitations'
 
 // The editor's live preview (FR-16, FR-17). Tabs: Live Invitation (with a PREVIEW ribbon, RSVP
 // off) · Image · Reel · Print (watermark across the centre). Tap any text to edit it (FR-9).
@@ -171,8 +173,11 @@ const twinkles = [
   [8, 14], [22, 6], [78, 10], [90, 22], [12, 40], [86, 44], [6, 70], [94, 74],
 ] as const
 
+const heroShape: Record<HeroLayout, 'arch' | 'circle' | 'rect'> = { arch: 'arch', oval: 'circle', moon: 'circle', cinema: 'rect', framed: 'rect', polaroid: 'rect' }
+
 function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: Omit<PreviewProps, 'tab'>) {
   const f = draft.fields
+  const look = template.look
   const initial = initialsOf(f.name)
   const heading = template.wording.listsHeading
   const gallery = template.frames.filter((fr) => fr.id !== 'hero' && draft.photos[fr.id])
@@ -207,12 +212,35 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
           ))}
           <ConfettiBurst burst={burst} className="top-[35%]" />
           <p className="animate-rise text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-primary">you’re invited</p>
-          <Editable field="photos" label="the main photo" {...common} className="mx-auto mt-4 block w-[62%] px-0">
-            <ShapedPhoto shape="arch" photo={draft.photos.hero} initial={initial} className="animate-rise w-full border-4 border-card shadow-md [animation-delay:120ms]" />
+          <Editable
+            field="photos"
+            label="the main photo"
+            {...common}
+            className={cn('mx-auto mt-4 block px-0', look.hero === 'cinema' || look.hero === 'framed' ? 'w-[80%]' : look.hero === 'polaroid' ? 'w-[66%]' : 'w-[62%]')}
+          >
+            <span className={cn('block', look.hero === 'polaroid' && '-rotate-3 bg-card p-2 pb-8 shadow-md', look.hero === 'framed' && 'border border-dashed border-leaf/60 p-1.5')}>
+              <ShapedPhoto
+                shape={heroShape[look.hero]}
+                photo={draft.photos.hero}
+                initial={initial}
+                className={cn('animate-rise w-full [animation-delay:120ms]', look.hero !== 'polaroid' && 'border-4 border-card shadow-md')}
+              />
+            </span>
           </Editable>
           <Editable field="name" label="the name" {...common} className="mt-4 block w-full">
-            <span className={cn('block text-balance font-script leading-[1.05]', f.name.length > 14 ? 'text-[2.2rem]' : 'text-[2.9rem]')}>
-              <WriteIn text={f.name || 'Your Name'} />
+            <span
+              className={cn(
+                'block text-balance leading-[1.05]',
+                look.name === 'script' ? (f.name.length > 14 ? 'text-[2.2rem]' : 'text-[2.9rem]') : f.name.length > 14 ? 'text-[1.8rem]' : 'text-[2.4rem]',
+              )}
+            >
+              {look.name === 'party' ? (
+                <NameText name={f.name || 'Your Name'} style="party" />
+              ) : (
+                <span className={look.name === 'script' ? 'font-script' : 'font-serif italic tracking-tight'}>
+                  <WriteIn text={f.name || 'Your Name'} />
+                </span>
+              )}
             </span>
           </Editable>
           <Editable field="line" label="the line under the name" {...common} className="mt-1">
@@ -233,6 +261,7 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref }: 
             </span>
           </div>
         </section>
+        <Ornament kind={look.ornament} className="pb-2" />
 
         {f.message.trim() && (
           <PRise>
@@ -384,7 +413,9 @@ function ImagePreview({ template, draft, activeField, onEdit }: Omit<PreviewProp
           <ShapedPhoto shape="arch" photo={draft.photos.hero} initial={initialsOf(f.name)} className="w-full" />
         </Editable>
         <Editable field="name" label="the name" {...common} className="mt-[2cqw]">
-          <span className="font-script text-[11cqw] leading-none">{f.name || 'Your Name'}</span>
+          <span className={cn('leading-none', template.look.name === 'script' ? 'text-[11cqw]' : 'text-[9cqw]')}>
+            <NameText name={f.name || 'Your Name'} style={template.look.name} />
+          </span>
         </Editable>
         <Editable field="line" label="the line" {...common}>
           <span className="font-serif text-[4.4cqw]">{f.line}</span>
@@ -409,7 +440,7 @@ function ImagePreview({ template, draft, activeField, onEdit }: Omit<PreviewProp
   )
 }
 
-function ReelPreview({ draft, activeField, onEdit }: Omit<PreviewProps, 'tab' | 'fullPreviewHref' | 'template'>) {
+function ReelPreview({ template, draft, activeField, onEdit }: Omit<PreviewProps, 'tab' | 'fullPreviewHref'>) {
   const f = draft.fields
   const common = { activeField, onEdit }
   const hero = draft.photos.hero
@@ -432,7 +463,9 @@ function ReelPreview({ draft, activeField, onEdit }: Omit<PreviewProps, 'tab' | 
       <div className="absolute inset-x-[7cqw] bottom-[10cqw] text-left">
         <p className="text-[3cqw] font-semibold uppercase tracking-[0.3em] text-foil">you’re invited</p>
         <Editable field="name" label="the name" {...common} className="-mx-1.5 block">
-          <span className="font-script text-[15cqw] leading-none">{f.name || 'Your Name'}</span>
+          <span className={cn('leading-none', template.look.name === 'script' ? 'text-[15cqw]' : 'text-[9cqw]')}>
+            <NameText name={f.name || 'Your Name'} style={template.look.name} />
+          </span>
         </Editable>
         <Editable field="date" label="the date" {...common} className="-mx-1.5 mt-[2cqw]">
           <span className="text-[3.4cqw] uppercase tracking-[0.2em] text-paper/80">{dateLabel(f.date)}</span>
@@ -457,7 +490,9 @@ function PrintPreview({ template, draft, activeField, onEdit }: Omit<PreviewProp
         <div className="absolute inset-[6cqw] flex flex-col items-center justify-center border border-foil/60 px-[6cqw]">
           <p className="text-[2.4cqw] font-semibold uppercase tracking-[0.3em] text-primary">{template.wording.kicker}</p>
           <Editable field="name" label="the name" {...common} className="mt-[3cqw]">
-            <span className="font-script text-[12cqw] leading-none">{f.name || 'Your Name'}</span>
+            <span className={cn('leading-none', template.look.name === 'script' ? 'text-[12cqw]' : 'text-[9cqw]')}>
+            <NameText name={f.name || 'Your Name'} style={template.look.name} />
+          </span>
           </Editable>
           <Editable field="line" label="the line" {...common}>
             <span className="font-serif text-[4.6cqw]">{f.line}</span>
