@@ -97,7 +97,7 @@ flowchart TD
   - a Facebook/Instagram/TikTok ad or post (a sample reel),
   - an invite someone sent them (invitation page footer: "Made with Starlit Invites"),
   - search.
-- **FR-01:** Each ad links to a category landing page (`/ph/debut`, `/ph/christening`…) built automatically from the category's admin record (hero reel, benefits, sample templates, FAQ snippet). The **only call to action is the Complete bundle**: "Create your complete invitation set: ₱499", showing all 4 pieces and the saving.
+- **FR-01:** Each ad links to a category landing page (`/ph/debut`, `/ph/christening`, `/ph/birthday`, `/ph/wedding`, `/ph/parties` (added 2026-12-01)…) built automatically from the category's admin record (hero reel, benefits, sample templates, FAQ snippet). The **only call to action is the Complete bundle**: "Create your complete invitation set: ₱499", showing all 4 pieces and the saving.
 - **FR-02:** Store incoming tracking on the visitor (utm_*, fbclid, `ref=<slug>` from the invitation page footer) for the whole session and attach it to the order.
 - **FR-03:** Home page: autoplaying reel hero, category cards, "how it works" in 3 steps, featured templates, sample outputs, "Pay with GCash" badge, trust signals (testimonials when available).
 

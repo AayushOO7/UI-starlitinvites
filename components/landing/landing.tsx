@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useMemo, useState } from 'react'
-import { ArrowRight, Check, Flame, Gem, Heart, Users } from 'lucide-react'
+import { ArrowRight, Check, Flame, Gem, Gift, Heart, Users } from 'lucide-react'
 import { Preview } from '@/components/editor/preview'
 import { HowItWorks } from '@/components/how-it-works'
 import { Banderitas, Sparkle, StarMark } from '@/components/motifs'
@@ -193,7 +193,7 @@ export function LandingPage({ data }: { data: Landing }) {
         {/* 6 · testimonials (placeholders until real ones exist) */}
         <section aria-labelledby="stories-title" className="bg-kraft/60 py-16 md:py-24">
           <div className="mx-auto max-w-7xl px-5 md:px-8">
-            <SectionHeading id="stories-title" eyebrow="from families" title="what the titas are saying." />
+            <SectionHeading id="stories-title" eyebrow="from families" title={data.headings?.stories ?? 'what the titas are saying.'} />
             <p className="mt-3 inline-flex rounded-full border border-dashed border-primary/50 px-3 py-1 text-xs font-semibold text-primary">sample reviews · placeholders until launch</p>
           </div>
           <ul className="mx-auto mt-10 grid max-w-4xl gap-12 px-5 md:grid-cols-2 md:px-8">
@@ -216,7 +216,7 @@ export function LandingPage({ data }: { data: Landing }) {
 
         {/* 7 · mini FAQ */}
         <section aria-labelledby="faq-title" className="mx-auto max-w-3xl px-5 py-16 md:px-8 md:py-24">
-          <SectionHeading id="faq-title" eyebrow="good to know" title="questions from parents and titas." />
+          <SectionHeading id="faq-title" eyebrow="good to know" title={data.headings?.faq ?? 'questions from parents and titas.'} />
           <div className="mt-8 divide-y divide-ink/10 border-y border-ink/10">
             {data.faq.map((f) => (
               <details key={f.q} className="group py-2">
@@ -282,7 +282,7 @@ function LogoMark() {
   )
 }
 
-const listIcon = { rose: Heart, candle: Flame, gem: Gem, heart: Heart, people: Users } as const
+const listIcon = { rose: Heart, candle: Flame, gem: Gem, heart: Heart, people: Users, gift: Gift } as const
 
 /** A small drawing of one part of the invitation (the 18 roses, the program, the RSVPs…). */
 function Mini({ card }: { card: MiniCard }) {

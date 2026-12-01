@@ -1,18 +1,18 @@
 import type { Occasion } from '@/lib/templates'
 
-// B9 · occasion landing pages (/ph/debut, /ph/christening, /ph/birthday, /ph/wedding) for ads.
+// B9 · occasion landing pages (/ph/debut, /ph/christening, /ph/birthday, /ph/wedding, /ph/parties) for ads.
 // Everything on the page comes from here (FR-01: later from the category's admin record).
 // The testimonials are PLACEHOLDERS: the page marks them as sample reviews until real ones exist.
 
 /** A small mock of a piece of the invitation, drawn on the landing page. */
 export type MiniCard =
-  | { type: 'list'; heading: string; icon: 'rose' | 'candle' | 'gem' | 'heart' | 'people'; items: string[]; more?: string }
+  | { type: 'list'; heading: string; icon: 'rose' | 'candle' | 'gem' | 'heart' | 'people' | 'gift'; items: string[]; more?: string }
   | { type: 'schedule'; heading: string; items: { time: string; label: string }[] }
   | { type: 'rsvp'; heading: string; rows: { label: string; value: string }[] }
   | { type: 'colours'; heading: string; note: string; colours: string[] }
 
 export type Landing = {
-  slug: 'debut' | 'christening' | 'birthday' | 'wedding'
+  slug: 'debut' | 'christening' | 'birthday' | 'wedding' | 'parties'
   occasion: Occasion
   /** Singular, for "debut invitations", "made for debuts"… */
   label: string
@@ -25,6 +25,8 @@ export type Landing = {
   testimonials: { quote: string; name: string; event: string }[]
   faq: { q: string; a: string }[]
   closing: { before: string; accent: string }
+  /** Section headings when the default ("what the titas are saying", "questions from parents and titas") doesn't fit. */
+  headings?: { stories: string; faq: string }
 }
 
 const gcashFaq = [
@@ -249,6 +251,60 @@ export const landings: Record<Landing['slug'], Landing> = {
       ...gcashFaq,
     ],
     closing: { before: 'one link, two families, ', accent: 'one celebration.' },
+  },
+
+  parties: {
+    slug: 'parties',
+    occasion: 'parties',
+    label: 'party',
+    hero: 'parol-nights',
+    title: { before: 'a party invitation the whole barkada says ', accent: '“game!”', after: ' to.' },
+    intro: 'Christmas parties, house blessings, reunions, despedidas and every handaan in between: one link with the time, the place, the program and RSVPs that count heads.',
+    madeFor: {
+      eyebrow: 'made for parties & holidays',
+      title: 'any excuse ',
+      accent: 'to gather.',
+      intro: 'From the office Christmas party to lola’s house blessing, the details guests ask about are right on the invitation.',
+      features: [
+        {
+          title: 'the night’s program',
+          body: 'Dinner, games, the Kris Kringle exchange: everyone knows when the fun starts.',
+          card: { type: 'schedule', heading: 'the program', items: [{ time: '6:00pm', label: 'dinner is served' }, { time: '7:30pm', label: 'games & raffle' }, { time: '8:30pm', label: 'Kris Kringle exchange' }] },
+        },
+        {
+          title: 'who’s bringing what',
+          body: 'Guests can leave a note with their reply, so the potluck sorts itself out.',
+          card: { type: 'list', heading: 'notes with the replies', icon: 'gift', items: ['Tita Liza: leche flan', 'Kuya Migs: lechon belly', 'the Cruz family: pancit'], more: '+8 more notes' },
+        },
+        {
+          title: 'headcounts that add up',
+          body: 'Every reply has a name and how many are coming, so there’s enough food (and chairs).',
+          card: { type: 'rsvp', heading: 'replies so far', rows: [{ label: 'count me in!', value: '38' }, { label: 'I’ll try my best', value: '7' }, { label: 'sending love', value: '5' }] },
+        },
+        {
+          title: 'a theme in colour',
+          body: 'Red & green, all white, or come as you are: show it with colours.',
+          card: { type: 'colours', heading: 'dress code', note: 'red, green or gold', colours: ['#a83a32', '#3f6b4e', '#c5944f'] },
+        },
+      ],
+    },
+    formats: {
+      live: 'The Live Invitation for the barkada, office or family GC.',
+      print: 'A print-ready PDF for the bulletin board or lola’s copy.',
+      reel: 'A reel for stories, so nobody forgets the date.',
+    },
+    testimonials: [
+      { quote: 'Our office Christmas party finally had one link with everything. Even the boss RSVP’d.', name: 'an office party organizer', event: 'Christmas party, Makati' },
+      { quote: 'The whole clan replied in one weekend for the house blessing. Lola was so happy.', name: 'a new homeowner', event: 'house blessing, Antipolo' },
+    ],
+    faq: [
+      { q: 'which parties is it for?', a: 'Christmas parties and house blessings have their own designs now, and they work for reunions, despedidas, Noche Buena and any handaan: change the title and the line under it.' },
+      { q: 'can guests tell me what they’ll bring?', a: 'Yes. Every reply can include a short note, so potluck plans and gift lists show up with the names.' },
+      { q: 'can I change the details after sending?', a: 'Yes. The time, venue and message on the Live Invitation can be updated anytime, for free; guests always see the latest.' },
+      ...gcashFaq,
+    ],
+    closing: { before: 'any excuse to gather, ', accent: 'beautifully sent.' },
+    headings: { stories: 'what the hosts are saying.', faq: 'questions from party hosts.' },
   },
 }
 

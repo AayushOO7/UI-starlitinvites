@@ -4,7 +4,7 @@ import { LandingPage } from '@/components/landing/landing'
 import { hasLanding, landings, landingSlugs } from '@/lib/landing'
 import { occasions } from '@/lib/site-data'
 
-// B9 · occasion landing pages for ads: /ph/debut, /ph/christening, /ph/birthday, /ph/wedding.
+// B9 · occasion landing pages for ads: /ph/debut, /ph/christening, /ph/birthday, /ph/wedding, /ph/parties.
 // Fixed routes under /ph (templates, create, checkout, pay) win over this one.
 
 type Props = { params: Promise<{ category: string }> }
