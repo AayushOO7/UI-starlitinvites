@@ -315,6 +315,7 @@ export function PhotoEditor({
           <input
             ref={inputRef}
             type="file"
+            aria-label="Choose a photo"
             accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
             className="sr-only"
             tabIndex={-1}

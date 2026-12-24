@@ -144,7 +144,8 @@ export function Checkout({ template }: { template: Template }) {
       <FlowHeader step="details" back={{ href: `/ph/create/${template.slug}`, label: 'edit design', short: 'edit' }} />
 
       <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 pt-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-14 lg:pt-12">
-        <div className="min-w-0">
+        {/* Fields wait for the page to load: anything typed earlier would be replaced by the suggested link and saved details. */}
+        <fieldset disabled={!ready} className="min-w-0">
           <p className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-primary">
             <Sparkle /> almost there
           </p>
@@ -321,7 +322,7 @@ export function Checkout({ template }: { template: Template }) {
               </span>
             </label>
           </section>
-        </div>
+        </fieldset>
 
         {/* 5 · order summary (FR-24): sticky card on desktop, in the flow on phones */}
         <aside aria-labelledby="co-summary" className="lg:sticky lg:top-24 lg:self-start">

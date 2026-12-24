@@ -10,6 +10,7 @@ import { compressPhoto } from '@/components/editor/photo-frame'
 import { Sparkle } from '@/components/motifs'
 import { TemplateCover, kindLabel } from '@/components/template-card'
 import { changeOptions, customSteps, customTouch, examples, nextAvailable, requestKey, type ChangeId } from '@/lib/custom'
+import { beaDate, phToday } from '@/lib/dates'
 import { themeStyle } from '@/lib/invitations'
 import { formatMobile, isValidMobile, normalizeMobile } from '@/lib/orders'
 import { formatPeso } from '@/lib/pricing'
@@ -41,7 +42,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
   const [sent, setSent] = useState<Sent | null>(null)
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = phToday()
 
   // The design: from ?template=, else the draft edited most recently on this device (FR-61: attached automatically).
   useEffect(() => {
@@ -271,7 +272,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
                     </li>
                   )}
                 </ul>
-                <input ref={fileRef} type="file" accept="image/*" multiple className="sr-only" onChange={(e) => {
+                <input ref={fileRef} type="file" tabIndex={-1} aria-label="Reference pictures" accept="image/*" multiple className="sr-only" onChange={(e) => {
                   addImages(e.target.files)
                   e.target.value = ''
                 }} />
@@ -408,7 +409,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
 
       <DevSwitcher onState={(s) => {
         if (s === 'sent') {
-          setSent({ code: 'CT-4F2K', template: template?.slug ?? 'capiz-at-dusk', changes: ['colours', 'pages'], note: 'Our motif is dusty blue, and please add the full entourage.', date: date || '2027-02-14', images: 2, name: name || 'Grace Santos' })
+          setSent({ code: 'CT-4F2K', template: template?.slug ?? 'capiz-at-dusk', changes: ['colours', 'pages'], note: 'Our motif is dusty blue, and please add the full entourage.', date: date || beaDate(), images: 2, name: name || 'Grace Santos' })
           setView('sent')
         } else setView(s)
       }} />

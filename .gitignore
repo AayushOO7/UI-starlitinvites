@@ -29,3 +29,7 @@ next-env.d.ts
 # misc
 .DS_Store
 /_backup/
+
+# test output
+/test-results/
+/playwright-report/

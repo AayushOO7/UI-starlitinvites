@@ -12,6 +12,7 @@ import {
   confirmHours,
   expiryHours,
   hasLiveInvitation,
+  isExpired,
   isWithinHours,
   loadOrder,
   orderPath,
@@ -21,6 +22,7 @@ import {
   productPrice,
   sampleOrder,
   saveOrder,
+  stillToPay,
   type Order,
 } from '@/lib/orders'
 import { prices, upgradeDifference } from '@/lib/pricing'
@@ -49,10 +51,9 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
   useEffect(() => {
     const o = loadOrder(code) ?? { ...sampleOrder(), code }
     setOrder(o)
-    const age = (Date.now() - new Date(o.createdAt).getTime()) / 36e5
     if (o.status === 'awaiting-verification') setView('waiting')
     else if (o.status === 'rejected') setView('rejected')
-    else if (o.status === 'expired' || (o.status === 'awaiting-payment' && age > expiryHours)) setView('expired')
+    else if (isExpired(o)) setView('expired')
     if (upgrade && o.product !== 'complete') setDue({ amount: upgradeDifference(productPrice[o.product]), note: 'upgrade to the complete set: you only pay the difference' })
     // RSVP Plus bought later from the dashboard (FR-46): a small payment of its own; the order stays as it is.
     if (addon === 'rsvp-plus') {
@@ -482,7 +483,7 @@ function WaitingView({
 
 function RejectedView({ order, onPayDifference }: { order: Order; onPayDifference: (diff: number) => void }) {
   const received = order.reject?.received
-  const diff = received != null ? order.total - received : null
+  const diff = stillToPay(order)
   const chat = `${messengerUrl}?text=${encodeURIComponent(`Hi Starlit Invites! About my order ${order.code}: my payment wasn’t confirmed. Can you help?`)}`
   return (
     <main className="mx-auto max-w-xl px-5 pt-10 md:pt-16">

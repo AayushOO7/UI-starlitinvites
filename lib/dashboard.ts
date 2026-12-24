@@ -127,6 +127,11 @@ export function toCsv(guests: Guest[], questions: Question[]) {
     (g.functions ?? []).join(' + '),
     ...questions.map((q) => g.answers?.[q.id] ?? ''),
   ])
-  const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+  // Guests type their own names and notes: a leading = + - @ would run as a formula in Excel.
+  const safe = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v)
+  const esc = (raw: string) => {
+    const v = safe(raw)
+    return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  }
   return [head, ...rows].map((r) => r.map(esc).join(',')).join('\n')
 }

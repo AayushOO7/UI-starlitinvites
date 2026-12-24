@@ -125,6 +125,8 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
   const afterEvent = state === 'afterEvent'
   const rsvpMode = state === 'preview' ? 'preview' : state === 'rsvpClosed' || afterEvent ? 'closed' : 'open'
   const onPage = phase === 'page'
+  // Behind a sealed envelope nothing can be reached by keyboard or read aloud (no spoilers).
+  const sealed = phase === 'opener'
   const vars = themeStyle(config.theme)
 
   if (phase === 'gate') {
@@ -186,7 +188,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
         <div className="absolute inset-0 bg-paper/55" />
       </div>
 
-      <div className="lg:grid lg:grid-cols-[1fr_430px_1fr] lg:gap-12">
+      <div inert={sealed} className="lg:grid lg:grid-cols-[1fr_430px_1fr] lg:gap-12">
         <div className="hidden lg:block" />
         <main className="relative mx-auto min-h-dvh w-full max-w-[430px] bg-paper lg:shadow-[0_0_60px_-10px_oklch(0.23_0.028_20/0.35)]">
           <span id="top-of-invite" className="absolute top-0" />
@@ -238,7 +240,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
       </div>
 
       {/* the column's fixed layer: particles, preview ribbon, sticky reply button */}
-      <div className="pointer-events-none fixed inset-y-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2">
+      <div inert={sealed} className="pointer-events-none fixed inset-y-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2">
         {onPage && <Particles style={config.web.particles} />}
         {state === 'preview' && <PreviewRibbon />}
         {onPage && rsvpMode === 'open' && (

@@ -197,6 +197,32 @@ export const expiryHours = 24
 export const freeFixHours = 48
 export const freeFixes = 2
 
+type Dated = Pick<Order, 'status' | 'createdAt'>
+
+/** FR-28: unpaid for more than 24 hours. Tapping "I've paid" stops the clock. */
+export function isExpired(o: Dated, now: number = Date.now()) {
+  if (o.status === 'expired') return true
+  return o.status === 'awaiting-payment' && now - new Date(o.createdAt).getTime() > expiryHours * 36e5
+}
+
+/** FR-34: two free fixes within 48 hours of delivery; after either runs out, a re-render is paid. */
+export function freeFixStatus(o: Pick<Order, 'deliveredAt' | 'fixesUsed'>, now: number = Date.now()) {
+  const delivered = o.deliveredAt ? new Date(o.deliveredAt).getTime() : now
+  const msLeft = Math.max(0, delivered + freeFixHours * 36e5 - now)
+  const left = Math.max(0, freeFixes - (o.fixesUsed ?? 0))
+  return { msLeft, left, free: msLeft > 0 && left > 0 }
+}
+
+/** FR-29: what is still to pay after a short payment (null when we don't know what arrived). */
+export function stillToPay(o: Pick<Order, 'total' | 'reject'>) {
+  return o.reject?.received == null ? null : Math.max(0, o.total - o.reject.received)
+}
+
+/** FR-31: files and links show only once the order is paid. Anything unknown counts as unpaid. */
+export function orderView(o: Pick<Order, 'status'>): 'rendering' | 'delivered' | 'unpaid' {
+  return o.status === 'rendering' || o.status === 'delivered' ? o.status : 'unpaid'
+}
+
 /** A sample order, so the pay and order pages also open on a device that didn't check out. */
 export function sampleOrder(): Order {
   return {

@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { CreateButton } from '@/components/create-sheet'
 import { LiveInvitationDemo } from '@/components/live-invitation-demo'
 import { ReelPlayer } from '@/components/reel-player'
+import { beaDate, dateLabel } from '@/lib/dates'
 import { completeSaving } from '@/lib/pricing'
 
 export function Hero() {
@@ -60,7 +61,7 @@ export function Hero() {
                 <p className="mt-[0.4cqw] font-serif text-[length:1.55cqw] leading-none">at eighteen</p>
                 <span className="my-[1.4cqw] block h-px w-1/3 bg-current opacity-50" />
                 <p className="text-[length:0.95cqw] leading-relaxed">
-                  sunday · 14 february 2027
+                  {dateLabel(beaDate())}
                   <br />
                   The Manila Hotel
                 </p>

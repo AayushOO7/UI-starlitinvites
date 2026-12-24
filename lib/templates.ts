@@ -8,6 +8,7 @@
 // instead of stock photos. Customers keep the art or swap in their photos, frame by frame.
 
 import type { ArtKind } from '@/components/art'
+import { addDays, dateLabel, pageToday, phToday, sampleShift, YEAR } from '@/lib/dates'
 import type { InvitationConfig, InvitationTheme, Look, PhotoShape } from '@/lib/invitations'
 
 export type Occasion = 'debut' | 'wedding' | 'christening' | 'birthday' | 'parties'
@@ -93,7 +94,9 @@ export type Template = {
   palettes: Palette[]
   tracks: Track[]
   lists: ListDef[]
-  /** What a fresh draft starts with (sample text the customer overwrites). */
+  /** The design belongs to a season: its sample date moves a year at a time, so Christmas stays in December. */
+  seasonal?: boolean
+  /** What a fresh draft starts with (sample text the customer overwrites). Its dates move forward by themselves. */
   sample: Pick<Draft, 'fields' | 'palette' | 'music' | 'dressColors'> & { lists: Record<ListKey, string[]> }
 }
 
@@ -366,7 +369,7 @@ const debutWording = (cardLine = 'at eighteen') => ({
 
 /* ─── the templates (one occasion each) ────────────────────────────────── */
 
-const all: Template[] = [
+const written: Template[] = [
   {
     slug: 'capiz-at-dusk',
     name: 'Capiz at Dusk',
@@ -579,6 +582,7 @@ const all: Template[] = [
   },
   {
     slug: 'parol-nights',
+    seasonal: true,
     name: 'Parol Nights',
     occasion: 'parties',
     kind: 'Christmas party',
@@ -638,6 +642,27 @@ const all: Template[] = [
     },
   },
 ]
+
+/** A design's sample date and RSVP deadline, moved forward so they are always still to come. */
+export function sampleDates(t: { seasonal?: boolean }, fields: { date: string; rsvpBy: string }, today: string = pageToday()) {
+  const shift = sampleShift(fields.rsvpBy, t.seasonal ? YEAR : undefined, today)
+  return { date: addDays(fields.date, shift), rsvpBy: addDays(fields.rsvpBy, shift) }
+}
+
+// The dates are read fresh each time (getters), so a server that has been up for months is right too.
+const all: Template[] = written.map((t) => {
+  const { date, rsvpBy } = t.sample.fields
+  const fields = {
+    ...t.sample.fields,
+    get date() {
+      return sampleDates(t, { date, rsvpBy }).date
+    },
+    get rsvpBy() {
+      return sampleDates(t, { date, rsvpBy }).rsvpBy
+    },
+  }
+  return { ...t, sample: { ...t.sample, fields } }
+})
 
 export const templates: Record<string, Template> = Object.fromEntries(all.map((t) => [t.slug, t]))
 export const templateList = all
@@ -700,7 +725,8 @@ export function normalizeDraft(t: Template, raw: Partial<Draft> & { lists?: Reco
   return {
     ...base,
     ...raw,
-    fields: { ...base.fields, ...(raw.fields ?? {}) },
+    // text only: a damaged or hand-made draft link can't put anything else in a field
+    fields: { ...base.fields, ...Object.fromEntries(Object.entries(raw.fields ?? {}).filter(([k, v]) => k in base.fields && typeof v === 'string')) },
     photos,
     lists,
     listsOn: raw.listsOn ?? true,
@@ -711,17 +737,15 @@ export function normalizeDraft(t: Template, raw: Partial<Draft> & { lists?: Reco
 
 export type DraftError = { step: EditorStep; key: string; message: string }
 
-const todayIso = () => new Date().toISOString().slice(0, 10)
-
 /** FR-15: required fields, a future date, and something (a photo or the design's artwork) in each required frame. */
-export function validateDraft(t: Template, d: Draft): DraftError[] {
+export function validateDraft(t: Template, d: Draft, today: string = phToday()): DraftError[] {
   const errors: DraftError[] = []
   for (const f of t.fields) {
     const v = (d.fields[f.key] ?? '').trim()
     if (f.required && !v) errors.push({ step: 'details', key: f.key, message: `Add the ${f.label}.` })
     else if (f.max && v.length > f.max) errors.push({ step: 'details', key: f.key, message: `Keep it to ${f.max} characters.` })
   }
-  if (d.fields.date && d.fields.date <= todayIso()) errors.push({ step: 'details', key: 'date', message: 'Pick a date in the future.' })
+  if (d.fields.date && d.fields.date <= today) errors.push({ step: 'details', key: 'date', message: 'Pick a date in the future.' })
   if (d.fields.rsvpBy && d.fields.date && d.fields.rsvpBy > d.fields.date)
     errors.push({ step: 'details', key: 'rsvpBy', message: 'The RSVP deadline should be on or before the party.' })
   for (const f of t.frames) {
@@ -752,15 +776,7 @@ export function decodeDraft(t: Template, code: string): Draft | null {
 
 /* ─── draft → Live Invitation (for the full preview) ───────────────────── */
 
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
-const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-
-export function dateLabel(iso: string) {
-  if (!iso) return 'date to follow'
-  const [y, m, d] = iso.split('-').map(Number)
-  const day = DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]
-  return `${day} · ${d} ${MONTHS[m - 1]} ${y}`
-}
+export { dateLabel }
 
 export function timeLabel(hhmm: string) {
   if (!hhmm) return ''
@@ -781,15 +797,23 @@ export function initialsOf(raw: string) {
   return parts.length > 1 ? parts.map((p) => p.charAt(0).toUpperCase()).join('&') : (name.trim().charAt(0) || '✦').toUpperCase()
 }
 
+/** What we call the celebrant: "Bea", "Baby Eli", both names for a couple, the whole name of a party. */
+export function shortName(t: Pick<Template, 'occasion'>, name: string) {
+  const clean = name.trim().replace(/\s+/g, ' ')
+  if (t.occasion === 'wedding' || t.occasion === 'parties') return clean
+  const words = clean.split(' ')
+  return words.slice(0, /^baby$/i.test(words[0]) ? 2 : 1).join(' ')
+}
+
 /** The template's title pattern with the host's names filled in. */
 export function titleOf(t: Template, name: string) {
-  const first = name.trim().split(' ')[0] || 'Your'
+  const first = shortName(t, name) || 'Your'
   return t.wording.title.replace('{first}', first).replace('{name}', name.trim() || 'Your celebration')
 }
 
 export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
   const name = d.fields.name.trim() || 'Your Name'
-  const first = name.split(' ')[0]
+  const first = shortName(t, name)
   const date = d.fields.date || t.sample.fields.date
   const time = d.fields.time || t.sample.fields.time
   const start = `${date}T${time}:00+08:00`
@@ -826,7 +850,7 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
       end: `${date}T${String(endHour).padStart(2, '0')}:00:00+08:00`,
       dateLabel: dateLabel(date),
       timeLabel: timeLabel(time),
-      venue: { name: d.fields.venue || 'venue to follow', address: '', mapsQuery: d.fields.venue || 'Manila' },
+      venue: { name: d.fields.venue || 'venue to follow', address: '', mapsQuery: d.fields.venue || 'Manila', mapLink: d.fields.mapLink },
     },
     rsvp: { deadline: `${d.fields.rsvpBy || date}T23:59:00+08:00`, deadlineLabel: dateLabel(d.fields.rsvpBy || date).split(' · ')[1], maxPartySize: 4, hostContact: 'the family' },
     password: { enabled: false, value: '' },

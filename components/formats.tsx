@@ -3,6 +3,7 @@ import { Heart, MailOpen, Music, PartyPopper, Play } from 'lucide-react'
 import { LiveInvitationDemo } from '@/components/live-invitation-demo'
 import { QrCode } from '@/components/qr-code'
 import { SectionHeading } from '@/components/section-heading'
+import { beaDate, dottedDate } from '@/lib/dates'
 
 function FormatCard({ label, spec, children }: { label: string; spec: string; children: React.ReactNode }) {
   return (
@@ -100,7 +101,7 @@ export function Formats() {
                     Bea
                   </p>
                   <p className="font-serif text-[length:4cqw]">at eighteen</p>
-                  <p className="mt-[1.5cqw] text-[length:2.8cqw] text-paper/80">14.02.2027 · The Manila Hotel</p>
+                  <p className="mt-[1.5cqw] text-[length:2.8cqw] text-paper/80">{dottedDate(beaDate())} · The Manila Hotel</p>
                 </div>
                 <span className="absolute bottom-[4%] right-[5%] size-[11cqw] rounded-[1cqw] bg-paper p-[1cqw] text-ink">
                   <QrCode />
@@ -127,7 +128,7 @@ export function Formats() {
                   </span>
                 </span>
                 <div className="absolute inset-x-0 bottom-0 p-[7cqw] text-paper">
-                  <p className="text-[length:4.5cqw] font-semibold uppercase tracking-[0.2em] text-foil">sunday · 14.02.2027</p>
+                  <p className="text-[length:4.5cqw] font-semibold uppercase tracking-[0.2em] text-foil">sunday · {dottedDate(beaDate())}</p>
                   <p
                     className="mt-[1.5cqw] font-serif text-[length:11cqw] italic leading-[1.02]"
                     style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}
@@ -158,7 +159,7 @@ export function Formats() {
                   Bea Santos
                 </p>
                 <p className="mt-1 font-serif text-xs">at eighteen</p>
-                <p className="mt-2 text-[0.55rem] text-muted-foreground">14.02.2027 · The Manila Hotel</p>
+                <p className="mt-2 text-[0.55rem] text-muted-foreground">{dottedDate(beaDate())} · The Manila Hotel</p>
                 <div className="mx-auto mt-3 size-9 text-ink">
                   <QrCode />
                 </div>

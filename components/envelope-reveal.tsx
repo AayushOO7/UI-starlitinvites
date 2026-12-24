@@ -1,5 +1,6 @@
 'use client'
 
+import { dottedDate, eliDate } from '@/lib/dates'
 import { useState } from 'react'
 import { Envelope } from '@/components/envelope'
 import { cn } from '@/lib/utils'
@@ -29,7 +30,7 @@ export function EnvelopeReveal() {
           </p>
           <p className="mt-[1cqw] font-serif text-[length:4.6cqw]">is getting baptized</p>
           <span className="my-[2.5cqw] block h-px w-1/4 bg-foil/60" />
-          <p className="text-[length:3cqw] text-muted-foreground">12.03.2027 · Basilica del Santo Niño</p>
+          <p className="text-[length:3cqw] text-muted-foreground">{dottedDate(eliDate())} · Basilica del Santo Niño</p>
         </Envelope>
       </div>
 

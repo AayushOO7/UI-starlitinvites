@@ -1,0 +1,81 @@
+import { expect, test as base, type Page } from '@playwright/test'
+
+export const designs = [
+  'capiz-at-dusk', 'blush-letter', 'pina-and-promise', 'golden-hour', 'sampaguita-morning', 'little-star', 'banderitas-sa-bakuran', 'parol-nights', 'open-doors',
+] as const
+
+/** Every test runs offline from the outside world, and fails if the page throws or logs an error. */
+export const test = base.extend<{ problems: string[] }>({
+  problems: [
+    async ({ context, page }, use) => {
+      const problems: string[] = []
+      // Messenger, maps, calendars: never really contacted.
+      await context.route((url) => url.hostname !== 'localhost', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>outside</p>' }))
+      await context.route('**/_vercel/**', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }))
+      page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
+      page.on('console', (m) => {
+        if (m.type() !== 'error') return
+        // a page that is meant to be a 404 logs its own 404
+        if (/status of 404/.test(m.text()) && m.location().url === page.url()) return
+        problems.push(`console: ${m.text()} ${m.location().url}`)
+      })
+      await use(problems)
+      expect(problems, 'errors on the page').toEqual([])
+    },
+    { auto: true },
+  ],
+})
+export { expect }
+
+export async function noSidewaysScroll(page: Page) {
+  const { wide, view } = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth, view: document.documentElement.clientWidth }))
+  expect(wide, 'the page scrolls sideways').toBeLessThanOrEqual(view + 1)
+}
+
+export type SavedOrder = Record<string, unknown>
+export const hoursAgo = (h: number) => new Date(Date.now() - h * 36e5).toISOString()
+
+/** Put an order on this device, as if it had been placed earlier. */
+export async function seedOrder(page: Page, patch: SavedOrder = {}) {
+  const order = {
+    code: 'INV-7K3Q', id: '7k3q', token: 'p9x2mf4t', template: 'capiz-at-dusk', product: 'complete', rsvpPlus: false, slug: 'bea-test', name: 'Grace Santos',
+    mobile: '9171234567', email: '', total: 499, createdAt: hoursAgo(0), status: 'awaiting-payment', ...patch,
+  }
+  await page.addInitScript((o) => {
+    if (sessionStorage.getItem('seeded')) return
+    sessionStorage.setItem('seeded', '1')
+    localStorage.setItem(`starlit:order:${o.code}`, JSON.stringify(o))
+  }, order as { code: string })
+}
+
+export const savedOrder = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('starlit:order:INV-7K3Q') ?? 'null'))
+export const payUrl = '/ph/pay/INV-7K3Q'
+export const orderUrl = '/o/7k3q-p9x2mf4t'
+
+/** Tap "I've paid"; Messenger opens in its own tab, which we close. */
+export async function tapPaid(page: Page) {
+  const link = page.getByRole('link', { name: /I’ve paid/ }).first()
+  const href = decodeURIComponent((await link.getAttribute('href'))!.replace(/\+/g, ' '))
+  const popup = page.context().waitForEvent('page')
+  await link.click()
+  await (await popup).close()
+  return href
+}
+
+/** Everything you can tap or type in has a name a screen reader can say, and pictures have alt text. */
+export async function everythingHasAName(page: Page) {
+  const nameless = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=radio], [role=switch]')]
+      .filter((el) => !el.closest('[aria-hidden=true], [inert]') && el.checkVisibility())
+      .filter((el) => {
+        const by = (el.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => (id && document.getElementById(id)?.textContent) || '').join('')
+        const labels = [...((el as HTMLInputElement).labels ?? [])].map((l) => l.textContent).join('')
+        const alt = [...el.querySelectorAll('img')].map((i) => i.alt).join('')
+        const field = /INPUT|TEXTAREA|SELECT/.test(el.tagName)
+        return !(el.getAttribute('aria-label') || by || labels || el.title || (!field && (el.textContent || alt)) || '').trim()
+      })
+      .map((el) => el.outerHTML.slice(0, 140)),
+  )
+  expect(nameless, 'controls without a label').toEqual([])
+  expect(await page.locator('img:not([alt])').count(), 'pictures without alt text').toBe(0)
+}

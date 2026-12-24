@@ -4,9 +4,10 @@
 // merged with the host's details from the order.
 
 import type { ArtKind } from '@/components/art'
+import { addDays, dateLabel, pageToday, sampleShift } from '@/lib/dates'
 
 /** Slugs a Live Invitation can never use, so /[slug] never catches site routes (FR-23). */
-export const reservedSlugs = ['ph', 'us', 'ca', 'uk', 'es', 'it', 'o', 'admin', 'api'] as const
+export const reservedSlugs = ['ph', 'us', 'ca', 'uk', 'es', 'it', 'o', 'admin', 'api', 'apple-icon'] as const
 
 export function isReservedSlug(slug: string) {
   return (reservedSlugs as readonly string[]).includes(slug.toLowerCase())
@@ -95,7 +96,8 @@ export type InvitationConfig = {
     end: string
     dateLabel: string
     timeLabel: string
-    venue: { name: string; address: string; mapsQuery: string }
+    /** `mapLink` is the host's own map link, used when it is a real web address. */
+    venue: { name: string; address: string; mapsQuery: string; mapLink?: string }
   }
   rsvp: { deadline: string; deadlineLabel: string; maxPartySize: number; hostContact: string }
   /** Optional page password (FR-45, FR-57), switched on by the host in the dashboard. */
@@ -403,7 +405,22 @@ export const invitations: Record<string, InvitationConfig> = { [bea.slug]: bea, 
 
 export function getInvitation(slug: string): InvitationConfig | undefined {
   if (isReservedSlug(slug)) return undefined
-  return invitations[slug.toLowerCase()]
+  const config = invitations[slug.toLowerCase()]
+  return config && freshSample(config)
+}
+
+/** The sample invitations never go out of date: their dates move forward like the designs' samples. */
+export function freshSample(config: InvitationConfig, today: string = pageToday()): InvitationConfig {
+  const shift = sampleShift(config.rsvp.deadline.slice(0, 10), undefined, today)
+  if (!shift) return config
+  const move = (iso: string) => addDays(iso.slice(0, 10), shift) + iso.slice(10)
+  const deadline = move(config.rsvp.deadline)
+  const [, day, month] = dateLabel(deadline.slice(0, 10)).split(' · ')[1].match(/^(\d+) (\w+)/)!
+  return {
+    ...config,
+    event: { ...config.event, start: move(config.event.start), end: move(config.event.end), dateLabel: dateLabel(move(config.event.start).slice(0, 10)) },
+    rsvp: { ...config.rsvp, deadline, deadlineLabel: `${day} ${month[0].toUpperCase()}${month.slice(1)}` },
+  }
 }
 
 /** Sections hidden once the party is over (FR-49): RSVP closes, logistics go away. */
@@ -461,7 +478,8 @@ export function icsFile(config: InvitationConfig) {
 export function mapsUrls(config: InvitationConfig) {
   const q = encodeURIComponent(config.event.venue.mapsQuery)
   return {
-    google: `https://www.google.com/maps/search/?api=1&query=${q}`,
+    // the host's own link wins (it's the exact pin); anything that isn't a web address is ignored
+    google: /^https?:\/\//i.test(config.event.venue.mapLink?.trim() ?? '') ? config.event.venue.mapLink!.trim() : `https://www.google.com/maps/search/?api=1&query=${q}`,
     waze: `https://waze.com/ul?q=${q}&navigate=yes`,
   }
 }

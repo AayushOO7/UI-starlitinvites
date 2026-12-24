@@ -59,7 +59,7 @@ export function FindOrder() {
     <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-10 px-5 pt-10 md:px-8 md:pt-16 lg:grid-cols-[1fr_22rem] lg:items-start lg:gap-14">
       <div>
         <HelpTitle eyebrow="find my order" title="lost your order " accent="link?">
-          Type your order code and the mobile number you ordered with. We’ll open your order page: no account, no password.
+          Type your order code and the mobile number you ordered with. We’ll open your order page.
         </HelpTitle>
 
         <form onSubmit={submit} noValidate className="mt-8 rounded-[1.75rem] border border-ink/10 bg-card p-5 shadow-[0_24px_48px_-32px_oklch(0.23_0.028_20/0.5)] md:p-7">

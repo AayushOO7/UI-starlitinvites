@@ -36,9 +36,12 @@ import {
   findOrderByLink,
   freeFixes,
   freeFixHours,
+  freeFixStatus,
   hasLiveInvitation,
+  isExpired,
   orderPath,
   orderUrl,
+  orderView,
   productPrice,
   sampleOrder,
   saveOrder,
@@ -87,7 +90,7 @@ export function OrderPage({ link }: { link: string }) {
     setOrder(o)
     setTemplate(t)
     setDraft(d)
-    setView(o.status === 'rendering' ? 'rendering' : o.status === 'awaiting-payment' || o.status === 'awaiting-verification' || o.status === 'rejected' ? 'unpaid' : 'delivered')
+    setView(orderView(o))
     setInApp(/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\//i.test(navigator.userAgent))
   }, [link])
 
@@ -125,7 +128,7 @@ export function OrderPage({ link }: { link: string }) {
 
   return (
     <div className="min-h-dvh pb-20">
-      <FlowHeader step="done" />
+      <FlowHeader step={view === 'unpaid' ? 'pay' : 'done'} />
       {inApp && view !== 'unpaid' && <InAppHint onCopy={() => copy(orderUrl(order), 'link copied. Paste it in Chrome or Safari')} />}
 
       {view === 'unpaid' && <Unpaid order={order} />}
@@ -465,12 +468,9 @@ function FixCard({ order, template, live }: { order: Order; template: Template; 
     const t = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(t)
   }, [])
-  const delivered = order.deliveredAt ? new Date(order.deliveredAt).getTime() : now
-  const msLeft = delivered + freeFixHours * 36e5 - now
-  const left = Math.max(0, freeFixes - (order.fixesUsed ?? 0))
-  const free = msLeft > 0 && left > 0
-  const h = Math.max(0, Math.floor(msLeft / 36e5))
-  const m = Math.max(0, Math.floor((msLeft % 36e5) / 6e4))
+  const { msLeft, left, free } = freeFixStatus(order, now)
+  const h = Math.floor(msLeft / 36e5)
+  const m = Math.floor((msLeft % 36e5) / 6e4)
   const rerender = `${messengerUrl}?text=${encodeURIComponent(`Hi Starlit Invites! I’d like a re-render (₱${prices.rerender}) for order ${order.code}.`)}`
 
   return (
@@ -827,13 +827,21 @@ function Unpaid({ order }: { order: Order }) {
           <>
             confirming your <em className="text-primary">payment…</em>
           </>
+        ) : isExpired(order) ? (
+          <>
+            this order <em className="text-primary">expired.</em>
+          </>
         ) : (
           <>
             waiting for your <em className="text-primary">payment.</em>
           </>
         )}
       </h1>
-      <p className="mx-auto mt-3 max-w-sm text-muted-foreground">Your files and your invitation link show up here as soon as your GCash payment is confirmed.</p>
+      <p className="mx-auto mt-3 max-w-sm text-muted-foreground">
+        {isExpired(order)
+          ? 'Your design is saved. Start the payment again whenever you’re ready.'
+          : 'Your files and your invitation link show up here as soon as your GCash payment is confirmed.'}
+      </p>
       <a href={`/ph/pay/${order.code}`} className="mt-6 inline-flex min-h-13 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
         go to the payment page <ArrowRight className="size-5" aria-hidden="true" />
       </a>

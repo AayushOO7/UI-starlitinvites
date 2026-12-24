@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { CalendarDays, Check, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { BottomSheet } from '@/components/bottom-sheet'
 import { Sparkle } from '@/components/motifs'
+import { phToday } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 
 // Premium date and time pickers for the editor (founder, 2026-12-01: the browser's own pickers
@@ -20,10 +21,7 @@ const parse = (s: string) => {
   return { y, m: m - 1, d }
 }
 const weekday = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).getUTCDay()
-const todayIso = () => {
-  const t = new Date()
-  return iso(t.getFullYear(), t.getMonth(), t.getDate())
-}
+const todayIso = () => phToday()
 
 /** "Sun, 14 Feb 2027": short enough for the field on a phone. */
 export function shortDate(s: string) {

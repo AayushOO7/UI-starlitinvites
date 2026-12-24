@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronUp, ClipboardPaste, MapPin, Pause, Play, Plus, VolumeX, X } from 'lucide-react'
 import type { Draft, DraftError, DraftList, DraftPhoto, EditorStep, FieldDef, FieldKey, ListKey, Template } from '@/lib/templates'
+import { addDays, phToday } from '@/lib/dates'
 import { dressColorLibrary, initialsOf, stepsFor } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { PREVIEW_SECONDS, useTrackPreview } from './music-preview'
@@ -55,11 +56,7 @@ export function StepChips({ template, step, onStep, errors }: Pick<Props, 'templ
   )
 }
 
-const todayPlus = (days: number) => {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  return d.toISOString().slice(0, 10)
-}
+const todayPlus = (days: number) => addDays(phToday(), days)
 
 function Field({
   def,

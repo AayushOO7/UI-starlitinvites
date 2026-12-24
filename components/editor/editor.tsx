@@ -1,5 +1,6 @@
 'use client'
 
+import { phToday } from '@/lib/dates'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Link2, Loader2, MessageCircle, RotateCcw, Sparkles } from 'lucide-react'
 import { formatPeso, prices } from '@/lib/pricing'
@@ -48,6 +49,11 @@ export function Editor({ template }: { template: Template }) {
         const raw = localStorage.getItem(draftKey(template.slug))
         if (raw) next = normalizeDraft(template, JSON.parse(raw))
       } catch {}
+    }
+    // A page kept in a cache for a while still says its old "today": start the sample from the real one.
+    if (!next && document.documentElement.dataset.today !== phToday()) {
+      document.documentElement.dataset.today = phToday()
+      next = newDraft(template)
     }
     // Coming from a design's detail page with a palette picked there.
     const pal = new URLSearchParams(window.location.search).get('palette')
@@ -173,6 +179,7 @@ export function Editor({ template }: { template: Template }) {
           <ArrowLeft className="size-5" aria-hidden="true" />
         </a>
         <div className="min-w-0 flex-1 leading-tight">
+          <h1 className="sr-only">personalize {template.name}</h1>
           <p className="truncate font-serif text-lg italic" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>
             {template.name}
           </p>

@@ -1,4 +1,5 @@
 import { Analytics } from '@vercel/analytics/next'
+import { phToday } from '@/lib/dates'
 import { prices } from '@/lib/pricing'
 import type { Metadata, Viewport } from 'next'
 import { Fraunces, Hanken_Grotesk, Pinyon_Script } from 'next/font/google'
@@ -42,6 +43,9 @@ export const metadata: Metadata = {
   },
 }
 
+// Pages are remade once a day, so sample dates, countdowns and "today" never go stale.
+export const revalidate = 86400
+
 export const viewport: Viewport = {
   colorScheme: 'light',
   themeColor: '#f4ece0',
@@ -56,7 +60,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${hanken.variable} ${script.variable}`}>
+    <html lang="en" data-today={phToday()} className={`${fraunces.variable} ${hanken.variable} ${script.variable}`}>
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

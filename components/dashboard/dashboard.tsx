@@ -50,8 +50,9 @@ import {
   type Question,
   type Reply,
 } from '@/lib/dashboard'
+import { phToday } from '@/lib/dates'
 import { themeStyle } from '@/lib/invitations'
-import { findOrderByLink, freeFixes, freeFixHours, hasLiveInvitation, orderPath, sampleOrder, saveOrder, siteHost, type Order } from '@/lib/orders'
+import { findOrderByLink, freeFixStatus, hasLiveInvitation, orderPath, sampleOrder, saveOrder, siteHost, type Order } from '@/lib/orders'
 import { prices } from '@/lib/pricing'
 import { messengerUrl } from '@/lib/site-data'
 import { dateLabel, draftKey, getTemplate, initialsOf, newDraft, normalizeDraft, paletteOf, timeLabel, titleOf, type Draft, type Template } from '@/lib/templates'
@@ -650,7 +651,7 @@ function GuestRow({
   return (
     <li className="relative overflow-hidden rounded-2xl bg-ink/90">
       {/* actions behind the card (phones: swipe left) */}
-      <div className="absolute inset-y-0 right-0 flex items-center gap-1 pr-2">
+      <div inert={!open} className="absolute inset-y-0 right-0 flex items-center gap-1 pr-2 md:hidden">
         <button type="button" onClick={onEdit} tabIndex={open ? 0 : -1} className="flex size-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[0.7rem] font-semibold text-paper">
           <Pencil className="size-4" aria-hidden="true" /> edit
         </button>
@@ -811,9 +812,7 @@ function EditPage({
   const set = (k: keyof Draft['fields'], v: string) => editDraft((d) => ({ ...d, fields: { ...d.fields, [k]: v } }))
   const changed = (['time', 'venue', 'message'] as const).filter((k) => (dash.snapshot[k] ?? '') !== (f[k] ?? ''))
   const fileChanges = changed.filter((k) => k !== 'message')
-  const deliveredAt = order.deliveredAt ? new Date(order.deliveredAt).getTime() : Date.now()
-  const fixesLeft = Math.max(0, freeFixes - (order.fixesUsed ?? 0))
-  const freeFix = fixesLeft > 0 && Date.now() < deliveredAt + freeFixHours * 36e5
+  const { left: fixesLeft, free: freeFix } = freeFixStatus(order)
   const schedule = draft.schedule ?? []
   const setSchedule = (next: { time: string; title: string }[]) => editDraft((d) => ({ ...d, schedule: next }))
   const rerender = `${messengerUrl}?text=${encodeURIComponent(`Hi Starlit Invites! Please re-render the files (₱${prices.rerender}) for order ${order.code}: I changed the ${fileChanges.join(' and ')}.`)}`
@@ -1010,7 +1009,7 @@ function Text({ id, label, value, onChange, max, placeholder, className }: { id:
 function SettingsPanel({ draft, dash, up, copy, inviteUrl }: PanelProps) {
   const st = dash.settings
   const set = (patch: Partial<DashState['settings']>) => up({ settings: { ...st, ...patch } })
-  const today = new Date().toISOString().slice(0, 10)
+  const today = phToday()
   const archive = new Date(eventStart(draft) + 60 * 864e5).toLocaleDateString('en-PH', { day: 'numeric', month: 'long', year: 'numeric' })
   return (
     <>

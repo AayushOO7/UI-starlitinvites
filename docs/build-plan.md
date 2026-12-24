@@ -9,7 +9,7 @@ Update this table at the end of every task. It is the one place to look.
 | # | Section | What you can do when it's finished | Target | Status |
 |---|---|---|---|---|
 | – | Customer screens (prototype) | Click through the whole site with sample data | – | **Done** (2026-12-01) |
-| 0 | Safe base | Trust that a change can't quietly break the site | 31 Dec | Not started |
+| 0 | Safe base | Trust that a change can't quietly break the site | 31 Dec | **Done** (2026-12-24) |
 | 1 | Prove the files | Download a real image, reel and PDF of one design | 7 Jan | Not started |
 | 2 | Database and admin | Log in and change a price or hide a design without code | 17 Jan | Not started |
 | 3 | Orders and payment | Place a real order and approve it from the admin | 31 Jan | Not started |
@@ -35,7 +35,7 @@ Update this table at the end of every task. It is the one place to look.
 | Data | None is real. 12 files keep it only in the visitor's browser |
 | Payment, files, links, replies | Pretend. Downloads show a message instead of a file |
 | Admin | Doesn't exist |
-| Automated tests | None. Type errors don't stop a build (`ignoreBuildErrors: true`) |
+| Automated tests | 159 rule tests and 284 browser tests, on GitHub at every push. Type errors stop a build |
 | Dashboard settings | Password, "RSVPs off", deadline, party limit and custom questions don't reach the guest page yet |
 | Real phones | Not tested. All checks so far were in a desktop browser at phone size |
 
@@ -59,10 +59,10 @@ Small, but it makes every later section faster.
 
 **Done when**
 - [ ] A deliberate mistake is caught by GitHub before it goes live
-- [ ] All 9 designs go from editor to checkout untouched
-- [ ] The checks run with one command
+- [x] All 9 designs go from editor to checkout untouched
+- [x] The checks run with one command (`pnpm check`, about 5 minutes)
 
-**Needs from the founder:** OK to add Playwright and Vitest (test tools; customers never download them).
+**What was built:** see "Checks" in `CLAUDE.md`. They test the prototype; every later section adds its own (real payments, files, replies).
 
 ## Section 1: Prove the files
 
@@ -222,8 +222,8 @@ Cut from the top. Never cut backups, security, payment checks or phone testing.
 
 | # | Question | Recommendation | Needed before |
 |---|---|---|---|
-| 1 | Launch with the 9 coded designs and build the no-code builder afterwards? This changes a decided rule. | Yes. The partner can still edit prices, order and visibility. | Section 1 |
-| 2 | OK to add packages: Playwright, Vitest (0), Remotion (1), Payload, Postgres and storage tools (2)? | Yes, each when its section starts. | Section 0 |
+| 1 | Launch with the 9 coded designs and build the no-code builder afterwards? This changes a decided rule. | **Approved 2026-12-24.** The partner can still edit prices, order and visibility. | Section 1 |
+| 2 | OK to add packages: Playwright, Vitest (0), Remotion (1), Payload, Postgres and storage tools (2)? | **Playwright and Vitest approved 2026-12-24.** Ask for the others when their section starts. | Section 0 |
 | 3 | Bring back "Report this page"? The founder removed the link, but the plan needs a way to handle harmful pages. | Keep the link off invitations. Let people report through Messenger and give the admin a take-down button. | Section 5 |
 | 4 | US and Canada in Q1 2027? | Move until after the Philippine launch has real numbers. | Section 6 |
 | 5 | Site text in translation files from day one? It's written directly in the pages now. | Wait until the first non-English market. | Section 2 |

@@ -1,5 +1,6 @@
 'use client'
 
+import { beaDate, dottedDate } from '@/lib/dates'
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { Pause, Play } from 'lucide-react'
@@ -25,7 +26,7 @@ const scenes = [
   {
     src: '/images/reel-3.png',
     alt: 'A garden party at dusk with banderitas and parol lanterns',
-    kicker: 'sunday · 14.02.2027',
+    kicker: '', // the date: see below
     title: 'see you in the garden',
     note: 'scan the QR to RSVP',
   },
@@ -95,7 +96,7 @@ export function ReelPlayer({ className }: { className?: string }) {
         </button>
 
         <div key={index} className="absolute inset-x-0 bottom-0 p-3.5 text-paper" aria-live="polite">
-          <p className="animate-rise text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-foil">{scene.kicker}</p>
+          <p className="animate-rise text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-foil">{scene.kicker || `sunday · ${dottedDate(beaDate())}`}</p>
           <p
             className="animate-rise mt-1 font-serif text-[1.35rem] italic leading-[1.02] [animation-delay:120ms] md:text-2xl"
             style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}

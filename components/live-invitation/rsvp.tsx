@@ -84,7 +84,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
         setEditing(false)
         setReply(s.reply)
         setName(s.name)
-        setParty(s.party)
+        setParty(Math.max(1, s.party)) // a "no" is saved as 0; changing it to a yes starts at 1
         setMessage(s.message)
       }
     } catch {

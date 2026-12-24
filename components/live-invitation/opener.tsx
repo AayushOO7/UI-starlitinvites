@@ -103,8 +103,9 @@ export function Opener({
           </p>
         </div>
 
-        {/* pt-[56%] is headroom: the card rises ~85% of the envelope's height */}
-        <div className="relative mt-2 w-[min(78vw,22rem)] pt-[56%]">
+        {/* headroom: the card rises ~85% of the envelope's height. Measured from the envelope's own
+            width (a % here would be of the screen, which pushed it off the page on desktop). */}
+        <div className="relative mt-2 w-[min(78vw,22rem)] pt-[calc(min(78vw,22rem)*0.63)]">
           <Envelope open={phase !== 'closed'} initial={initial} hint={phase === 'closed'}>
             <p className="text-[length:3cqw] font-semibold uppercase tracking-[0.3em] text-foil">
               {afterEvent ? 'thank you' : 'you’re invited'}
@@ -146,7 +147,7 @@ export function Opener({
           phase === 'closed' ? 'opacity-100' : 'pointer-events-none opacity-0',
         )}
       >
-        skip
+        skip opening
       </button>
     </div>
   )

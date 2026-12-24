@@ -1,5 +1,6 @@
 'use client'
 
+import { beaDate, dateLabel } from '@/lib/dates'
 import { useEffect, useId, useRef, useState } from 'react'
 import Image from 'next/image'
 import { Music, Pause, Play } from 'lucide-react'
@@ -72,7 +73,7 @@ export function LiveInvitationDemo({
   name = 'Bea Santos',
   initial = 'B',
   line = 'is turning eighteen',
-  date = 'sunday · 14 february 2027',
+  date = dateLabel(beaDate()),
   venue = 'The Manila Hotel',
   image = '/images/reel-1.png',
 }: LiveInvitationDemoProps) {
