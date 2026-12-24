@@ -1,3 +1,4 @@
+import { type Page } from '@playwright/test'
 import { designs, everythingHasAName, expect, noSidewaysScroll, orderUrl, payUrl, test } from './helpers'
 
 // Every page opens, cleanly, at both sizes.
@@ -12,6 +13,16 @@ const pages = [
 const missing = ['/this-does-not-exist', '/ph/nope', '/admin', '/api', '/us', '/ph/templates/nope', '/ph/create/nope', '/ph/legal/nope']
 
 const linksOk = new Map<string, number>() // checked once per worker
+
+async function linksWork(page: Page) {
+  const hrefs = await page.locator('a[href^="/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute('href')!.split('#')[0] || '/'))])
+  await Promise.all(
+    hrefs.filter((h) => !linksOk.has(h)).map(async (h) => {
+      linksOk.set(h, (await page.request.get(h)).status())
+    }),
+  )
+  expect(hrefs.filter((h) => linksOk.get(h) !== 200), 'broken links').toEqual([])
+}
 
 for (const path of pages) {
   test(`${path} opens cleanly`, async ({ page }) => {
@@ -29,13 +40,7 @@ for (const path of pages) {
 
     await everythingHasAName(page)
 
-    const hrefs = await page.locator('a[href^="/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute('href')!.split('#')[0] || '/'))])
-    await Promise.all(
-      hrefs.filter((h) => !linksOk.has(h)).map(async (h) => {
-        linksOk.set(h, (await page.request.get(h)).status())
-      }),
-    )
-    expect(hrefs.filter((h) => linksOk.get(h) !== 200), 'broken links').toEqual([])
+    await linksWork(page)
 
     const anchors = await page.locator('a[href^="#"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!.slice(1)).filter((id) => id && !document.getElementById(id)))
     expect(anchors, 'links to a missing section').toEqual([])
@@ -47,6 +52,9 @@ for (const path of missing) {
     const res = await page.goto(path)
     expect(res!.status()).toBe(404)
     await expect(page.locator('h1')).toContainText('wandered off')
+    await noSidewaysScroll(page)
+    await everythingHasAName(page)
+    await linksWork(page)
     await page.getByRole('link', { name: 'see the designs' }).click()
     await expect(page).toHaveURL('/ph/templates')
   })

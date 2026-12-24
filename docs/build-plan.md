@@ -58,7 +58,7 @@ Small, but it makes every later section faster.
 - Add tests for the rules that cost money when wrong: prices, upgrades, free fixes, 24-hour expiry, link names.
 
 **Done when**
-- [x] A deliberate mistake is caught by GitHub before it goes live (2026-12-24: a wrong price and a broken link on a side branch turned all three checks red)
+- [x] A deliberate mistake is caught by GitHub before it goes live (2026-12-24: a wrong price on a side branch turned all three checks red)
 - [x] All 9 designs go from editor to checkout untouched
 - [x] The checks run with one command (`pnpm check`, about 5 minutes)
 
