@@ -2,7 +2,7 @@
 
 import { NameText } from '@/components/look'
 import { useEffect, useState } from 'react'
-import type { InvitationConfig } from '@/lib/invitations'
+import { isDark, occasionWords, type InvitationConfig } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { serifDisplay } from './motion'
 
@@ -20,6 +20,8 @@ type OpenerProps = {
   config: InvitationConfig
   reduced: boolean
   afterEvent: boolean
+  /** Keep the date for the scratch reveal further down. */
+  dateSecret: boolean
   onStart: () => void
   onDone: () => void
 }
@@ -151,9 +153,12 @@ function Seal({
 
 const V = 56 // where the flap's point sits, in % of the screen height
 
-export function LetterOpener({ config, reduced, afterEvent, onStart, onDone }: OpenerProps) {
+export function LetterOpener({ config, reduced, afterEvent, dateSecret, onStart, onDone }: OpenerProps) {
   const { phase, open, skip, closed, opened } = useOpener({ reduced, onStart, onDone, openMs: 2600 })
   const { celebrant, event, theme } = config
+  const words = occasionWords[config.occasion]
+  // dark envelopes (Christmas red, midnight, sage…) need light writing
+  const onEnvelope = isDark(theme.envelope) ? 'text-paper' : 'text-ink'
 
   return (
     <Shell phase={phase} label={`${celebrant.title} invitation`} background={theme.envelopeDeep}>
@@ -183,9 +188,9 @@ export function LetterOpener({ config, reduced, afterEvent, onStart, onDone }: O
             {afterEvent ? 'with love and thanks' : 'you’re invited'}
           </p>
           <p className="mt-4 text-6xl leading-[0.9]"><NameText name={celebrant.firstName} style={config.web.look?.name} /></p>
-          <p className="mt-3 font-serif text-xl">{celebrant.cardLine}</p>
+          <p className="mt-3 font-serif text-xl">{config.occasion === 'parties' && !afterEvent ? celebrant.line : celebrant.cardLine}</p>
           <span className="my-5 h-px w-16 bg-foil/70" />
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{event.dateLabel}</p>
+          {!dateSecret && <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">{event.dateLabel}</p>}
           <p className="mt-1 font-serif italic">{event.venue.name}</p>
         </div>
       </div>
@@ -204,11 +209,11 @@ export function LetterOpener({ config, reduced, afterEvent, onStart, onDone }: O
       </svg>
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-[max(7%,env(safe-area-inset-bottom))] z-20 px-6 text-center text-ink"
+        className={cn('absolute inset-x-0 bottom-[max(7%,env(safe-area-inset-bottom))] z-20 px-6 text-center', onEnvelope)}
       >
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] opacity-70">with love from the family</p>
+        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] opacity-80">{words.from}</p>
         <p className="mt-2 text-5xl leading-none"><NameText name={celebrant.title} style={config.web.look?.name} /></p>
-        <p className="mt-2 text-xs uppercase tracking-[0.22em] opacity-70">{event.dateLabel}</p>
+        {!dateSecret && <p className="mt-2 text-xs uppercase tracking-[0.22em] opacity-80">{event.dateLabel}</p>}
       </div>
       {/* paper grain over everything */}
       <span aria-hidden="true" className="paper-grain pointer-events-none absolute inset-0 z-[45]" />
@@ -229,12 +234,9 @@ export function LetterOpener({ config, reduced, afterEvent, onStart, onDone }: O
           style={{ backgroundColor: theme.envelope, filter: 'brightness(1.04)' }}
         >
           <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_60%,oklch(0.23_0.028_20/0.12))]" />
-          <div className="mx-auto mt-[14%] max-w-[58%] text-center text-ink">
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.3em] opacity-75">
-              {afterEvent ? 'a thank-you' : 'a little invitation'}
-            </p>
-            <p className="mt-2 font-serif text-lg italic leading-snug text-balance" style={serifDisplay}>
-              {afterEvent ? 'with all our love' : 'some nights are written in the stars'}
+          <div className={cn('mx-auto mt-[max(14%,4.25rem)] max-w-[58%] text-center', onEnvelope)}>
+            <p className="font-serif text-lg italic leading-snug text-balance" style={serifDisplay}>
+              {afterEvent ? 'a thank-you, with all our love' : words.flap}
             </p>
           </div>
         </div>
@@ -257,7 +259,8 @@ export function LetterOpener({ config, reduced, afterEvent, onStart, onDone }: O
       <p
         aria-hidden="true"
         className={cn(
-          'absolute inset-x-0 z-50 text-center text-sm text-ink/75 transition-opacity duration-300',
+          'absolute inset-x-0 z-50 text-center text-sm font-medium transition-opacity duration-300',
+          onEnvelope,
           closed ? 'opacity-100 motion-safe:animate-pulse' : 'opacity-0',
         )}
         style={{ top: `calc(${V}% + 3.6rem)` }}
@@ -324,7 +327,7 @@ function Door({ side, opened, theme }: { side: 'left' | 'right'; opened: boolean
   )
 }
 
-export function DoorsOpener({ config, reduced, afterEvent, onStart, onDone }: OpenerProps) {
+export function DoorsOpener({ config, reduced, afterEvent, dateSecret, onStart, onDone }: OpenerProps) {
   const { phase, open, skip, closed, opened } = useOpener({ reduced, onStart, onDone, openMs: 2900 })
   const { celebrant, event, theme } = config
 
@@ -333,12 +336,12 @@ export function DoorsOpener({ config, reduced, afterEvent, onStart, onDone }: Op
       {/* what's behind the doors */}
       <div aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center text-ink">
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-primary">
-          {afterEvent ? 'with love and thanks' : 'together with their families'}
+          {afterEvent ? 'with love and thanks' : occasionWords[config.occasion].behindDoors}
         </p>
         <p className="mt-5 text-balance text-6xl leading-[0.95]"><NameText name={celebrant.title} style={config.web.look?.name} /></p>
         <p className="mt-4 font-serif text-2xl">{afterEvent ? celebrant.pastLine : celebrant.line}</p>
         <span className="my-6 h-px w-16 bg-foil/70" />
-        <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">{event.dateLabel}</p>
+        {!dateSecret && <p className="text-xs uppercase tracking-[0.22em] text-muted-foreground">{event.dateLabel}</p>}
       </div>
 
       {opened && !reduced &&

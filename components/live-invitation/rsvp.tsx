@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowRight, CalendarPlus, Check, Heart, Lock, Minus, PartyPopper, Plus, Sparkles } from 'lucide-react'
 import type { InvitationConfig } from '@/lib/invitations'
-import { downloadIcs, googleCalendarUrl } from '@/lib/invitations'
+import { downloadIcs, googleCalendarUrl, occasionWords } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { ConfettiBurst, Eyebrow, Rise, serifDisplay } from './motion'
 
@@ -22,9 +22,9 @@ const replies: { value: Reply; label: string; sub: string; icon: typeof PartyPop
 ]
 
 const thanks: Record<Reply, { title: React.ReactNode; body: string }> = {
-  yes: { title: <>salamat! <em className="text-foil">see you there.</em></>, body: 'Your seat is saved. Save the date so you don’t miss the grand entrance.' },
+  yes: { title: <>salamat! <em className="text-foil">see you there.</em></>, body: 'Your seat is saved. Add it to your calendar so you don’t miss it.' },
   maybe: { title: <>salamat! <em className="text-foil">hope you can come.</em></>, body: 'We’ve noted you as a maybe. You can change your reply anytime before the deadline.' },
-  no: { title: <>salamat for <em className="text-foil">the love.</em></>, body: 'We’ll miss you. Thank you for letting the family know.' },
+  no: { title: <>salamat for <em className="text-foil">the love.</em></>, body: 'We’ll miss you. Thank you for letting us know.' },
 }
 
 const suggestions: Record<InvitationConfig['occasion'], string[]> = {
@@ -33,6 +33,15 @@ const suggestions: Record<InvitationConfig['occasion'], string[]> = {
   christening: ['God bless the little one!', 'can’t wait!', 'congratulations!'],
   birthday: ['happy birthday!', 'can’t wait to party!', 'see you there!'],
   parties: ['can’t wait!', 'see you there!', 'count me in for the food!'],
+}
+
+/** For guests who can't come: never "can't wait to dance!". */
+const loveNotes: Record<InvitationConfig['occasion'], string[]> = {
+  debut: ['happy 18th!', 'so proud of you', 'sending a big hug'],
+  wedding: ['congratulations!', 'best wishes to you both', 'sending all our love'],
+  christening: ['God bless the little one!', 'congratulations!', 'sending a big hug'],
+  birthday: ['happy birthday!', 'have the best day!', 'sending a big hug'],
+  parties: ['have fun!', 'next time for sure!', 'save me some food!'],
 }
 
 const storageKey = (slug: string) => `starlit:rsvp:${slug}`
@@ -68,6 +77,8 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
   const [burst, setBurst] = useState(0)
   const [cardBurst, setCardBurst] = useState(0)
   const max = config.rsvp.maxPartySize
+  const { hosts } = occasionWords[config.occasion]
+  const doneRef = useRef<HTMLDivElement>(null)
   const disabled = mode !== 'open'
   // "Tita Cora Reyes" → "Tita Cora": keep the honorific with the name, the Filipino way.
   const words = name.trim().split(/\s+/)
@@ -100,6 +111,8 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
       return
     }
     setReply(r)
+    // "Lola Cora & Lolo Ramon" are two people: start the count there (they can still change it)
+    if (!reply && !saved && /\S\s*(&|\band\b|\bat\b)\s*\S/i.test(name)) setParty(Math.min(max, 2))
     setCardBurst((b) => b + 1)
     navigator.vibrate?.(8)
   }
@@ -124,7 +137,18 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
     navigator.vibrate?.(15)
   }
 
-  const showDone = saved && !editing && mode !== 'preview'
+  const showDone = Boolean(saved && !editing && mode !== 'preview')
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('starlit:replied', { detail: showDone }))
+  }, [showDone])
+
+  // The form folds away when the reply is sent: bring the thank-you into view, or it looks as if nothing happened.
+  useEffect(() => {
+    if (!burst) return
+    const el = doneRef.current
+    el?.focus({ preventScroll: true })
+    el?.scrollIntoView({ block: 'center', behavior: 'instant' })
+  }, [burst])
 
   return (
     <section id="rsvp" aria-labelledby={`${id}-title`} className="relative scroll-mt-16 px-6 py-12">
@@ -146,13 +170,13 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
             <Lock className="mx-auto size-6 text-primary" aria-hidden="true" />
             <p className="mt-3 font-serif text-2xl leading-tight">RSVP is closed.</p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              The guest list is final. If you still need to reach the family, please contact {config.rsvp.hostContact} directly.
+              The guest list is final. If you still need to reach {hosts}, please contact {config.rsvp.hostContact} directly.
             </p>
           </div>
         )}
 
         {showDone && saved && (
-          <div className="animate-rise rounded-[1.25rem] bg-ink p-6 text-center text-paper" aria-live="polite">
+          <div ref={doneRef} tabIndex={-1} className="animate-rise rounded-[1.25rem] bg-ink p-6 text-center text-paper outline-none" aria-live="polite">
             <p className="font-serif text-3xl leading-tight" style={serifDisplay}>
               {thanks[saved.reply].title}
             </p>
@@ -203,7 +227,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
             {/* 1 · who's replying */}
             <fieldset disabled={disabled} className="rounded-[1.25rem] bg-card p-4 ring-1 ring-ink/10">
               <legend className="sr-only">Your name</legend>
-              <label htmlFor={`${id}-name`} className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              <label htmlFor={`${id}-name`} className="text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                 first, who’s replying?
               </label>
               <input
@@ -216,7 +240,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
                 autoComplete="name"
                 maxLength={60}
                 aria-invalid={errors.includes('name')}
-                placeholder="your name, as the family knows you"
+                placeholder="your full name"
                 className={cn(
                   'mt-2 min-h-13 w-full rounded-xl border-2 bg-paper px-4 font-serif text-xl outline-none transition-colors placeholder:font-sans placeholder:text-base focus:border-ink',
                   errors.includes('name') ? 'border-primary' : 'border-ink/15',
@@ -224,7 +248,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
               />
               <p className={cn('mt-2 min-h-5 text-sm', errors.includes('name') ? 'text-primary' : 'text-muted-foreground')} aria-live="polite">
                 {errors.includes('name') ? (
-                  'Type your name first, so the family knows who replied.'
+                  'Type your name first, so we know who replied.'
                 ) : nameReady ? (
                   <span className="animate-rise inline-block">
                     hi, <span className="font-semibold text-ink">{first}</span> ✦ will you join us?
@@ -284,7 +308,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-sm font-semibold" id={`${id}-party`}>
                       how many in your party?
-                      <span className="block text-xs font-normal text-muted-foreground">including you, up to {max}</span>
+                      <span className="block text-[0.8125rem] font-normal text-muted-foreground">including you, up to {max}</span>
                     </span>
                     <div className="flex items-center gap-1 rounded-full border border-ink/20 bg-card p-1" role="group" aria-labelledby={`${id}-party`}>
                       <button
@@ -317,12 +341,12 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
                     a note for {config.celebrant.firstName} <span className="font-normal text-muted-foreground">(optional)</span>
                   </label>
                   <div className="flex flex-wrap gap-1.5">
-                    {suggestions[config.occasion].map((sg) => (
+                    {(reply === 'no' ? loveNotes[config.occasion] : suggestions[config.occasion]).map((sg) => (
                       <button
                         key={sg}
                         type="button"
                         onClick={() => setMessage((m) => (m ? `${m} ${sg}` : sg))}
-                        className="inline-flex min-h-9 items-center rounded-full border border-ink/15 bg-card px-3 text-xs font-semibold transition-transform hover:border-ink/40 active:scale-95"
+                        className="inline-flex min-h-11 items-center rounded-full border border-ink/15 bg-card px-3.5 text-sm font-semibold transition-transform hover:border-ink/40 active:scale-95"
                       >
                         + {sg}
                       </button>
@@ -353,7 +377,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
                 <label className="flex items-start gap-3 text-sm leading-relaxed">
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]" />
                   <span className={cn(errors.includes('consent') && !consent && 'text-primary')}>
-                    I’m OK with the family seeing my reply and note. They’re only used for this event.
+                    I’m OK with {hosts} seeing my reply and note. They’re only used for this event.
                   </span>
                 </label>
               </fieldset>

@@ -513,3 +513,37 @@ export function themeStyle(t: InvitationTheme) {
     '--input': t.border,
   } as React.CSSProperties
 }
+
+/* ─── words that depend on the occasion ───────────────────────────────── */
+
+/** Openings, sign-offs and reply texts, so a Christmas party never says "with love from the family". */
+export const occasionWords: Record<
+  InvitationConfig['occasion'],
+  { flap: string; from: string; behindDoors: string; hosts: string; day: 'day' | 'night' }
+> = {
+  debut: { flap: 'some nights are written in the stars', from: 'with love from the family', behindDoors: 'join us for', hosts: 'the family', day: 'night' },
+  wedding: { flap: 'two hearts, one promise', from: 'with love from both families', behindDoors: 'together with their families', hosts: 'the couple', day: 'day' },
+  christening: { flap: 'for our little blessing', from: 'with love from the family', behindDoors: 'join us for', hosts: 'the family', day: 'day' },
+  birthday: { flap: 'cake, games and good company', from: 'with love from the family', behindDoors: 'join us for', hosts: 'the family', day: 'day' },
+  parties: { flap: 'good food, better company', from: 'from your hosts', behindDoors: 'join us for', hosts: 'the hosts', day: 'day' },
+}
+
+/** Is this theme colour dark, so the text on it must be light? (themes are written in oklch) */
+export const isDark = (oklch: string) => Number(/oklch\(\s*([\d.]+)/.exec(oklch)?.[1] ?? 1) < 0.64
+
+/**
+ * For guests abroad: the start in Philippine time and on their own clock.
+ * Nothing (null) for guests whose clock already matches the Philippines.
+ */
+export function timeAbroad(startIso: string, timeZone?: string): string | null {
+  const start = new Date(startIso)
+  const parts = (tz?: string) => {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(start)
+    const get = (t: string) => p.find((x) => x.type === t)?.value ?? ''
+    return { day: get('weekday'), time: `${get('hour')}:${get('minute')}${get('dayPeriod').toLowerCase()}` }
+  }
+  const ph = parts('Asia/Manila')
+  const here = parts(timeZone)
+  if (ph.day === here.day && ph.time === here.time) return null
+  return `${ph.time} Philippine time · ${here.day === ph.day ? '' : `${here.day} `}${here.time} where you are`
+}

@@ -174,6 +174,8 @@ export function paidMessage(o: Order, amount = o.total) {
   return [
     'Hi Starlit Invites! I’ve paid for my order.',
     `Order code: ${o.code}`,
+    `Name: ${o.name}`,
+    `Order: ${productName[o.product]}${o.rsvpPlus && hasLiveInvitation(o.product) ? ' + RSVP Plus' : ''}`,
     `Amount: ₱${amount}`,
     `Order link: ${orderUrl(o)}`,
     'Attaching my GCash screenshot.',

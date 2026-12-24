@@ -52,6 +52,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
   const [phase, setPhase] = useState<Phase>(config.password.enabled ? 'gate' : 'opener')
   const [started, setStarted] = useState(false)
   const [run, setRun] = useState(0) // bumps to replay the opener and reset the RSVP
+  const [replied, setReplied] = useState(false)
   const [rsvpInView, setRsvpInView] = useState(false)
   const music = useMusic(config.web.music)
 
@@ -66,6 +67,13 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
       } catch {}
     }
   }, [config, forceState])
+
+  // Once they have replied, stop asking.
+  useEffect(() => {
+    const on = (e: Event) => setReplied((e as CustomEvent<boolean>).detail)
+    window.addEventListener('starlit:replied', on)
+    return () => window.removeEventListener('starlit:replied', on)
+  }, [])
 
   // Hide the sticky reply button while the RSVP section is on screen.
   useEffect(() => {
@@ -178,7 +186,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
   const sections = visibleSections(config, state)
   // When the scratch reveal is on the page, the hero keeps the date a secret (no repeating it).
   const dateSecret = !afterEvent && config.web.reveal === 'scratch' && sections.some((s) => s.type === 'reveal')
-  const openerProps = { config, reduced, afterEvent, onStart: startOpening, onDone: finishOpening }
+  const openerProps = { config, reduced, afterEvent, dateSecret, onStart: startOpening, onDone: finishOpening }
 
   return (
     <div className="relative min-h-dvh text-ink" style={vars}>
@@ -194,14 +202,14 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
           <span id="top-of-invite" className="absolute top-0" />
           {/* slim top bar: monogram, replay, mute */}
           <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-foil/25 bg-paper/85 px-4 backdrop-blur-md">
-            <a href="#top-of-invite" className="font-script text-3xl leading-none text-ink" aria-label="Back to the top">
+            <a href="#top-of-invite" className="inline-flex min-h-11 min-w-11 items-center font-script text-3xl leading-none text-ink" aria-label="Back to the top">
               {config.celebrant.initial}
             </a>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={replayOpening}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted-foreground hover:text-ink"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold text-muted-foreground hover:text-ink"
               >
                 <RotateCcw className="size-3.5" aria-hidden="true" />
                 replay opening
@@ -243,7 +251,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
       <div inert={sealed} className="pointer-events-none fixed inset-y-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2">
         {onPage && <Particles style={config.web.particles} />}
         {state === 'preview' && <PreviewRibbon />}
-        {onPage && rsvpMode === 'open' && (
+        {onPage && rsvpMode === 'open' && !replied && (
           <a
             href="#rsvp"
             tabIndex={rsvpInView ? -1 : 0}

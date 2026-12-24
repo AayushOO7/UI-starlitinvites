@@ -22,12 +22,15 @@ export function Opener({
   config,
   reduced,
   afterEvent,
+  dateSecret,
   onStart,
   onDone,
 }: {
   config: InvitationConfig
   reduced: boolean
   afterEvent: boolean
+  /** Keep the date for the scratch reveal further down. */
+  dateSecret: boolean
   /** Fires on the tap (start the music here: browsers need a user gesture). */
   onStart: () => void
   /** Fires once the opener has faded out. */
@@ -115,7 +118,7 @@ export function Opener({
             </p>
             <p className="mt-[1cqw] font-serif text-[length:5cqw]">{cardLine}</p>
             <span className="my-[2.5cqw] block h-px w-1/4 bg-foil/60" />
-            <p className="text-[length:3.2cqw] text-muted-foreground">{config.event.dateLabel}</p>
+            {!dateSecret && <p className="text-[length:3.2cqw] capitalize text-muted-foreground">{config.event.dateLabel}</p>}
           </Envelope>
           {/* the envelope is a big tap target; this button carries the label and focus */}
           <button

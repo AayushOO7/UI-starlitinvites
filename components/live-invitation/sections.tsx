@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { CalendarPlus, Check, Flame, Flower2, Gem, Heart, MapPin, Navigation, Plus, X } from 'lucide-react'
 import type { HeroLayout, InvitationConfig, PhotoShape } from '@/lib/invitations'
-import { defaultLook, downloadIcs, googleCalendarUrl, mapsUrls } from '@/lib/invitations'
+import { defaultLook, downloadIcs, googleCalendarUrl, mapsUrls, occasionWords, timeAbroad } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { Art } from '@/components/art'
 import { NameText, Ornament } from '@/components/look'
@@ -198,12 +198,20 @@ export function Hero({
               <p className="font-serif text-xl italic">
                 {event.timeLabel} · {event.venue.name}
               </p>
+              <TimeAbroad config={config} className="pb-5" />
             </>
           )}
         </Rise>
       </div>
     </section>
   )
+}
+
+/** Guests abroad see the start on their own clock too (worked out on their phone, so only there). */
+function TimeAbroad({ config, className }: { config: InvitationConfig; className?: string }) {
+  const [note, setNote] = useState<string | null>(null)
+  useEffect(() => setNote(timeAbroad(config.event.start)), [config.event.start])
+  return note ? <p className={cn('mt-1 text-sm text-muted-foreground', className)}>{note}</p> : null
 }
 
 /* ─── 4 · countdown ────────────────────────────────────────────────────── */
@@ -237,7 +245,7 @@ export function Countdown({ config }: { config: InvitationConfig }) {
         {remaining(target, now ?? target).map(([n, label]) => (
           <div key={label} className="rounded-2xl bg-kraft px-1 py-4 text-center">
             <p className="font-serif text-4xl leading-none tabular-nums">{now === null ? '–' : String(n).padStart(2, '0')}</p>
-            <p className="mt-2 text-xs text-muted-foreground">{label}</p>
+            <p className="mt-2 text-[0.8125rem] text-muted-foreground">{label}</p>
           </div>
         ))}
       </Rise>
@@ -275,7 +283,7 @@ function Garland() {
 export function Message({ config, afterEvent }: { config: InvitationConfig; afterEvent: boolean }) {
   const m = afterEvent ? config.content.afterEvent : config.content.message
   return (
-    <section aria-label="A note from the family" className="bg-kraft/60 px-6 pb-14 pt-10 text-center">
+    <section aria-label={`A note from ${occasionWords[config.occasion].hosts}`} className="bg-kraft/60 px-6 pb-14 pt-10 text-center">
       {(() => {
         const o = config.web.look?.ornament ?? 'sampaguita'
         if (o === 'sampaguita' || o === 'leaf' || o === 'star') return <Garland />
@@ -323,14 +331,16 @@ function Shaped({ shape, children }: { shape: PhotoShape; children: React.ReactN
 }
 
 export function Gallery({ config }: { config: InvitationConfig }) {
+  // Drawings aren't memories: only call them "our favorite moments" when there are real photos.
+  const ownPhotos = config.photos.gallery.some((p) => !p.art)
   const [ref, inView] = useInView<HTMLDivElement>()
   // Native lazy-loading starts far ahead of the screen; only load the photos once we're close.
   const [nearRef, near] = useInView<HTMLElement>('600px 0px')
   return (
     <section ref={nearRef} aria-label="Photos" className="py-12">
       <div className="px-6">
-        <SectionTitle eyebrow={config.content.galleryEyebrow}>
-          a few of our <em className="text-primary">favorite</em> moments.
+        <SectionTitle eyebrow={ownPhotos ? config.content.galleryEyebrow : 'made with love'}>
+          {ownPhotos ? <>a few of our <em className="text-primary">favorite</em> moments.</> : <>a little something, <em className="text-primary">just for you.</em></>}
         </SectionTitle>
       </div>
       <div
@@ -360,7 +370,7 @@ export function Gallery({ config }: { config: InvitationConfig }) {
           </figure>
         ))}
       </div>
-      <p className="mt-3 text-center text-xs text-muted-foreground">swipe for more →</p>
+      <p className="mt-3 text-center text-[0.8125rem] text-muted-foreground">swipe for more →</p>
     </section>
   )
 }
@@ -416,7 +426,7 @@ export function DebutLists({ config }: { config: InvitationConfig }) {
           <div className="animate-rise mx-auto mt-5 max-w-xs rounded-[1.25rem] border border-dashed border-foil/60 bg-card px-5 py-6 text-center">
             <Icon className="mx-auto size-6 text-primary" aria-hidden="true" />
             <p className="mt-2 font-serif text-lg italic">names revealed on the night</p>
-            <p className="mt-1 text-xs text-muted-foreground">a little surprise for the program</p>
+            <p className="mt-1 text-[0.8125rem] text-muted-foreground">a little surprise for the program</p>
           </div>
         ) : (
         <ol className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5">
@@ -443,7 +453,7 @@ export function Schedule({ config }: { config: InvitationConfig }) {
   const items = config.content.schedule
   return (
     <section aria-label="The program" className="bg-kraft/60 px-6 py-12">
-      <SectionTitle eyebrow="the program">how the night unfolds.</SectionTitle>
+      <SectionTitle eyebrow="the program">how the {occasionWords[config.occasion].day} unfolds.</SectionTitle>
       <ol className="mt-8 flex flex-col">
         {items.map((s, i) => (
           <li key={s.time} className="relative flex gap-4 pb-6 last:pb-0">
@@ -454,7 +464,7 @@ export function Schedule({ config }: { config: InvitationConfig }) {
               <span
                 className={cn(
                   'flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-paper font-serif italic leading-none',
-                  s.time.replace(':00', '').length > 4 ? 'text-[0.72rem]' : 'text-sm',
+                  s.time.replace(':00', '').length > 4 ? 'text-[0.8125rem] tracking-tight' : 'text-sm',
                 )}
               >
                 {s.time.replace(':00', '')}
@@ -478,7 +488,7 @@ export function Venue({ config }: { config: InvitationConfig }) {
   const urls = mapsUrls(config)
   return (
     <section aria-label="Venue" className="px-6 py-12">
-      <SectionTitle eyebrow="where">find your way to the party.</SectionTitle>
+      <SectionTitle eyebrow="where">find your way to us.</SectionTitle>
       <Rise delay={100} className="mt-7 overflow-hidden rounded-[1.25rem] border border-ink/10 bg-card">
         {/* a drawn map: light streets on kraft with a pin (no map API needed) */}
         <div aria-hidden="true" className="relative h-40 bg-kraft">
@@ -540,7 +550,7 @@ export function DressCode({ config }: { config: InvitationConfig }) {
                 className="animate-pop size-14 rounded-full border-4 border-card shadow-[0_6px_14px_-8px_oklch(0.23_0.028_20/0.5)]"
                 style={{ background: s.color, animationDelay: `${200 + i * 90}ms` }}
               />
-              {s.label && <span className="text-xs text-muted-foreground">{s.label}</span>}
+              {s.label && <span className="text-[0.8125rem] text-muted-foreground">{s.label}</span>}
             </div>
           ))}
         </Rise>
@@ -625,10 +635,11 @@ export function SaveTheDate({ config }: { config: InvitationConfig }) {
       </SectionTitle>
       <Rise delay={100} className="mx-auto mt-7 max-w-sm rounded-[1.5rem] border border-foil/40 bg-card p-5 shadow-[0_20px_40px_-28px_oklch(0.23_0.028_20/0.5)]">
         <p className="text-center font-script text-5xl leading-none">{MONTHS[m - 1]}</p>
-        <p className="mt-1 text-center text-xs uppercase tracking-[0.3em] text-muted-foreground">{y}</p>
+        <p className="mt-1 text-center text-[0.8125rem] uppercase tracking-[0.3em] text-muted-foreground">{y}</p>
+        <TimeAbroad config={config} className="mt-2 text-center" />
         <div className="mt-4 grid grid-cols-7 gap-y-1 text-center" role="grid" aria-label={`${MONTHS[m - 1]} ${y}`}>
           {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w, i) => (
-            <span key={i} className="pb-1 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground">
+            <span key={i} className="pb-1 text-[0.8125rem] font-semibold uppercase text-muted-foreground">
               {w}
             </span>
           ))}
@@ -691,7 +702,7 @@ function CountdownRow({ config }: { config: InvitationConfig }) {
       {remaining(target, now ?? target).map(([n, label]) => (
         <div key={label} className="text-center">
           <p className="font-serif text-3xl leading-none tabular-nums">{now === null ? '–' : String(n).padStart(2, '0')}</p>
-          <p className="mt-1.5 text-[0.65rem] uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
+          <p className="mt-1.5 text-[0.8125rem] uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
         </div>
       ))}
     </div>
@@ -711,7 +722,7 @@ export function Entourage({ config }: { config: InvitationConfig }) {
       <div className="mt-8 flex flex-col gap-7">
         {groups.map((g, i) => (
           <Rise key={g.label} delay={i * 60} className="text-center">
-            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-primary">{g.label}</p>
+            <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.2em] text-primary">{g.label}</p>
             <ul className="mx-auto mt-3 grid max-w-sm grid-cols-2 gap-x-4 gap-y-1.5">
               {g.names.map((n) => (
                 <li key={n} className={cn('font-serif text-[1.02rem] leading-snug', g.names.length === 1 && 'col-span-2')}>
@@ -752,7 +763,7 @@ export function Closing({ config, afterEvent }: { config: InvitationConfig; afte
           <p className="mt-5 text-6xl leading-[1.05] text-foil">
             <NameText name={afterEvent ? 'thank you!' : `${words.join(' ')} ${last}`} style={config.web.look?.name === 'party' ? 'serif' : config.web.look?.name} />
           </p>
-          <p className="mt-4 font-serif text-lg italic text-paper/70">love, {config.celebrant.firstName}</p>
+          <p className="mt-4 font-serif text-lg italic text-paper/70">{config.occasion === 'parties' ? 'from your hosts' : `love, ${config.celebrant.firstName}`}</p>
         </Rise>
       </div>
     </section>

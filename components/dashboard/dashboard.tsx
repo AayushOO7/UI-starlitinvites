@@ -395,7 +395,7 @@ function Overview({ template, draft, dash, title, inviteUrl, viewHref, copy, go,
 
   return (
     <>
-      <PanelTitle eyebrow="your event" title={`${title.toLowerCase()}, `} accent={over ? 'what a night.' : 'coming up.'} />
+      <PanelTitle eyebrow="your event" title={`${title}, `} accent={over ? 'what a night.' : 'coming up.'} />
 
       <section aria-label="Countdown" className="overflow-hidden rounded-[1.75rem] bg-ink p-6 text-paper md:p-8">
         {over ? (
@@ -415,7 +415,7 @@ function Overview({ template, draft, dash, title, inviteUrl, viewHref, copy, go,
                 <span className="text-xl text-paper/70">hours</span>
               </p>
               <p className="mt-2 text-sm text-paper/70">
-                {dateLabel(draft.fields.date)} · {timeLabel(draft.fields.time)} · {draft.fields.venue}
+                <span className="capitalize">{dateLabel(draft.fields.date)}</span> · {timeLabel(draft.fields.time)} · {draft.fields.venue}
               </p>
             </div>
             <div className="flex w-full gap-2 sm:w-auto">
@@ -446,7 +446,7 @@ function Overview({ template, draft, dash, title, inviteUrl, viewHref, copy, go,
       <p className="mt-3 text-sm text-muted-foreground">
         {dash.settings.rsvpOn ? (
           <>
-            Replies close on <span className="font-semibold text-ink">{dateLabel(dash.settings.rsvpBy)}</span>.
+            Replies close on <span className="font-semibold text-ink capitalize">{dateLabel(dash.settings.rsvpBy)}</span>.
           </>
         ) : (
           <span className="font-semibold text-primary">RSVPs are switched off. Turn them back on in settings.</span>

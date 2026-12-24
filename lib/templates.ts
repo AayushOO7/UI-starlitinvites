@@ -9,7 +9,7 @@
 
 import type { ArtKind } from '@/components/art'
 import { addDays, dateLabel, pageToday, phToday, sampleShift, YEAR } from '@/lib/dates'
-import type { InvitationConfig, InvitationTheme, Look, PhotoShape } from '@/lib/invitations'
+import { occasionWords, type InvitationConfig, type InvitationTheme, type Look, type PhotoShape } from '@/lib/invitations'
 
 export type Occasion = 'debut' | 'wedding' | 'christening' | 'birthday' | 'parties'
 
@@ -326,15 +326,15 @@ const tracks: Track[] = [
 /** The common fields, with occasion-specific labels and limits. */
 function fields(o: { name: string; namePlaceholder: string; nameMax?: number; lineMax?: number; line: string; linePlaceholder: string; dress: string; message: string }): FieldDef[] {
   return [
-    { key: 'name', label: o.name, type: 'text', max: o.nameMax ?? 24, required: true, placeholder: o.namePlaceholder },
+    { key: 'name', label: o.name, type: 'text', max: o.nameMax ?? 32, required: true, placeholder: o.namePlaceholder },
     { key: 'line', label: o.line, type: 'text', max: o.lineMax ?? 32, required: true, placeholder: o.linePlaceholder },
     { key: 'date', label: 'date', type: 'date', required: true, help: 'a date in the future' },
     { key: 'time', label: 'start time', type: 'time', required: true },
-    { key: 'venue', label: 'venue', type: 'text', max: 40, required: true, placeholder: 'e.g. The Manila Hotel' },
+    { key: 'venue', label: 'venue', type: 'text', max: 60, required: true, placeholder: 'e.g. The Manila Hotel' },
     { key: 'mapLink', label: 'map link (optional)', type: 'url', required: false, placeholder: 'paste a Google Maps link', help: 'we’ll make one from the venue if you skip this' },
     { key: 'message', label: 'a short message', type: 'longtext', max: 180, required: false, placeholder: o.message },
     { key: 'rsvpBy', label: 'RSVP deadline', type: 'date', required: true, help: 'on or before the party' },
-    { key: 'dressCode', label: 'dress code', type: 'text', max: 24, required: false, placeholder: o.dress },
+    { key: 'dressCode', label: 'dress code', type: 'text', max: 40, required: false, placeholder: o.dress },
   ]
 }
 
@@ -852,7 +852,7 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
       timeLabel: timeLabel(time),
       venue: { name: d.fields.venue || 'venue to follow', address: '', mapsQuery: d.fields.venue || 'Manila', mapLink: d.fields.mapLink },
     },
-    rsvp: { deadline: `${d.fields.rsvpBy || date}T23:59:00+08:00`, deadlineLabel: dateLabel(d.fields.rsvpBy || date).split(' · ')[1], maxPartySize: 4, hostContact: 'the family' },
+    rsvp: { deadline: `${d.fields.rsvpBy || date}T23:59:00+08:00`, deadlineLabel: dateLabel(d.fields.rsvpBy || date).split(' · ')[1].replace(/\b[a-z]/g, (c) => c.toUpperCase()), maxPartySize: 4, hostContact: occasionWords[t.occasion].hosts },
     password: { enabled: false, value: '' },
     web: {
       opener: t.opener,
@@ -880,7 +880,7 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
       gallery,
     },
     content: {
-      message: { text: d.fields.message, from: 'the family' },
+      message: { text: d.fields.message, from: t.occasion === 'wedding' ? name : t.occasion === 'parties' ? 'your hosts' : 'the family' },
       galleryEyebrow: t.wording.galleryEyebrow,
       listsHeading: t.wording.listsHeading,
       lists: lists.map((l) => ({ key: l.key, label: d.lists[l.key].label || l.label, intro: d.lists[l.key].hint, names: d.lists[l.key].names.filter(Boolean) })),

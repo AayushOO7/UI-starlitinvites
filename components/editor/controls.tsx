@@ -220,6 +220,11 @@ function ListEditor({ template, draft, onUpdate }: Pick<Props, 'template' | 'dra
     ;[next[i], next[j]] = [next[j], next[i]]
     set(next)
   }
+  // Names still exactly as in our sample aren't theirs: pasting a list replaces them.
+  const sample = template.sample.lists[active] ?? []
+  const isSample = names.length > 0 && names.length === sample.length && names.every((n, i) => n === sample[i])
+  const kept = isSample ? [] : names.filter(Boolean)
+  const room = def.max - kept.length
   const pasted = paste.split(/\r?\n|,/).map((x) => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean)
 
   return (
@@ -370,17 +375,27 @@ function ListEditor({ template, draft, onUpdate }: Pick<Props, 'template' | 'dra
                     placeholder={'Lolo Ramon\nTito Jun\nKuya Migs'}
                     className="mt-2 w-full rounded-xl border border-ink/15 bg-paper px-3 py-2 text-base outline-none focus:border-ink"
                   />
+                  <p className="mt-1.5 text-sm" aria-live="polite">
+                    {pasted.length > room ? (
+                      <span className="text-primary">
+                        This list holds {def.max}. {pasted.length - Math.max(0, room)} {pasted.length - room === 1 ? 'name won’t' : 'names won’t'} fit.
+                      </span>
+                    ) : isSample && pasted.length > 0 ? (
+                      <span className="text-muted-foreground">Our sample names will be replaced.</span>
+                    ) : null}
+                  </p>
                   <button
                     type="button"
-                    disabled={!pasted.length}
+                    disabled={!pasted.length || room < 1}
                     onClick={() => {
-                      set([...names.filter(Boolean), ...pasted])
-                      setPaste('')
-                      setPasteOpen(false)
+                      set([...kept, ...pasted])
+                      // nobody's tito goes missing: names that don't fit stay in the box
+                      setPaste(pasted.slice(room).join('\n'))
+                      setPasteOpen(pasted.length > room)
                     }}
                     className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-paper disabled:opacity-40"
                   >
-                    <Check className="size-4" aria-hidden="true" /> add {pasted.length ? Math.min(def.max - names.filter(Boolean).length, pasted.length) : ''} names
+                    <Check className="size-4" aria-hidden="true" /> add {pasted.length ? Math.max(0, Math.min(room, pasted.length)) : ''} names
                   </button>
                 </div>
               )}

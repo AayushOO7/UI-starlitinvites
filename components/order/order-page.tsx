@@ -275,9 +275,9 @@ function Delivered({
 /** "sunday · 14 february 2027" → "Sunday, 14 February 2027" (for messages guests read). */
 const niceDate = (iso: string) => dateLabel(iso).replace(' · ', ', ').replace(/\b[a-z]/g, (c) => c.toUpperCase())
 
-function inviteMessage(title: string, slug: string, draft: Draft) {
+function inviteMessage(title: string, slug: string, draft: Draft, occasion: Template['occasion']) {
   const when = draft.fields.date ? ` on ${niceDate(draft.fields.date)}` : ''
-  return `You’re invited to ${title}${when}! ✦\nOpen your invitation and RSVP in a few taps: https://${siteHost}/${slug}`
+  return `You’re invited to ${title}${occasion === 'wedding' ? '’s wedding' : ''}${when}! ✦\nOpen your invitation and RSVP in a few taps: https://${siteHost}/${slug}`
 }
 
 function ShareKit({
@@ -298,7 +298,7 @@ function ShareKit({
   copy: (text: string, msg: string) => void
 }) {
   const url = `https://${siteHost}/${slug}`
-  const [message, setMessage] = useState(() => inviteMessage(title, slug, draft))
+  const [message, setMessage] = useState(() => inviteMessage(title, slug, draft, template.occasion))
   const [canShare, setCanShare] = useState(false)
   useEffect(() => setCanShare(typeof navigator !== 'undefined' && 'share' in navigator), [])
   const enc = encodeURIComponent(message)
@@ -409,7 +409,7 @@ function ShareKit({
                   <Art kind={draft.photos.hero?.art ?? template.cover} initial={initialsOf(draft.fields.name)} />
                 )}
                 <div className="absolute inset-x-[18%] bottom-[10%] rounded-md bg-card/95 px-3 py-2 text-center shadow-md">
-                  <p className="truncate text-[clamp(1.1rem,7cqw,1.8rem)] leading-tight">
+                  <p className="text-balance text-[clamp(1.1rem,7cqw,1.8rem)] leading-tight">
                     <NameText name={draft.fields.name || 'Your Name'} style={template.look.name} />
                   </p>
                 </div>
@@ -578,11 +578,12 @@ function Face({ thumb, ratio, className, withQr, playing, children }: { thumb: T
         </div>
       )}
       <div className="absolute inset-x-[10%] bottom-[8%] rounded-md bg-card/95 px-[5cqw] py-[4cqw] text-center shadow-md">
-        <p className="truncate text-[clamp(0.4rem,4cqw,0.6rem)] font-semibold uppercase tracking-[0.2em] text-primary">{template.wording.kicker}</p>
-        <p className="truncate text-[clamp(0.9rem,10cqw,1.8rem)] leading-tight">
+        <p className="text-balance text-[min(3.4cqw,0.6rem)] font-semibold uppercase leading-tight tracking-[0.12em] text-primary">{template.wording.kicker}</p>
+        {/* a long name takes two lines: it must never be cut off on the file they paid for */}
+        <p className={cn('text-balance leading-tight', (draft.fields.name || '').length > 16 ? 'text-[min(8.5cqw,1.5rem)]' : 'text-[min(10cqw,1.8rem)]')}>
           <NameText name={draft.fields.name || 'Your Name'} style={template.look.name} />
         </p>
-        <p className="truncate text-[clamp(0.4rem,3.6cqw,0.6rem)] uppercase tracking-[0.15em] text-muted-foreground">{dateLabel(draft.fields.date)}</p>
+        <p className="text-[min(3.2cqw,0.6rem)] uppercase tracking-[0.08em] text-muted-foreground">{dateLabel(draft.fields.date)}</p>
       </div>
       {withQr && (
         <span className="absolute right-[5%] top-[5%] size-[16%] rounded bg-white p-[1.5%] text-ink">

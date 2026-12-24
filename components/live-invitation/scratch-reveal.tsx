@@ -204,7 +204,7 @@ export function ScratchReveal({ config, reduced }: { config: InvitationConfig; r
 
         {/* the date, under the foil */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pb-[16%]" aria-live="polite">
-          <p className={cn('text-[0.68rem] font-semibold uppercase tracking-[0.3em] text-primary', rise(0))} style={{ transitionDelay: revealed ? '350ms' : '0ms' }}>
+          <p className={cn('text-[0.8125rem] font-semibold uppercase tracking-[0.26em] text-primary', rise(0))} style={{ transitionDelay: revealed ? '350ms' : '0ms' }}>
             {weekday}
           </p>
           <p className={cn('mt-1 font-serif text-[4.5rem] leading-none tabular-nums', rise(0))} style={{ ...serifDisplay, transitionDelay: revealed ? '480ms' : '0ms' }}>
@@ -213,7 +213,7 @@ export function ScratchReveal({ config, reduced }: { config: InvitationConfig; r
           <p className={cn('-mt-1 font-script text-[2.1rem] leading-tight', rise(0))} style={{ transitionDelay: revealed ? '620ms' : '0ms' }}>
             {MONTHS[m - 1]}
           </p>
-          <p className={cn('mt-0.5 text-[0.7rem] uppercase tracking-[0.22em] text-muted-foreground', rise(0))} style={{ transitionDelay: revealed ? '760ms' : '0ms' }}>
+          <p className={cn('mt-0.5 text-[0.8125rem] uppercase tracking-[0.16em] text-muted-foreground', rise(0))} style={{ transitionDelay: revealed ? '760ms' : '0ms' }}>
             {y} · {config.event.timeLabel}
           </p>
         </div>

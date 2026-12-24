@@ -70,7 +70,7 @@ export function Eyebrow({ children, tone = 'light', className }: { children: Rea
   return (
     <p
       className={cn(
-        'inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em]',
+        'inline-flex items-center gap-2 text-[0.8125rem] font-semibold uppercase tracking-[0.2em]',
         tone === 'light' ? 'text-primary' : 'text-foil',
         className,
       )}

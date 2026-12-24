@@ -161,7 +161,7 @@ flowchart TD
   - the order code, with "Type this in the GCash message",
   - short step-by-step help with screenshots.
 - **FR-26:** After paying, the customer taps **"I've paid: send screenshot on Messenger"**:
-  - It opens the FB page's chat via `m.me/<page>?text=<pre-filled message>`. The message contains the order code, amount, order link, and "Attaching my GCash screenshot".
+  - It opens the FB page's chat via `m.me/<page>?text=<pre-filled message>`. The message contains the order code, name, what was ordered, amount, order link, and "Attaching my GCash screenshot".
   - **"Copy message" fallback:** copies the text first, then opens Messenger, in case the pre-fill doesn't appear on some devices.
   - The customer attaches the GCash screenshot in the chat and sends.
   - Tapping the button moves the order to **awaiting verification**.

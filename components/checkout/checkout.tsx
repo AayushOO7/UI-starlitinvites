@@ -302,15 +302,15 @@ export function Checkout({ template }: { template: Template }) {
               <Box on={form.consent} />
               <span className="text-sm leading-relaxed">
                 I agree to the{' '}
-                <a href="/ph/legal/terms" className="font-semibold underline decoration-foil decoration-2 underline-offset-4">
+                <a href="/ph/legal/terms" target="_blank" className="font-semibold underline decoration-foil decoration-2 underline-offset-4">
                   terms
                 </a>
                 ,{' '}
-                <a href="/ph/legal/refunds" className="font-semibold underline decoration-foil decoration-2 underline-offset-4">
+                <a href="/ph/legal/refunds" target="_blank" className="font-semibold underline decoration-foil decoration-2 underline-offset-4">
                   refund policy
                 </a>{' '}
                 and{' '}
-                <a href="/ph/legal/privacy" className="font-semibold underline decoration-foil decoration-2 underline-offset-4">
+                <a href="/ph/legal/privacy" target="_blank" className="font-semibold underline decoration-foil decoration-2 underline-offset-4">
                   privacy policy
                 </a>
                 .

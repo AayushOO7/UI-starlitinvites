@@ -61,7 +61,7 @@ export function PasswordGate({ config, onUnlock }: { config: InvitationConfig; o
           />
         </label>
         <p id="pw-help" aria-live="polite" className="mt-2 min-h-5 text-sm text-primary">
-          {wrong ? 'That’s not it. Check the message from the family.' : ''}
+          {wrong ? 'That’s not it. Check the message that came with the link.' : ''}
         </p>
         <button
           type="submit"

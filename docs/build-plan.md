@@ -10,6 +10,7 @@ Update this table at the end of every task. It is the one place to look.
 |---|---|---|---|---|
 | – | Customer screens (prototype) | Click through the whole site with sample data | – | **Done** (2026-12-01) |
 | 0 | Safe base | Trust that a change can't quietly break the site | 31 Dec | **Done** (2026-12-24) |
+| 0b | The eight users | See the site through the people who'll use it, and fix what lets them down | before Section 1 | **Waiting for the founder**: walked, scored, small fixes done |
 | 1 | Prove the files | Download a real image, reel and PDF of one design | 7 Jan | Not started |
 | 2 | Database and admin | Log in and change a price or hide a design without code | 17 Jan | Not started |
 | 3 | Orders and payment | Place a real order and approve it from the admin | 31 Jan | Not started |
@@ -35,7 +36,7 @@ Update this table at the end of every task. It is the one place to look.
 | Data | None is real. 12 files keep it only in the visitor's browser |
 | Payment, files, links, replies | Pretend. Downloads show a message instead of a file |
 | Admin | Doesn't exist |
-| Automated tests | 159 rule tests and 284 browser tests, on GitHub at every push. Type errors stop a build |
+| Automated tests | 164 rule tests and 308 browser tests, on GitHub at every push. Type errors stop a build |
 | Dashboard settings | Password, "RSVPs off", deadline, party limit and custom questions don't reach the guest page yet |
 | Real phones | Not tested. All checks so far were in a desktop browser at phone size |
 
@@ -63,6 +64,19 @@ Small, but it makes every later section faster.
 - [x] The checks run with one command (`pnpm check`, about 5 minutes)
 
 **What was built:** see "Checks" in `CLAUDE.md`. They test the prototype; every later section adds its own (real payments, files, replies).
+
+## Section 0b: The eight users (added 2026-12-24)
+
+The founder asked to test as real people, per event, for the Philippines, and to fix problems before customers meet them. Who they are and what each event needs: `docs/users.md`. What they found: `docs/user-review.md`.
+
+- [x] The users and event checklists are written down (the partner still has to correct them)
+- [x] Every journey walked as each person, phone and computer, and scored
+- [x] One ranked list, small things fixed, date hidden on the openings
+- [ ] The founder approves which bigger changes to build
+- [ ] Approved changes built, every journey walked again, scores compared
+- [ ] No "must" missing for any event (event fit 4 or higher for every host)
+
+Their journeys run on GitHub at every push (`tests/e2e/users.spec.ts`). Each later section moves the same users onto the real thing: Section 3 Kat orders and the partner approves; Section 4 Kat gets her files; Section 5 Lola replies on one phone and Kat sees it on another.
 
 ## Section 1: Prove the files
 
@@ -223,7 +237,7 @@ Cut from the top. Never cut backups, security, payment checks or phone testing.
 | # | Question | Recommendation | Needed before |
 |---|---|---|---|
 | 1 | Launch with the 9 coded designs and build the no-code builder afterwards? This changes a decided rule. | **Approved 2026-12-24.** The partner can still edit prices, order and visibility. | Section 1 |
-| 2 | OK to add packages: Playwright, Vitest (0), Remotion (1), Payload, Postgres and storage tools (2)? | **Playwright and Vitest approved 2026-12-24.** Ask for the others when their section starts. | Section 0 |
+| 2 | OK to add packages: Playwright, Vitest (0), Remotion (1), Payload, Postgres and storage tools (2)? | **Playwright and Vitest approved 2026-12-24.** **Remotion approved the same day, for Section 1** (not installed yet). Ask for the others when their section starts. | Section 0 |
 | 3 | Bring back "Report this page"? The founder removed the link, but the plan needs a way to handle harmful pages. | Keep the link off invitations. Let people report through Messenger and give the admin a take-down button. | Section 5 |
 | 4 | US and Canada in Q1 2027? | Move until after the Philippine launch has real numbers. | Section 6 |
 | 5 | Site text in translation files from day one? It's written directly in the pages now. | Wait until the first non-English market. | Section 2 |
