@@ -320,6 +320,8 @@ Host     = { email, phone }
 - Catalog pages are cached and refreshed on publish (Next.js on-demand revalidation), so admin changes go live within seconds.
 
 ## 6. Build order (~11 weeks part-time; PH full launch ~early Mar 2027)
+> **Replaced on 2026-12-24 by `docs/build-plan.md`** (sections, checks and targets, starting from the finished screens). The table below is kept for reference.
+
 The admin template builder adds about a week, and the Live Invitation adds about two. After launch, the partner can add templates (including their Live Invitation setup) without the founder.
 
 | Week | Deliverable |
