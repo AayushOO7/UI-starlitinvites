@@ -271,16 +271,23 @@ for (const [design, long] of [['pina-and-promise', 'Maria Katrina & Jose Fernand
     const people = 'Engr. Reynaldo Villanueva & Dr. Maria Lorna Villanueva-Santos'.slice(0, 60)
     await seedDraft(page, { template: design, secondOn: true, lists: {}, fields: { name: long, line: 'are finally getting married today', hosts: people, hosts2: design === 'pina-and-promise' ? people : '', time: '10:30', endTime: '22:30', venue: place, secondName: 'the reception and dinner', secondTime: '17:30', secondVenue: place } })
     await page.goto(`/ph/create/${design}`)
-    for (const tab of ['Image', 'Reel', 'Print']) {
+    // Image and print: every line stays inside the gold frame. Reel: every scene, when it is on screen.
+    for (const [tab, seconds] of [['Image', 0], ['Print', 0], ['Reel', 7.5], ['Reel', 12.5], ['Reel', 17.5], ['Reel', 22.5]] as const) {
       await page.getByRole('tab', { name: tab }).click()
-      const spill = await page.evaluate(() => {
-        const venue = document.querySelector('button[aria-label="Edit the second place"], button[aria-label="Edit the time and venue"]')!
-        const card = venue.closest('.\\@container')!.getBoundingClientRect()
-        return [...venue.closest('.\\@container')!.querySelectorAll('button')]
-          .filter((b) => { const r = b.getBoundingClientRect(); return r.top < card.top || r.bottom > card.bottom || r.left < card.left - 1 || r.right > card.right + 1 })
-          .map((b) => b.getAttribute('aria-label'))
-      })
-      expect(spill, tab).toEqual([])
+      const { spill, seen } = await page.evaluate((at) => {
+        const shown = (b: Element) => getComputedStyle(b).visibility === 'visible' && b.getAttribute('aria-label') !== 'Edit the main photo'
+        const card = document.querySelector('button[aria-label="Edit the venue"], button[aria-label="Edit the time and venue"]')!.closest('.\\@container')!
+        if (at) for (const a of card.getAnimations({ subtree: true })) { a.pause(); a.currentTime = at * 1000 }
+        const frame = at ? card : [...card.querySelectorAll('span')].find((x) => /border-foil/.test(x.className) && /inset-\[/.test(x.className))!
+        const room = frame.getBoundingClientRect()
+        const lines = [...card.querySelectorAll('button')].filter(shown)
+        return {
+          seen: lines.length,
+          spill: lines.filter((b) => { const r = b.getBoundingClientRect(); return r.top < room.top || r.bottom > room.bottom || r.left < room.left - 1 || r.right > room.right + 1 }).map((b) => b.getAttribute('aria-label')),
+        }
+      }, seconds)
+      expect(seen, `${tab} ${seconds}: something to read`).toBeGreaterThan(0)
+      expect(spill, `${tab} ${seconds}`).toEqual([])
     }
   })
 }

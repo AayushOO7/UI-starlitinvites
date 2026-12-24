@@ -47,7 +47,17 @@ const unlockKey = (slug: string) => `starlit:unlocked:${slug}`
 // Plain sections (paper background) get a ✦ divider between them.
 const plain: SectionType[] = ['reveal', 'countdown', 'calendar', 'gallery', 'debutLists', 'entourage', 'venue', 'notes', 'gifts', 'faq', 'rsvp']
 
-export function LiveInvitation({ config, forceState }: { config: InvitationConfig; /** e.g. 'preview' from the editor */ forceState?: InvitationState }) {
+export function LiveInvitation({
+  config,
+  forceState,
+  sample,
+}: {
+  config: InvitationConfig
+  /** e.g. 'preview' from the editor */
+  forceState?: InvitationState
+  /** Our own example in the quick look: opens by itself without sound, no ribbon, links leave the frame. */
+  sample?: boolean
+}) {
   const reduced = useReducedMotion()
   const [state, setState] = useState<InvitationState>(forceState ?? 'live')
   const [phase, setPhase] = useState<Phase>(config.password.enabled ? 'gate' : 'opener')
@@ -122,10 +132,12 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
     setPhase('opener')
   }
 
+  // Browsers refuse sound without a tap, so a sample that opens by itself waits for the speaker button.
+  const silent = Boolean(sample) && run === 0
   const startOpening = useCallback(() => {
     setStarted(true)
-    music.start()
-  }, [music])
+    if (!silent) music.start()
+  }, [music, silent])
   const finishOpening = useCallback(() => {
     setStarted(true)
     setPhase('page')
@@ -180,7 +192,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
       case 'faq':
         return <Faq config={config} />
       case 'rsvp':
-        return <Rsvp key={`rsvp-${run}`} config={config} mode={rsvpMode} />
+        return <Rsvp key={`rsvp-${run}`} config={config} mode={rsvpMode} sample={sample} />
       case 'closing':
         return <Closing config={config} afterEvent={afterEvent} />
     }
@@ -189,7 +201,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
   const sections = visibleSections(config, state)
   // When the scratch reveal is on the page, the hero keeps the date a secret (no repeating it).
   const dateSecret = !afterEvent && config.web.reveal === 'scratch' && sections.some((s) => s.type === 'reveal')
-  const openerProps = { config, reduced, afterEvent, dateSecret, onStart: startOpening, onDone: finishOpening }
+  const openerProps = { config, reduced, afterEvent, dateSecret, auto: silent, onStart: startOpening, onDone: finishOpening }
 
   return (
     <div className="relative min-h-dvh text-ink" style={vars}>
@@ -242,7 +254,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
                 </div>
               )
             })}
-            <FooterCredit config={config} />
+            <FooterCredit config={config} framed={sample} />
           </div>
         </main>
         <aside className="hidden lg:block">
@@ -253,7 +265,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
       {/* the column's fixed layer: particles, preview ribbon, sticky reply button */}
       <div inert={sealed} className="pointer-events-none fixed inset-y-0 left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2">
         {onPage && <Particles style={config.web.particles} />}
-        {state === 'preview' && <PreviewRibbon />}
+        {state === 'preview' && !sample && <PreviewRibbon />}
         {onPage && rsvpMode === 'open' && !replied && (
           <a
             href="#rsvp"
@@ -277,7 +289,7 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
           <Opener key={`opener-${run}`} {...openerProps} />
         ))}
 
-      <StateSwitcher state={state} onChange={changeState} onReplay={replay} />
+      {!sample && <StateSwitcher state={state} onChange={changeState} onReplay={replay} />}
     </div>
   )
 }

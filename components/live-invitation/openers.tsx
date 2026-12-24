@@ -4,7 +4,7 @@ import { NameText } from '@/components/look'
 import { useEffect, useState } from 'react'
 import { isDark, occasionWords, type InvitationConfig } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
-import { serifDisplay } from './motion'
+import { serifDisplay, useAutoOpen } from './motion'
 
 // Full-screen openers (B2 §1, FR-53), after InviteReel's best: the screen IS the invitation.
 //   LetterOpener: a wax-sealed letter. Tap → seal cracks → flap swings up (liner shows) →
@@ -22,6 +22,8 @@ type OpenerProps = {
   afterEvent: boolean
   /** Keep the date for the scratch reveal further down. */
   dateSecret: boolean
+  /** Opens by itself after a moment (our samples). */
+  auto?: boolean
   onStart: () => void
   onDone: () => void
 }
@@ -29,7 +31,7 @@ type OpenerProps = {
 const EASE = 'cubic-bezier(0.6, 0, 0.2, 1)'
 const FADE_MS = 700
 
-function useOpener({ reduced, onStart, onDone, openMs }: Pick<OpenerProps, 'reduced' | 'onStart' | 'onDone'> & { openMs: number }) {
+function useOpener({ reduced, auto, onStart, onDone, openMs }: Pick<OpenerProps, 'reduced' | 'auto' | 'onStart' | 'onDone'> & { openMs: number }) {
   const [phase, setPhase] = useState<Phase>('closed')
 
   useEffect(() => {
@@ -55,9 +57,10 @@ function useOpener({ reduced, onStart, onDone, openMs }: Pick<OpenerProps, 'redu
   const open = () => {
     if (phase !== 'closed') return
     onStart()
-    navigator.vibrate?.(10)
+    if (!auto) navigator.vibrate?.(10)
     setPhase('opening')
   }
+  useAutoOpen(auto, open)
   const skip = () => {
     onStart()
     onDone()
@@ -126,8 +129,8 @@ function Seal({
       className={cn(
         'absolute inset-0 transition-[transform,opacity] motion-reduce:transition-none',
         side === 'l'
-          ? '[clip-path:polygon(0_0,54%_0,47%_30%,56%_55%,46%_78%,52%_100%,0_100%)]'
-          : '[clip-path:polygon(54%_0,100%_0,100%_100%,52%_100%,46%_78%,56%_55%,47%_30%)]',
+          ? '[clip-path:polygon(-25%_-25%,54%_-25%,54%_0,47%_30%,56%_55%,46%_78%,52%_100%,52%_130%,-25%_130%)]'
+          : '[clip-path:polygon(54%_-25%,125%_-25%,125%_130%,52%_130%,52%_100%,46%_78%,56%_55%,47%_30%,54%_0)]',
       )}
       style={{
         transform: cracked ? (side === 'l' ? 'translate(-38%, 20%) rotate(-24deg)' : 'translate(38%, 22%) rotate(20deg)') : 'none',
@@ -153,8 +156,8 @@ function Seal({
 
 const V = 56 // where the flap's point sits, in % of the screen height
 
-export function LetterOpener({ config, reduced, afterEvent, dateSecret, onStart, onDone }: OpenerProps) {
-  const { phase, open, skip, closed, opened } = useOpener({ reduced, onStart, onDone, openMs: 2600 })
+export function LetterOpener({ config, reduced, afterEvent, dateSecret, auto, onStart, onDone }: OpenerProps) {
+  const { phase, open, skip, closed, opened } = useOpener({ reduced, auto, onStart, onDone, openMs: 2600 })
   const { celebrant, event, theme } = config
   const words = occasionWords[config.occasion]
   // dark envelopes (Christmas red, midnight, sage…) need light writing
@@ -265,7 +268,7 @@ export function LetterOpener({ config, reduced, afterEvent, dateSecret, onStart,
         )}
         style={{ top: `calc(${V}% + 3.6rem)` }}
       >
-        tap the seal to open
+        {auto ? 'opening…' : 'tap the seal to open'}
       </p>
 
       <button type="button" onClick={open} disabled={!closed} className="absolute inset-0 z-[55] cursor-pointer">
@@ -287,16 +290,27 @@ const petals = Array.from({ length: 12 }, (_, i) => ({
 
 function Door({ side, opened, theme }: { side: 'left' | 'right'; opened: boolean; theme: InvitationConfig['theme'] }) {
   return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        'paper-grain absolute inset-y-0 w-1/2 [backface-visibility:hidden] motion-reduce:transition-none',
-        side === 'left' ? 'left-0 origin-left' : 'right-0 origin-right',
-      )}
+    <DoorLeaf
+      side={side}
+      theme={theme}
+      className="motion-reduce:transition-none"
       style={{
-        backgroundColor: theme.envelope,
         transform: opened ? `rotateY(${side === 'left' ? -112 : 112}deg)` : 'rotateY(0deg)',
         transition: opened ? `transform 1600ms ${EASE} 350ms` : 'none',
+      }}
+    />
+  )
+}
+
+/** One arched capiz door. The opener and the reel each bring their own movement. */
+export function DoorLeaf({ side, theme, className, style }: { side: 'left' | 'right'; theme: InvitationConfig['theme']; className?: string; style?: React.CSSProperties }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn('paper-grain absolute inset-y-0 w-1/2 [backface-visibility:hidden]', side === 'left' ? 'left-0 origin-left' : 'right-0 origin-right', className)}
+      style={{
+        ...style,
+        backgroundColor: theme.envelope,
         boxShadow: side === 'left' ? 'inset -10px 0 24px -12px oklch(0.15 0.02 160 / 0.6)' : 'inset 10px 0 24px -12px oklch(0.15 0.02 160 / 0.6)',
       }}
     >
@@ -327,8 +341,8 @@ function Door({ side, opened, theme }: { side: 'left' | 'right'; opened: boolean
   )
 }
 
-export function DoorsOpener({ config, reduced, afterEvent, dateSecret, onStart, onDone }: OpenerProps) {
-  const { phase, open, skip, closed, opened } = useOpener({ reduced, onStart, onDone, openMs: 2900 })
+export function DoorsOpener({ config, reduced, afterEvent, dateSecret, auto, onStart, onDone }: OpenerProps) {
+  const { phase, open, skip, closed, opened } = useOpener({ reduced, auto, onStart, onDone, openMs: 2900 })
   const { celebrant, event, theme } = config
 
   return (
@@ -395,7 +409,7 @@ export function DoorsOpener({ config, reduced, afterEvent, dateSecret, onStart, 
           closed ? 'opacity-100 motion-safe:animate-pulse' : 'opacity-0',
         )}
       >
-        tap to open the doors
+        {auto ? 'opening…' : 'tap to open the doors'}
       </p>
 
       <button type="button" onClick={open} disabled={!closed} className="absolute inset-0 z-[55] cursor-pointer">

@@ -11,7 +11,7 @@ Update this table at the end of every task. It is the one place to look.
 | – | Customer screens (prototype) | Click through the whole site with sample data | – | **Done** (2026-12-01) |
 | 0 | Safe base | Trust that a change can't quietly break the site | 31 Dec | **Done** (2026-12-24) |
 | 0b | The eight users | See the site through the people who'll use it, and fix what lets them down | before Section 1 | **Done** 2026-12-24, except the partner's corrections |
-| 1 | Prove the files | Download a real image, reel and PDF of one design | 7 Jan | Not started |
+| 1 | Prove the files | Download a real image, reel and PDF of one design | 7 Jan | **Built** 2026-12-24. Waiting for the phone test (founder) and the print test (partner) |
 | 2 | Database and admin | Log in and change a price or hide a design without code | 17 Jan | Not started |
 | 3 | Orders and payment | Place a real order and approve it from the admin | 31 Jan | Not started |
 | 4 | Files for every design | Approve an order and get its files within 3 minutes | 14 Feb | Not started |
@@ -36,7 +36,7 @@ Update this table at the end of every task. It is the one place to look.
 | Data | None is real. 12 files keep it only in the visitor's browser |
 | Payment, files, links, replies | Pretend. Downloads show a message instead of a file |
 | Admin | Doesn't exist |
-| Automated tests | 199 rule tests and 328 browser tests, on GitHub at every push. Type errors stop a build |
+| Automated tests | 203 rule tests and 360 browser tests, on GitHub at every push. Type errors stop a build |
 | Dashboard settings | Password, "RSVPs off", deadline, party limit and custom questions don't reach the guest page yet |
 | Real phones | Not tested. All checks so far were in a desktop browser at phone size |
 
@@ -88,18 +88,25 @@ Take one design, **Capiz at Dusk**, and make the real files a customer would get
 - Print: 5×7 PDF, 300 DPI, with bleed.
 - Test with a long name, a short name, and the customer's own photo.
 
-**Why it's risky:** our artwork moves with browser (CSS) animations. Video tools need every frame calculated, so the movement has to be rebuilt. Better to learn this on one design than on nine.
+**Why it was risky:** our artwork moves with browser (CSS) animations, and video tools need every frame calculated. We expected to rebuild the movement for each design. **We don't have to:** the browser can hold every animation at an exact moment, so the file maker uses the same drawing as the editor.
+
+**How it works:** `components/files/` draws the image, reel and print. The editor, the quick look, the order page and the file maker (`files/`, run with `pnpm files`) all use it. `pnpm files --draft my-draft.json` makes the four files for any saved draft.
 
 **Done when**
-- [ ] The files match the editor preview side by side
+- [x] The files match the editor preview side by side (same code; compared 2026-12-24)
 - [ ] The reel plays inline when sent in Messenger and Viber
 - [ ] The partner prints the PDF at a local shop and is happy with it
-- [ ] The QR code on the print scans
-- [ ] We know how long one order takes to make
+- [x] The QR code scans: two separate QR readers read it from the image, story and PDF (try it again on the printed card)
+- [x] We know how long one order takes to make: **about 1 min 40 s** on a 4-core machine (reel 90 s, each image and the PDF under 1 s, plus 3–15 s to start, once per release). The promise is 3 minutes
+- [x] Long name, short name, two places and the customer's own photo all fit, on all 9 designs
 
-**Then decide:** how designs are stored, how long the other 8 will take, and whether the target dates still hold.
-
-**Needs from the founder:** OK to add Remotion; one music track we have the rights to.
+**What we learned, for the decisions after this section:**
+- **The other 8 designs already make files**, with their own colours, artwork, lettering and opening. Section 4 is mostly the waiting line, storage and downloads now.
+- **How designs are stored:** proposed: a design stays code (artwork, opening) plus settings (words, colours, lists) that Section 2 moves into the database.
+- **Dates:** Section 4 looks smaller than planned, so the target dates can stay as they are.
+- **Music:** `files/public/waltz.mp3` is our own tune (`scripts/make-music.mjs`), so there are no rights to buy. Real tracks per mood can replace it. All reels use this one until then.
+- **Remotion** is free for a company of up to 3 people. Check the licence again before a fourth person joins.
+- **Still to polish:** the house on Open Doors sits low, so the words cover it in the reel; the PDF is RGB (fine for a digital print shop, ask the shop if they want CMYK).
 
 ## Section 2: Database and admin
 

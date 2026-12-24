@@ -1,6 +1,8 @@
 import Image from 'next/image'
 import { CreateButton } from '@/components/create-sheet'
 import { LiveInvitationDemo } from '@/components/live-invitation-demo'
+import { Play } from 'lucide-react'
+import { QuickLookButton } from '@/components/quick-look/button'
 import { ReelPlayer } from '@/components/reel-player'
 import { beaDate, dateLabel } from '@/lib/dates'
 import { completeSaving } from '@/lib/pricing'
@@ -27,12 +29,13 @@ export function Hero() {
           </p>
           <div id="hero-cta" className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <CreateButton className="w-full sm:w-auto" />
-            <a
-              href="/ph/templates"
-              className="inline-flex min-h-13 items-center justify-center rounded-full px-5 font-semibold underline decoration-foil decoration-2 underline-offset-[6px] hover:text-primary"
+            <QuickLookButton
+              slug="blush-letter"
+              label="See a sample invitation"
+              className="inline-flex min-h-13 items-center justify-center gap-2.5 rounded-full border-2 border-ink px-6 font-semibold transition-colors hover:bg-ink hover:text-paper"
             >
-              see the designs
-            </a>
+              <Play className="size-3.5 fill-primary text-primary" aria-hidden="true" /> see a sample
+            </QuickLookButton>
           </div>
           <p className="mt-5 text-sm text-muted-foreground">
             launch price · save ₱{completeSaving} · pay with GCash
@@ -71,7 +74,11 @@ export function Hero() {
 
           <ReelPlayer className="absolute -bottom-1 left-[4%] w-[40%] -rotate-[4deg] sm:-bottom-3 sm:left-[3%] sm:w-[25%]" />
 
-          <LiveInvitationDemo className="absolute bottom-0 right-[4%] z-10 w-[46%] rotate-[2deg] sm:w-[31%]" />
+          <div className="absolute bottom-0 right-[4%] z-10 w-[46%] rotate-[2deg] sm:w-[31%]">
+            <LiveInvitationDemo />
+            {/* tapping the phone opens the real thing; its pause button stays on top */}
+            <QuickLookButton slug="blush-letter" label="Open this invitation" className="absolute inset-0 z-10 rounded-[2rem]" />
+          </div>
 
           <p className="absolute left-3 top-4 -rotate-[4deg] rounded-sm bg-card px-3 py-2 font-serif text-sm italic shadow-md sm:left-auto sm:right-6 sm:top-6 sm:rotate-[5deg]">
             a link for the GC,

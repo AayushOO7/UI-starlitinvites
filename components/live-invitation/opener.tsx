@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Envelope } from '@/components/envelope'
 import type { InvitationConfig } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
-import { serifDisplay } from './motion'
+import { serifDisplay, useAutoOpen } from './motion'
 
 // The one-tap opener (B2 §1): a wax-seal envelope on a starry night. The tap starts the music,
 // cracks the seal and lifts the card out (the shared <Envelope>), then the whole layer fades into
@@ -23,6 +23,7 @@ export function Opener({
   reduced,
   afterEvent,
   dateSecret,
+  auto,
   onStart,
   onDone,
 }: {
@@ -31,6 +32,8 @@ export function Opener({
   afterEvent: boolean
   /** Keep the date for the scratch reveal further down. */
   dateSecret: boolean
+  /** Opens by itself after a moment (our samples). */
+  auto?: boolean
   /** Fires on the tap (start the music here: browsers need a user gesture). */
   onStart: () => void
   /** Fires once the opener has faded out. */
@@ -65,6 +68,8 @@ export function Opener({
     onStart()
     setPhase('opening')
   }
+
+  useAutoOpen(auto, open)
 
   const skip = () => {
     onStart()
@@ -138,7 +143,7 @@ export function Opener({
             phase === 'closed' ? 'opacity-100 motion-safe:animate-pulse' : 'opacity-0',
           )}
         >
-          tap to open · music on
+          {auto ? 'opening…' : 'tap to open · music on'}
         </p>
       </div>
 

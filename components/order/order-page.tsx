@@ -30,7 +30,10 @@ import { Art } from '@/components/art'
 import { FlowHeader } from '@/components/flow-header'
 import { ConfettiBurst } from '@/components/live-invitation/motion'
 import { Sparkle } from '@/components/motifs'
-import { QrCode } from '@/components/qr-code'
+import { ImageFace, PrintFace } from '@/components/files/faces'
+import { ReelFace } from '@/components/files/reel'
+import { FileModeContext } from '@/components/files/shared'
+import { siteLink } from '@/components/qr-code'
 import { themeStyle } from '@/lib/invitations'
 import {
   findOrderByLink,
@@ -195,7 +198,7 @@ function Delivered({
   const title = titleOf(template, name)
   const files = order.product === 'complete' ? (['image', 'reel', 'print'] as const) : order.product === 'image' ? (['image'] as const) : order.product === 'reel' ? (['reel'] as const) : ([] as const)
   const ready = order.product === 'complete' ? 'your set is ready' : order.product === 'live' ? 'your invitation is live' : order.product === 'image' ? 'your image is ready' : 'your reel is ready'
-  const thumb = { template, draft, theme, initial: initialsOf(name) }
+  const thumb = { template, draft, theme, link: live ? `${siteLink}/${order.slug ?? ''}` : null }
 
   return (
     <main className="mx-auto max-w-6xl px-5 md:px-8">
@@ -563,47 +566,7 @@ function Upgrade({ order }: { order: Order }) {
 
 /* ─── files ────────────────────────────────────────────────────────────── */
 
-type Thumb = { template: Template; draft: Draft; theme: ReturnType<typeof paletteOf>['theme']; initial: string }
-
-function Face({ thumb, ratio, className, withQr, playing, children }: { thumb: Thumb; ratio: string; className?: string; withQr?: boolean; playing?: boolean; children?: React.ReactNode }) {
-  const { template, draft, theme, initial } = thumb
-  const hero = draft.photos.hero
-  const second = secondStop(template, draft)
-  const hosts = hostNames(draft)
-  return (
-    <div style={themeStyle(theme)} className={cn('@container relative overflow-hidden bg-paper text-ink shadow-md ring-1 ring-ink/10', ratio, className)}>
-      {hero?.src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- device photo (data URL)
-        <img src={hero.src} alt="" className={cn('absolute inset-0 size-full object-cover', playing && 'animate-kenburns')} />
-      ) : (
-        <div className={cn('absolute inset-0', playing && 'animate-kenburns')}>
-          <Art kind={hero?.art ?? template.cover} initial={initial} />
-        </div>
-      )}
-      <div className="absolute inset-x-[10%] bottom-[8%] rounded-md bg-card/95 px-[5cqw] py-[4cqw] text-center shadow-md">
-        <p className="text-balance text-[min(3.4cqw,0.6rem)] font-semibold uppercase leading-tight tracking-[0.12em] text-primary">{template.occasion === 'wedding' && hosts.length ? 'you’re invited' : template.wording.kicker}</p>
-        {/* a long name takes two lines: it must never be cut off on the file they paid for */}
-        <p className={cn('text-balance leading-tight', (draft.fields.name || '').length > 16 ? 'text-[min(8.5cqw,1.5rem)]' : 'text-[min(10cqw,1.8rem)]')}>
-          <NameText name={draft.fields.name || 'Your Name'} style={template.look.name} />
-        </p>
-        <p className="text-[min(3.2cqw,0.6rem)] uppercase tracking-[0.08em] text-muted-foreground">{dateLabel(draft.fields.date)}</p>
-        <p className="mt-[1cqw] text-balance font-serif text-[min(3.6cqw,0.7rem)] italic leading-tight">{[timeRange(draft.fields), draft.fields.venue].filter(Boolean).join(' · ')}</p>
-        {second && <p className="text-balance font-serif text-[min(3.4cqw,0.66rem)] italic leading-tight">then {[second.label, second.time, second.venue].filter(Boolean).join(' · ')}</p>}
-        {hosts.length > 0 && (
-          <p className="mt-[1cqw] text-balance text-[min(3cqw,0.6rem)] leading-tight text-muted-foreground">
-            {eventWords[template.occasion].hostsLine} {hosts.join(' · ')}
-          </p>
-        )}
-      </div>
-      {withQr && (
-        <span className="absolute right-[5%] top-[5%] size-[16%] rounded bg-white p-[1.5%] text-ink">
-          <QrCode />
-        </span>
-      )}
-      {children}
-    </div>
-  )
-}
+type Thumb = { template: Template; draft: Draft; theme: ReturnType<typeof paletteOf>['theme']; link: string | null }
 
 function DownloadButton({ label, meta, onClick }: { label: string; meta: string; onClick: () => void }) {
   return (
@@ -619,6 +582,17 @@ function DownloadButton({ label, meta, onClick }: { label: string; meta: string;
   )
 }
 
+/** The customer's own files, drawn by the same code that makes the real ones. */
+function FileFrame({ thumb, className, children }: { thumb: Thumb; className?: string; children: React.ReactNode }) {
+  return (
+    <FileModeContext.Provider value={{ plain: true, clean: true, link: thumb.link }}>
+      <div style={themeStyle(thumb.theme)} className={cn('overflow-hidden rounded-lg shadow-md ring-1 ring-ink/10', className)}>
+        {children}
+      </div>
+    </FileModeContext.Provider>
+  )
+}
+
 function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' | 'print'; thumb: Thumb; withQr: boolean; onDownload: (what: string) => void }) {
   const [playing, setPlaying] = useState(false)
 
@@ -630,12 +604,16 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
           <h3 className="font-serif text-xl">invitation image</h3>
         </header>
         <div className="mt-4 flex items-end justify-center gap-4 rounded-2xl bg-kraft/50 p-5">
-          <Face thumb={thumb} ratio="aspect-[4/5]" className="w-[44%] rounded-lg" withQr={withQr} />
-          <Face thumb={thumb} ratio="aspect-[9/16]" className="w-[30%] rounded-lg" withQr={withQr} />
+          <FileFrame thumb={thumb} className="w-[44%]">
+            <ImageFace template={thumb.template} draft={thumb.draft} />
+          </FileFrame>
+          <FileFrame thumb={thumb} className="w-[30%]">
+            <ImageFace template={thumb.template} draft={thumb.draft} story />
+          </FileFrame>
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <DownloadButton label="feed · 4:5" meta="PNG · 1.4 MB" onClick={() => onDownload('the feed image')} />
-          <DownloadButton label="story · 9:16" meta="PNG · 1.9 MB" onClick={() => onDownload('the story image')} />
+          <DownloadButton label="feed · 4:5" meta="PNG · 0.8 MB" onClick={() => onDownload('the feed image')} />
+          <DownloadButton label="story · 9:16" meta="PNG · 1.3 MB" onClick={() => onDownload('the story image')} />
         </div>
         {!withQr && <p className="mt-3 text-xs text-muted-foreground">With a small “made with starlitinvites.com” credit in the corner.</p>}
       </article>
@@ -656,10 +634,8 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
             aria-label={playing ? 'Pause the reel' : 'Play the reel'}
             className="relative w-[38%] shrink-0 overflow-hidden rounded-xl"
           >
-            <Face thumb={thumb} ratio="aspect-[9/16]" className="w-full rounded-xl" withQr={withQr} playing={playing}>
-              <span className="absolute inset-x-[6%] top-[4%] h-[3px] overflow-hidden rounded-full bg-paper/50">
-                {playing && <span className="animate-reel-progress block h-full bg-paper" />}
-              </span>
+            <FileFrame thumb={thumb} className="rounded-xl">
+              <ReelFace template={thumb.template} draft={thumb.draft} playing={playing} />
               <span className={cn('absolute inset-0 grid place-items-center transition-opacity', playing ? 'opacity-0' : 'opacity-100')}>
                 <span className="grid size-12 place-items-center rounded-full bg-ink/70 text-paper backdrop-blur-sm">
                   <Play className="ml-0.5 size-5" aria-hidden="true" />
@@ -670,7 +646,7 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
                   <Pause className="size-3.5" aria-hidden="true" />
                 </span>
               )}
-            </Face>
+            </FileFrame>
           </button>
           <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
             <div className="rounded-2xl bg-foil/15 p-3 text-sm">
@@ -681,7 +657,7 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
           </div>
         </div>
         <div className="mt-4">
-          <DownloadButton label="reel" meta="MP4 · 8.2 MB" onClick={() => onDownload('the reel')} />
+          <DownloadButton label="reel" meta="MP4 · 6 MB" onClick={() => onDownload('the reel')} />
         </div>
       </article>
     )
@@ -698,11 +674,13 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
           {['left-0 top-0 border-l border-t', 'right-0 top-0 border-r border-t', 'left-0 bottom-0 border-l border-b', 'right-0 bottom-0 border-r border-b'].map((c) => (
             <span key={c} aria-hidden="true" className={cn('absolute size-3 border-ink/40', c)} />
           ))}
-          <Face thumb={thumb} ratio="aspect-[5/7]" className="w-full" withQr={withQr} />
+          <FileFrame thumb={thumb} className="rounded-none">
+            <PrintFace template={thumb.template} draft={thumb.draft} className="w-full" />
+          </FileFrame>
         </div>
       </div>
       <div className="mt-4">
-        <DownloadButton label="5×7 in, with bleed" meta="PDF · 3.1 MB" onClick={() => onDownload('the print PDF')} />
+        <DownloadButton label="5×7 in, with bleed" meta="PDF · 0.3 MB" onClick={() => onDownload('the print PDF')} />
       </div>
       <details className="group mt-4 rounded-2xl bg-muted/50 px-4 open:pb-4">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">

@@ -119,3 +119,16 @@ export function ConfettiBurst({ burst, className }: { burst: number; className?:
     </div>
   )
 }
+
+/** Our samples open by themselves, so a visitor sees the opening without another tap. */
+export function useAutoOpen(auto: boolean | undefined, open: () => void) {
+  const latest = useRef(open)
+  useEffect(() => {
+    latest.current = open
+  })
+  useEffect(() => {
+    if (!auto) return
+    const t = setTimeout(() => latest.current(), 1100)
+    return () => clearTimeout(t)
+  }, [auto])
+}

@@ -33,3 +33,6 @@ next-env.d.ts
 # test output
 /test-results/
 /playwright-report/
+
+# files made by pnpm files
+/files/.build/

@@ -1,5 +1,7 @@
 import { Art } from '@/components/art'
+import { Play } from 'lucide-react'
 import { NameText } from '@/components/look'
+import { QuickLookButton } from '@/components/quick-look/button'
 import { themeStyle } from '@/lib/invitations'
 import { prices } from '@/lib/pricing'
 import { occasions } from '@/lib/site-data'
@@ -54,12 +56,22 @@ export function TemplateCover({ template: t, palette, className, badges = true }
 
 const pieces = ['live', 'image', 'reel', 'print']
 
-/** A design in the gallery, on the home page and in "families also loved". The whole card opens the detail page. */
+/**
+ * A design in the gallery, on the home page and in "families also loved". Tapping the picture plays
+ * the real invitation right there; the name and the rest open the detail page.
+ */
 export function TemplateCard({ template: t, className }: { template: Template; className?: string }) {
   return (
     <article className={cn('group relative flex flex-col', className)}>
-      <TemplateCover template={t} />
-      <p className="mt-3 truncate text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground md:text-xs">
+      <div className="relative">
+        <TemplateCover template={t} />
+        <QuickLookButton slug={t.slug} label={`See ${t.name} live`} className="absolute inset-0 z-10 rounded-[1.25rem]">
+          <span className="absolute inset-x-0 -bottom-4 mx-auto flex h-9 w-fit items-center gap-1.5 whitespace-nowrap rounded-full bg-ink pl-3 pr-4 text-[0.8125rem] font-semibold text-paper shadow-[0_8px_18px_-8px_rgba(0,0,0,0.6)] transition-transform duration-300 group-hover:-translate-y-0.5">
+            <Play className="size-3 fill-foil text-foil" aria-hidden="true" /> see it live
+          </span>
+        </QuickLookButton>
+      </div>
+      <p className="mt-7 truncate text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground md:text-xs">
         {kindLabel(t)}
       </p>
       <h3 className="mt-0.5 font-serif text-xl italic leading-tight md:text-[1.6rem]" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>

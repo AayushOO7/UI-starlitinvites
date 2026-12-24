@@ -264,6 +264,95 @@
   }
 }
 
+/* The reel (components/files/reel.tsx): fixed times, so files/ can put it at any moment.
+   --from / --to per scene, --at per piece. */
+@keyframes reel-show {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@keyframes reel-hide {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes reel-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes reel-lift {
+  from {
+    transform: translateY(102%);
+  }
+}
+@keyframes reel-drop {
+  to {
+    transform: translateY(102%);
+  }
+}
+@keyframes reel-zoom {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.16);
+  }
+}
+@keyframes reel-door-left {
+  to {
+    transform: rotateY(-112deg);
+  }
+}
+@keyframes reel-door-right {
+  to {
+    transform: rotateY(112deg);
+  }
+}
+@keyframes reel-flap {
+  to {
+    transform: rotateX(178deg);
+  }
+}
+.reel-scene {
+  animation:
+    reel-show 0.5s ease-out var(--from) both,
+    reel-hide 0.45s ease-in var(--to) forwards;
+}
+.reel-out {
+  animation: reel-hide 0.6s ease-in var(--at) forwards;
+}
+.reel-up {
+  animation: reel-up 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--at, 3.8s) both;
+}
+.reel-lift {
+  animation: reel-lift 1.1s cubic-bezier(0.2, 0.75, 0.2, 1) var(--at) both;
+}
+.reel-drop {
+  animation: reel-drop 1.2s cubic-bezier(0.6, 0, 0.4, 1) var(--at) forwards;
+}
+.reel-zoom {
+  animation: reel-zoom 24s linear both;
+  will-change: transform; /* kept as one layer: smoother on phones, half the time to make the MP4 */
+}
+.reel-door-left {
+  animation: reel-door-left 2.6s cubic-bezier(0.6, 0, 0.2, 1) var(--at) forwards;
+}
+.reel-door-right {
+  animation: reel-door-right 2.6s cubic-bezier(0.6, 0, 0.2, 1) var(--at) forwards;
+}
+.reel-flap {
+  transform-origin: top;
+  animation: reel-flap 1s cubic-bezier(0.6, 0, 0.2, 1) var(--at) forwards;
+}
+
 .animate-kenburns {
   animation: kenburns 4.2s ease-out forwards;
 }

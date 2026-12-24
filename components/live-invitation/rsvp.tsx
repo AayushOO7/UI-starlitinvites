@@ -85,7 +85,7 @@ function Stepper({ label, one, value, set, min, max }: { label: string; one: str
   )
 }
 
-export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' | 'closed' | 'preview' }) {
+export function Rsvp({ config, mode, sample }: { config: InvitationConfig; mode: 'open' | 'closed' | 'preview'; sample?: boolean }) {
   const id = useId()
   const [saved, setSaved] = useState<Saved | null>(null)
   const [editing, setEditing] = useState(true)
@@ -247,7 +247,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
         {mode !== 'closed' && !showDone && (
           <form onSubmit={submit} noValidate className="flex flex-col gap-5">
             {mode === 'preview' && (
-              <p className="rounded-2xl bg-kraft px-4 py-3 text-center text-sm">This is a preview. RSVP turns on once the order is confirmed.</p>
+              <p className="rounded-2xl bg-kraft px-4 py-3 text-center text-sm">{sample ? 'This is a sample. On yours, guests reply here and you see it in your guest list.' : 'This is a preview. RSVP turns on once the order is confirmed.'}</p>
             )}
 
             {/* 1 · who's replying */}

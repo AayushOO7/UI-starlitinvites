@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "files": "node scripts/make-files.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
@@ -27,11 +28,14 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/renderer": "4.0.551",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "postcss": "^8.5",
+    "remotion": "4.0.551",
     "tailwindcss": "^4.3.3",
     "typescript": "5.7.3",
     "vitest": "^5.1.2"

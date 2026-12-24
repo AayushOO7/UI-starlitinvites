@@ -57,6 +57,13 @@ Reviewed 8 templates frame by frame (Crimson Waltz, Rosewater Palace, Velvet Let
 - Mute button top right. Scratch-to-reveal heart for the date.
 - **Do better than InviteReel:** lighter pages for Messenger, Filipino occasions and motifs (capiz doors, sampaguita, banig, parol stars), 18 roses / ninong & ninang sections, GCash flow, and the complete set (image + reel + print PDF) from the same design.
 
+## Second look, 2026-12-24: seeing a sample in one click
+The founder asked for a sample from the home page in one click, "so the client knows what to expect".
+- **InviteReel** does it best: every card has *Preview* next to *Use template*. One tap opens a window over the page (name, "Use this template", close) and the real invitation **opens by itself**: the curtains part without another tap, sound stays off with a speaker button.
+- **Paperless Post** shows the card in front of its envelope with nothing else around it. **Renderforest** shows the computer and phone version side by side. **Greetings Island** puts one big card in the hero.
+- Ours needed two or three clicks, and then another tap on the seal.
+- → **Built:** "see a sample" in the hero and "see it live" on every design card. One tap opens the finished invitation, playing, with the image, reel and print one tap further, and "use this design" always in reach. Beyond InviteReel: all four pieces, and arrows to walk through the designs.
+
 ## What this changes for us
 1. **Envelope:** liner points up when open; card slides out in front (Paperless Post look).
 2. **Brand:** a star mark for "starlit" (the capiz window stays as a motif, not the logo). Calmer header (hairline, no flag strip); ✦ star bullets in eyebrows; more white space.
