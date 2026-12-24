@@ -58,7 +58,7 @@ Small, but it makes every later section faster.
 - Add tests for the rules that cost money when wrong: prices, upgrades, free fixes, 24-hour expiry, link names.
 
 **Done when**
-- [ ] A deliberate mistake is caught by GitHub before it goes live
+- [x] A deliberate mistake is caught by GitHub before it goes live (2026-12-24: a wrong price and a broken link on a side branch turned all three checks red)
 - [x] All 9 designs go from editor to checkout untouched
 - [x] The checks run with one command (`pnpm check`, about 5 minutes)
 
@@ -154,7 +154,7 @@ Take one design, **Capiz at Dusk**, and make the real files a customer would get
 
 ## Section 6: Ready for strangers
 
-- Our own server, automatic publishing, nightly backups, and an alert when the site is down.
+- Our own server, automatic publishing (only after the GitHub checks are green; a red check must stop it), nightly backups, and an alert when the site is down.
 - Test on a cheap Android and an iPhone, inside Messenger's browser.
 - Security check of private links, uploads and the admin.
 - Real legal text and content. Remove made-up reviews.
