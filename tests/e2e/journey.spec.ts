@@ -1,6 +1,6 @@
-import { designs, expect, noSidewaysScroll, savedOrder, tapPaid, test } from './helpers'
+import { designs, expect, keepSamples, noSidewaysScroll, savedOrder, tapPaid, test } from './helpers'
 
-// The whole customer journey, for each of the 9 designs, without changing the design:
+// The whole customer journey, for each of the 9 designs, saying our sample words are right:
 // home → occasion → design → editor → checkout → pay → order page → dashboard.
 const occasionOf: Record<(typeof designs)[number], string> = {
   'capiz-at-dusk': 'debut', 'blush-letter': 'debut', 'pina-and-promise': 'wedding', 'golden-hour': 'wedding', 'sampaguita-morning': 'christening',
@@ -19,6 +19,7 @@ for (const design of designs) {
     await expect(page).toHaveURL(new RegExp(`/ph/create/${design}`))
 
     await page.getByRole('button', { name: /preview & continue/ }).click()
+    await keepSamples(page)
     await expect(page).toHaveURL(`/ph/checkout?template=${design}`)
     await expect(page.locator('#co-slug-status')).toContainText('available')
     await noSidewaysScroll(page)

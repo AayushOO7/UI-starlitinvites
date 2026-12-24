@@ -1,7 +1,9 @@
-import { expect, savedOrder, test } from './helpers'
+import { expect, savedOrder, seedDraft, test } from './helpers'
 
 const url = '/ph/checkout?template=capiz-at-dusk'
 const go = /continue to GCash/
+
+test.beforeEach(({ page }) => seedDraft(page))
 
 test('the complete set comes first, at ₱499', async ({ page }) => {
   await page.goto(url)

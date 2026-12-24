@@ -30,6 +30,7 @@ import {
   type SlugState,
 } from '@/lib/orders'
 import { completeSaving, completeSeparately, prices, singlePieces, upgradeDifference } from '@/lib/pricing'
+import { sampleLeft } from '@/lib/samples'
 import { dateLabel, draftKey, initialsOf, newDraft, normalizeDraft, paletteOf, type Draft, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
@@ -90,6 +91,8 @@ export function Checkout({ template }: { template: Template }) {
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
   const live = hasLiveInvitation(form.product)
+  // a direct link to checkout must not let our sample words onto a real invitation either
+  const ours = useMemo(() => (ready ? sampleLeft(template, draft) : []), [ready, template, draft])
   const total = orderTotal(form.product, form.rsvpPlus)
   const mobileDigits = normalizeMobile(form.mobile)
 
@@ -109,6 +112,11 @@ export function Checkout({ template }: { template: Template }) {
   const order: ErrorKey[] = ['slug', 'name', 'mobile', 'email', 'consent']
 
   function submit() {
+    if (ours.length) {
+      document.getElementById('co-words')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.getElementById('co-words')?.focus({ preventScroll: true })
+      return
+    }
     const first = order.find((k) => errors[k])
     if (first) {
       setShowErrors(true)
@@ -153,6 +161,18 @@ export function Checkout({ template }: { template: Template }) {
             choose your <em className="text-primary">set.</em>
           </h1>
           <p className="mt-3 max-w-lg text-muted-foreground">One design, every format. Your files and your invitation link are ready once we confirm your GCash payment.</p>
+
+          {ours.length > 0 && (
+            <div id="co-words" role="alert" tabIndex={-1} className="mt-6 flex flex-col gap-3 rounded-2xl border border-foil bg-foil/15 p-4 outline-none sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm">
+                <span className="font-semibold">Some words on your invitation are still our samples:</span> {ours.slice(0, 3).map((x) => x.label).join(', ')}
+                {ours.length > 3 && ` and ${ours.length - 3} more`}.
+              </p>
+              <a href={`/ph/create/${template.slug}?check=1`} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-paper">
+                check them first
+              </a>
+            </div>
+          )}
 
           {/* 1 · the product */}
           <section aria-labelledby="co-product" className="mt-8">

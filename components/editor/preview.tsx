@@ -7,7 +7,8 @@ import { QrCode } from '@/components/qr-code'
 import { Sparkle } from '@/components/motifs'
 import { themeStyle } from '@/lib/invitations'
 import type { Draft, FieldKey, Template } from '@/lib/templates'
-import { dateLabel, paletteOf, timeLabel, initialsOf } from '@/lib/templates'
+import { eventWords, noteTopics } from '@/lib/event'
+import { dateLabel, hostNames, paletteOf, secondStop, timeRange, initialsOf } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { ShapedPhoto } from './photo-frame'
 import { Art } from '@/components/art'
@@ -26,7 +27,7 @@ export const previewTabs: { id: PreviewTab; label: string; icon: typeof Smartpho
   { id: 'print', label: 'Print', icon: Printer },
 ]
 
-type EditTarget = FieldKey | 'photos' | 'extras' | 'look' | 'dressColors'
+type EditTarget = FieldKey | 'photos' | 'extras' | 'look' | 'dressColors' | 'program' | 'notes'
 
 type PreviewProps = {
   template: Template
@@ -93,6 +94,22 @@ function Ribbon() {
         preview
       </div>
     </div>
+  )
+}
+
+/** Who's inviting, on every format: "together with their parents / Rey & Lorna · Dante & Mila". */
+function Hosts({ template, draft, className, nameClass, ...common }: { template: Template; draft: Draft; className?: string; nameClass?: string } & Pick<PreviewProps, 'activeField' | 'onEdit'>) {
+  const names = hostNames(draft)
+  if (!names.length) return null
+  return (
+    <Editable field="hosts" label="who’s inviting" {...common} className={className}>
+      <span className="block opacity-70">{eventWords[template.occasion].hostsLine}</span>
+      {names.map((n) => (
+        <span key={n} className={cn('block font-serif italic', nameClass)}>
+          {n}
+        </span>
+      ))}
+    </Editable>
   )
 }
 
@@ -182,6 +199,9 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref, au
   const look = template.look
   const initial = initialsOf(f.name)
   const heading = template.wording.listsHeading
+  const second = secondStop(template, draft)
+  const program = draft.schedule.filter((x) => x.title.trim())
+  const notes = draft.notes.filter((n) => n.text.trim())
   const gallery = template.frames.filter((fr) => fr.id !== 'hero' && draft.photos[fr.id])
   const lists = template.lists.map((l) => ({ def: l, item: draft.lists[l.key] })).filter((x) => x.item.on)
   const common = { activeField, onEdit }
@@ -274,19 +294,26 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref, au
           <Editable field="line" label="the line under the name" {...common} className="mt-1">
             <span className="font-serif text-lg">{f.line || template.wording.cardLine}</span>
           </Editable>
+          <Hosts template={template} draft={draft} {...common} className="mx-auto mt-2 block text-xs" nameClass="text-base leading-snug" />
           <div className="mt-4 flex flex-col items-center gap-0.5">
             <Editable field="date" label="the date" {...common}>
               <span className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{dateLabel(f.date)}</span>
             </Editable>
             <span className="flex flex-wrap items-center justify-center font-serif italic">
               <Editable field="time" label="the time" {...common}>
-                {timeLabel(f.time) || 'time'}
+                {timeRange(f) || 'time'}
               </Editable>
               <span aria-hidden="true">·</span>
               <Editable field="venue" label="the venue" {...common}>
                 {f.venue || 'venue'}
               </Editable>
             </span>
+            {second && (
+              <Editable field="secondVenue" label="the second place" {...common} className="text-sm">
+                <span className="text-muted-foreground">then {second.label}</span>
+                <span className="block font-serif italic">{[second.time, second.venue].filter(Boolean).join(' · ')}</span>
+              </Editable>
+            )}
           </div>
         </section>
         <Ornament kind={look.ornament} className="pb-2" />
@@ -357,6 +384,22 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref, au
           </PRise>
         )}
 
+        {program.length > 0 && (
+          <PRise>
+            <section className="px-6 py-6 text-center">
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">the program</p>
+              <Editable field="program" label="the program" {...common} className="mt-3 block w-full">
+                {program.map((x, i) => (
+                  <span key={i} className="flex gap-3 border-b border-ink/10 py-1.5 text-left text-sm last:border-0">
+                    <span className="w-16 shrink-0 font-serif italic text-primary">{x.time}</span>
+                    <span className="min-w-0">{x.title}</span>
+                  </span>
+                ))}
+              </Editable>
+            </section>
+          </PRise>
+        )}
+
         {(f.dressCode.trim() || draft.dressColors.length > 0) && (
           <PRise>
             <section className="px-6 py-6 text-center">
@@ -376,6 +419,22 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref, au
                   ))}
                 </Editable>
               )}
+            </section>
+          </PRise>
+        )}
+
+        {notes.length > 0 && (
+          <PRise>
+            <section className="bg-kraft/50 px-6 py-6 text-center">
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-primary">good to know</p>
+              <Editable field="notes" label="the good-to-know notes" {...common} className="mt-2 block w-full">
+                {notes.map((n) => (
+                  <span key={n.key} className="block py-1.5 text-sm">
+                    <span className="block text-xs text-muted-foreground">{noteTopics(template.occasion).find((t) => t.key === n.key)?.label}</span>
+                    {n.text}
+                  </span>
+                ))}
+              </Editable>
             </section>
           </PRise>
         )}
@@ -431,35 +490,54 @@ function LivePreview({ template, draft, activeField, onEdit, fullPreviewHref, au
 
 /* ─── the files ────────────────────────────────────────────────────────── */
 
+/** The name's size on a file (in % of its width): long names get smaller, so everything always fits. */
+function nameSize(template: Template, name: string, script: number, other: number) {
+  const long = name.length > 24 ? 0.72 : name.length > 16 ? 0.82 : 1
+  const size = (template.look.name === 'script' ? script : other) * long
+  return SIZES.reduce((a, b) => (Math.abs(b[0] - size) < Math.abs(a[0] - size) ? b : a))[1]
+}
+const SIZES: [number, string][] = [
+  [5.5, 'text-[5.5cqw]'], [6.5, 'text-[6.5cqw]'], [7.5, 'text-[7.5cqw]'], [9, 'text-[9cqw]'], [10, 'text-[10cqw]'], [11, 'text-[11cqw]'], [12, 'text-[12cqw]'], [15, 'text-[15cqw]'],
+]
+
 function ImagePreview({ template, draft, activeField, onEdit }: Omit<PreviewProps, 'tab' | 'fullPreviewHref'>) {
   const f = draft.fields
+  const second = secondStop(template, draft)
+  const full = Boolean(second) || hostNames(draft).length > 1
   const common = { activeField, onEdit }
   return (
     <div className="@container relative aspect-[4/5] h-full max-h-full max-w-full overflow-hidden rounded-xl bg-paper text-center text-ink shadow-[0_20px_40px_-20px_oklch(0.23_0.028_20/0.5)]">
       <span className="pointer-events-none absolute inset-[3cqw] rounded-lg border border-foil/60" />
-      <div className="flex h-full flex-col items-center justify-center px-[8cqw]">
+      <div className={cn('flex h-full flex-col items-center px-[8cqw]', full ? 'justify-start pt-[8cqw]' : 'justify-center')}>
         <p className="text-[2.4cqw] font-semibold uppercase tracking-[0.3em] text-primary">you’re invited</p>
-        <Editable field="photos" label="the main photo" {...common} className="mt-[3cqw] w-[38%] px-0">
+        <Editable field="photos" label="the main photo" {...common} className={cn('px-0', full ? 'mt-[1.5cqw] w-[27%]' : 'mt-[3cqw] w-[36%]')}>
           <ShapedPhoto shape="arch" photo={draft.photos.hero} initial={initialsOf(f.name)} className="w-full" />
         </Editable>
         <Editable field="name" label="the name" {...common} className="mt-[2cqw]">
-          <span className={cn('leading-none', template.look.name === 'script' ? 'text-[11cqw]' : 'text-[9cqw]')}>
+          <span className={cn('block text-balance leading-[1.05]', nameSize(template, f.name, full ? 9 : 11, full ? 7.5 : 9))}>
             <NameText name={f.name || 'Your Name'} style={template.look.name} />
           </span>
         </Editable>
         <Editable field="line" label="the line" {...common}>
-          <span className="font-serif text-[4.4cqw]">{f.line}</span>
+          <span className="block text-balance leading-tight font-serif text-[4.4cqw]">{f.line}</span>
         </Editable>
-        <span className="my-[2.5cqw] h-px w-[15%] bg-foil/70" />
+        <Hosts template={template} draft={draft} {...common} className="mt-[1cqw] text-[2.6cqw]" nameClass="text-[3.2cqw] leading-tight" />
+        <span className={cn('h-px w-[15%] bg-foil/70', full ? 'my-[1.8cqw]' : 'my-[2.5cqw]')} />
         <Editable field="date" label="the date" {...common}>
-          <span className="text-[2.6cqw] uppercase tracking-[0.2em] text-muted-foreground">{dateLabel(f.date)}</span>
+          <span className="block text-balance leading-tight text-[2.6cqw] uppercase tracking-[0.2em] text-muted-foreground">{dateLabel(f.date)}</span>
         </Editable>
         <Editable field="venue" label="the venue" {...common}>
-          <span className="font-serif text-[3.6cqw] italic">{f.venue}</span>
+          <span className="block text-balance leading-tight font-serif text-[3.6cqw] italic">{[timeRange(f), f.venue].filter(Boolean).join(' · ')}</span>
         </Editable>
+        {second && (
+          <Editable field="secondVenue" label="the second place" {...common} className="mt-[1.5cqw]">
+            <span className="block text-[2.6cqw] text-muted-foreground">then {second.label}</span>
+            <span className="block text-balance leading-tight font-serif text-[3.6cqw] italic">{[second.time, second.venue].filter(Boolean).join(' · ')}</span>
+          </Editable>
+        )}
       </div>
-      <div className="absolute bottom-[5cqw] right-[5cqw] flex items-center gap-[1.5cqw] text-[2cqw] text-muted-foreground">
-        starlitinvites.com/…
+      <div className="absolute bottom-[4.5cqw] right-[4.5cqw] flex items-center gap-[1.5cqw] text-[2cqw] text-muted-foreground">
+        {!full && 'starlitinvites.com/…'}
         <span className="size-[10cqw] rounded bg-card p-[0.8cqw] text-ink">
           <QrCode />
         </span>
@@ -474,6 +552,7 @@ function ReelPreview({ template, draft, activeField, onEdit }: Omit<PreviewProps
   const f = draft.fields
   const common = { activeField, onEdit }
   const hero = draft.photos.hero
+  const second = secondStop(template, draft)
   return (
     <div className="@container relative aspect-[9/16] h-full max-h-full max-w-full overflow-hidden rounded-[1.5rem] bg-ink text-paper shadow-[0_20px_40px_-20px_oklch(0.23_0.028_20/0.6)]">
       {hero?.src ? (
@@ -482,7 +561,7 @@ function ReelPreview({ template, draft, activeField, onEdit }: Omit<PreviewProps
       ) : hero?.art ? (
         <Art kind={hero.art} initial={initialsOf(f.name)} />
       ) : null}
-      <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-transparent to-ink/85" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--ink)_40%,transparent),transparent_30%,color-mix(in_oklab,var(--ink)_70%,transparent)_62%,color-mix(in_oklab,var(--ink)_90%,transparent))]" />
       <div className="absolute inset-x-[4cqw] top-[4cqw] flex gap-[1.5cqw]">
         {[0, 1, 2].map((i) => (
           <span key={i} className="h-[0.8cqw] flex-1 overflow-hidden rounded-full bg-paper/35">
@@ -493,12 +572,16 @@ function ReelPreview({ template, draft, activeField, onEdit }: Omit<PreviewProps
       <div className="absolute inset-x-[7cqw] bottom-[10cqw] text-left">
         <p className="text-[3cqw] font-semibold uppercase tracking-[0.3em] text-foil">you’re invited</p>
         <Editable field="name" label="the name" {...common} className="-mx-1.5 block">
-          <span className={cn('leading-none', template.look.name === 'script' ? 'text-[15cqw]' : 'text-[9cqw]')}>
+          <span className={cn('block leading-[1.05]', nameSize(template, f.name, 15, 9))}>
             <NameText name={f.name || 'Your Name'} style={template.look.name} />
           </span>
         </Editable>
         <Editable field="date" label="the date" {...common} className="-mx-1.5 mt-[2cqw]">
-          <span className="text-[3.4cqw] uppercase tracking-[0.2em] text-paper/80">{dateLabel(f.date)}</span>
+          <span className="block text-balance leading-tight text-[3.4cqw] uppercase tracking-[0.2em] text-paper/80">{dateLabel(f.date)}</span>
+        </Editable>
+        <Editable field="venue" label="the time and venue" {...common} className="-mx-1.5 mt-[1cqw] block text-left">
+          <span className="block font-serif text-[4.2cqw] italic leading-snug">{[timeRange(f), f.venue].filter(Boolean).join(' · ')}</span>
+          {second && <span className="mt-[1cqw] block font-serif text-[3.8cqw] italic leading-snug text-paper/80">then {[second.label, second.time, second.venue].filter(Boolean).join(' · ')}</span>}
         </Editable>
         <p className="mt-[3cqw] text-[2.6cqw] text-paper/60">15–30 s with music · plays in Messenger</p>
       </div>
@@ -509,6 +592,7 @@ function ReelPreview({ template, draft, activeField, onEdit }: Omit<PreviewProps
 
 function PrintPreview({ template, draft, activeField, onEdit }: Omit<PreviewProps, 'tab' | 'fullPreviewHref'>) {
   const f = draft.fields
+  const second = secondStop(template, draft)
   const common = { activeField, onEdit }
   return (
     <div className="flex h-full max-h-full items-center justify-center rounded-2xl bg-kraft/70 p-[4%]">
@@ -518,27 +602,34 @@ function PrintPreview({ template, draft, activeField, onEdit }: Omit<PreviewProp
           <span key={pos} aria-hidden="true" className={cn('absolute size-[4cqw] border-ink/30', pos, pos.includes('left') ? 'border-l' : 'border-r', pos.includes('top') ? 'border-t' : 'border-b')} />
         ))}
         <div className="absolute inset-[6cqw] flex flex-col items-center justify-center border border-foil/60 px-[6cqw]">
-          <p className="text-[2.4cqw] font-semibold uppercase tracking-[0.3em] text-primary">{template.wording.kicker}</p>
+          <p className="text-[2.4cqw] font-semibold uppercase tracking-[0.3em] text-primary">{template.occasion === 'wedding' && hostNames(draft).length ? 'you’re invited' : template.wording.kicker}</p>
           <Editable field="name" label="the name" {...common} className="mt-[3cqw]">
-            <span className={cn('leading-none', template.look.name === 'script' ? 'text-[12cqw]' : 'text-[9cqw]')}>
+            <span className={cn('block text-balance leading-[1.05]', nameSize(template, f.name, 12, 9))}>
             <NameText name={f.name || 'Your Name'} style={template.look.name} />
           </span>
           </Editable>
           <Editable field="line" label="the line" {...common}>
-            <span className="font-serif text-[4.6cqw]">{f.line}</span>
+            <span className="block text-balance leading-tight font-serif text-[4.6cqw]">{f.line}</span>
           </Editable>
+          <Hosts template={template} draft={draft} {...common} className="mt-[2.5cqw] text-[2.6cqw]" nameClass="text-[3.8cqw] leading-tight" />
           <Editable field="date" label="the date" {...common} className="mt-[4cqw]">
-            <span className="text-[2.8cqw] uppercase tracking-[0.18em]">{dateLabel(f.date)}</span>
+            <span className="block text-balance leading-tight text-[2.8cqw] uppercase tracking-[0.18em]">{dateLabel(f.date)}</span>
           </Editable>
           <Editable field="time" label="the time and venue" {...common}>
-            <span className="font-serif text-[3.8cqw] italic">
-              {timeLabel(f.time)} · {f.venue}
+            <span className="block text-balance leading-tight font-serif text-[3.8cqw] italic">
+              {[timeRange(f), f.venue].filter(Boolean).join(' · ')}
             </span>
           </Editable>
+          {second && (
+            <Editable field="secondVenue" label="the second place" {...common} className="mt-[1.5cqw]">
+              <span className="block text-[2.6cqw] text-muted-foreground">then {second.label}</span>
+              <span className="block text-balance leading-tight font-serif text-[3.8cqw] italic">{[second.time, second.venue].filter(Boolean).join(' · ')}</span>
+            </Editable>
+          )}
           <span className="mt-[5cqw] size-[14cqw] text-ink">
             <QrCode />
           </span>
-          <p className="mt-[1.5cqw] text-[2cqw] text-muted-foreground">scan to RSVP</p>
+          <p className="mt-[1.5cqw] text-[2cqw] text-muted-foreground">scan for the map{draft.schedule.some((x) => x.title.trim()) ? ', the program' : ''} and to RSVP</p>
         </div>
         <span className="absolute bottom-[1.5cqw] left-0 right-0 text-[1.8cqw] text-muted-foreground">5×7 in · 300 DPI · with bleed · {template.name}</span>
         <Watermark />

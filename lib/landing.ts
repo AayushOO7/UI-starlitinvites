@@ -141,7 +141,7 @@ export const landings: Record<Landing['slug'], Landing> = {
     ],
     faq: [
       { q: 'can I list the ninongs and ninangs?', a: 'Yes, as two lists you can rename. Names are optional, and you can switch the section off.' },
-      { q: 'can the invitation show the church and the lunch?', a: 'Yes. Add the venue with a map link, and put both stops in your message and schedule.' },
+      { q: 'can the invitation show the church and the lunch?', a: 'Yes. Switch on “a second place” and add its time and venue. Guests get a map for each stop.' },
       { q: 'do I need a photo of the baby?', a: 'No. Every frame starts with the design’s artwork. Add baby’s photos only if you want to.' },
       ...gcashFaq,
     ],
@@ -194,7 +194,7 @@ export const landings: Record<Landing['slug'], Landing> = {
     ],
     faq: [
       { q: 'is it only for 1st and 7th birthdays?', a: 'No. The design works for any kids’ party: change the line under the name to any age.' },
-      { q: 'can guests say how many kids are coming?', a: 'Yes. Each reply has a name and a party size, so you know how many plates and loot bags to prepare.' },
+      { q: 'can guests say how many kids are coming?', a: 'Yes. Each reply counts grown-ups and kids separately, so you know how many plates and loot bags to prepare.' },
       { q: 'can I use the birthday kid’s photo?', a: 'Yes, or keep the design’s balloons and banderitas. No photo is required.' },
       ...gcashFaq,
     ],

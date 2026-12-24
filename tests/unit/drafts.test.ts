@@ -6,7 +6,7 @@ import {
 } from '@/lib/templates'
 
 const capiz = getTemplate('capiz-at-dusk')!
-const withFields = (fields: Partial<Record<FieldKey, string>>, t = capiz): Draft => ({ ...newDraft(t), fields: { ...newDraft(t).fields, ...fields } })
+const withFields = (fields: Partial<Record<FieldKey, string>>, t = capiz): Draft => ({ ...newDraft(t), secondOn: true, fields: { ...newDraft(t).fields, secondTime: '23:45', secondVenue: 'Casa Reyes', ...fields } })
 const errorKeys = (d: Draft, today?: string, t = capiz) => validateDraft(t, d, today).map((e) => e.key)
 
 describe('the designs', () => {
@@ -21,7 +21,8 @@ describe('the designs', () => {
     expect(t.tracks.some((x) => x.id === t.sample.music)).toBe(true)
     expect(t.art.hero).toBeTruthy()
     for (const f of t.fields) if (f.max) expect((t.sample.fields[f.key] ?? '').length, f.key).toBeLessThanOrEqual(f.max)
-    expect(stepsFor(t).some((s) => s.id === 'extras')).toBe(t.lists.length > 0)
+    // every design has a program and good-to-know notes, with or without lists
+    expect(stepsFor(t).map((s) => s.id)).toContain('extras')
   })
 })
 
@@ -116,7 +117,7 @@ describe('names', () => {
 
 describe('draft → invitation', () => {
   it('uses the host’s own map link, but only a real web address', () => {
-    const url = (mapLink: string) => mapsUrls(draftToInvitation(capiz, withFields({ mapLink }))).google
+    const url = (mapLink: string) => mapsUrls(draftToInvitation(capiz, withFields({ mapLink })).event.venue).google
     expect(url('https://maps.app.goo.gl/abc')).toBe('https://maps.app.goo.gl/abc')
     for (const bad of ['', 'Manila Hotel', 'javascript:alert(1)', 'data:text/html,x']) expect(url(bad), bad).toMatch(/^https:\/\/www\.google\.com\/maps\/search/)
   })

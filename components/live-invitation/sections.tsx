@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
-import { CalendarPlus, Check, Flame, Flower2, Gem, Heart, MapPin, Navigation, Plus, X } from 'lucide-react'
-import type { HeroLayout, InvitationConfig, PhotoShape } from '@/lib/invitations'
+import { Armchair, Baby, CalendarPlus, Car, Check, Flame, Flower2, Gem, Gift, Heart, Info, MapPin, Navigation, Plus, ShoppingBag, X } from 'lucide-react'
+import type { HeroLayout, InvitationConfig, PhotoShape, Venue as VenueInfo } from '@/lib/invitations'
 import { defaultLook, downloadIcs, googleCalendarUrl, mapsUrls, occasionWords, timeAbroad } from '@/lib/invitations'
 import { cn } from '@/lib/utils'
 import { Art } from '@/components/art'
@@ -183,6 +183,16 @@ export function Hero({
           <NameText name={celebrant.name} style={look.name} />
         </h1>
         <p className="mt-2 font-serif text-2xl">{afterEvent ? celebrant.pastLine : celebrant.line}</p>
+        {config.hosts && !afterEvent && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {config.hosts.line}
+            {config.hosts.names.map((n) => (
+              <span key={n} className="block font-serif text-lg italic leading-snug text-ink">
+                {n}
+              </span>
+            ))}
+          </p>
+        )}
         <Rise className="mt-6 flex flex-col items-center gap-1">
           {dateSecret ? (
             <>
@@ -196,9 +206,19 @@ export function Hero({
             <>
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">{event.dateLabel}</p>
               <p className="font-serif text-xl italic">
-                {event.timeLabel} · {event.venue.name}
+                {event.timeLabel}
+                {event.endLabel && ` – ${event.endLabel}`} · {event.venue.name}
               </p>
-              <TimeAbroad config={config} className="pb-5" />
+              <TimeAbroad config={config} />
+              {event.second && (
+                <p className="mt-2 text-sm">
+                  then {event.second.label}
+                  <span className="block font-serif text-lg italic">
+                    {event.second.timeLabel} · {event.second.venue.name}
+                  </span>
+                </p>
+              )}
+              <span className="h-5" />
             </>
           )}
         </Rise>
@@ -449,6 +469,12 @@ export function DebutLists({ config }: { config: InvitationConfig }) {
 
 /* ─── 8 · schedule ─────────────────────────────────────────────────────── */
 
+/** "5:30pm" fits its little circle on two lines; "5:00pm" is just "5pm". */
+const timeParts = (time: string) => {
+  const m = /^(\d{1,2})(:\d\d)\s?(am|pm)$/.exec(time.trim())
+  return !m ? [time] : m[2] === ':00' ? [m[1] + m[3]] : [m[1] + m[2], m[3]]
+}
+
 export function Schedule({ config }: { config: InvitationConfig }) {
   const items = config.content.schedule
   return (
@@ -456,18 +482,15 @@ export function Schedule({ config }: { config: InvitationConfig }) {
       <SectionTitle eyebrow="the program">how the {occasionWords[config.occasion].day} unfolds.</SectionTitle>
       <ol className="mt-8 flex flex-col">
         {items.map((s, i) => (
-          <li key={s.time} className="relative flex gap-4 pb-6 last:pb-0">
+          <li key={i} className="relative flex gap-4 pb-6 last:pb-0">
             {i < items.length - 1 && (
               <span aria-hidden="true" className="absolute bottom-0 left-[1.4rem] top-12 w-px border-l-2 border-dotted border-ink/25" />
             )}
             <Rise delay={i * 80} className="flex gap-4">
               <span
-                className={cn(
-                  'flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-paper font-serif italic leading-none',
-                  s.time.replace(':00', '').length > 4 ? 'text-[0.8125rem] tracking-tight' : 'text-sm',
-                )}
+                className="flex size-12 shrink-0 flex-col items-center justify-center rounded-full border-2 border-ink bg-paper text-center font-serif text-[0.8125rem] italic leading-[1.05]"
               >
-                {s.time.replace(':00', '')}
+                {s.time ? timeParts(s.time).map((p) => <span key={p}>{p}</span>) : <Heart className="size-4 text-primary" aria-hidden="true" />}
               </span>
               <div className="pt-2.5">
                 <h3 className="font-serif text-xl leading-tight">{s.title}</h3>
@@ -483,51 +506,102 @@ export function Schedule({ config }: { config: InvitationConfig }) {
 
 /* ─── 9 · venue ────────────────────────────────────────────────────────── */
 
+/** One place: a drawn map with a pin, the name, and buttons to get there. */
+function Place({ venue, title, time, delay }: { venue: VenueInfo; title?: string; time?: string; delay: number }) {
+  const urls = mapsUrls(venue)
+  const which = title ? ` to ${title}` : ''
+  return (
+    <Rise delay={delay} className="overflow-hidden rounded-[1.25rem] border border-ink/10 bg-card">
+      {/* a drawn map: light streets on kraft with a pin (no map API needed) */}
+      <div aria-hidden="true" className={cn('relative bg-kraft', title ? 'h-28' : 'h-40')}>
+        <span className="absolute inset-0 bg-[linear-gradient(90deg,oklch(0.978_0.011_85/0.8)_6px,transparent_6px),linear-gradient(0deg,oklch(0.978_0.011_85/0.8)_6px,transparent_6px)] bg-[length:72px_56px] bg-[position:18px_10px]" />
+        <span className="absolute -left-6 top-1/2 h-4 w-[130%] -rotate-12 bg-card/90" />
+        <span className="absolute bottom-0 right-0 h-16 w-28 rounded-tl-[3rem] bg-[oklch(0.62_0.12_250)]/25" />
+        <span className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
+          <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
+            <MapPin className="size-5" />
+          </span>
+          <span className="mt-1 h-2 w-4 rounded-[50%] bg-ink/20" />
+        </span>
+      </div>
+      <div className="p-5">
+        {title && (
+          <p className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-semibold text-primary">
+            <span>{title}</span>
+            <span>{time}</span>
+          </p>
+        )}
+        <h3 className="font-serif text-2xl italic leading-tight" style={serifDisplay}>
+          {venue.name}
+        </h3>
+        {venue.address && venue.address !== venue.name && <p className="mt-1 text-sm text-muted-foreground">{venue.address}</p>}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <a
+            href={urls.google}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-3 text-sm font-semibold text-paper transition-transform active:scale-[0.98]"
+          >
+            <MapPin className="size-4" aria-hidden="true" />
+            Google Maps<span className="sr-only">{which}</span>
+          </a>
+          <a
+            href={urls.waze}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-ink px-3 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper"
+          >
+            <Navigation className="size-4" aria-hidden="true" />
+            Waze<span className="sr-only">{which}</span>
+          </a>
+        </div>
+      </div>
+    </Rise>
+  )
+}
+
 export function Venue({ config }: { config: InvitationConfig }) {
-  const { venue } = config.event
-  const urls = mapsUrls(config)
+  const { venue, second, firstLabel, timeLabel } = config.event
   return (
     <section aria-label="Venue" className="px-6 py-12">
-      <SectionTitle eyebrow="where">find your way to us.</SectionTitle>
-      <Rise delay={100} className="mt-7 overflow-hidden rounded-[1.25rem] border border-ink/10 bg-card">
-        {/* a drawn map: light streets on kraft with a pin (no map API needed) */}
-        <div aria-hidden="true" className="relative h-40 bg-kraft">
-          <span className="absolute inset-0 bg-[linear-gradient(90deg,oklch(0.978_0.011_85/0.8)_6px,transparent_6px),linear-gradient(0deg,oklch(0.978_0.011_85/0.8)_6px,transparent_6px)] bg-[length:72px_56px] bg-[position:18px_10px]" />
-          <span className="absolute -left-6 top-1/2 h-4 w-[130%] -rotate-12 bg-card/90" />
-          <span className="absolute bottom-0 right-0 h-16 w-28 rounded-tl-[3rem] bg-[oklch(0.62_0.12_250)]/25" />
-          <span className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-full flex-col items-center">
-            <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
-              <MapPin className="size-5" />
-            </span>
-            <span className="mt-1 h-2 w-4 rounded-[50%] bg-ink/20" />
-          </span>
-        </div>
-        <div className="p-5">
-          <h3 className="font-serif text-2xl italic leading-tight" style={serifDisplay}>
-            {venue.name}
-          </h3>
-          {venue.address && venue.address !== venue.name && <p className="mt-1 text-sm text-muted-foreground">{venue.address}</p>}
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <a
-              href={urls.google}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-3 text-sm font-semibold text-paper transition-transform active:scale-[0.98]"
-            >
-              <MapPin className="size-4" aria-hidden="true" />
-              Google Maps
-            </a>
-            <a
-              href={urls.waze}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-ink px-3 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper"
-            >
-              <Navigation className="size-4" aria-hidden="true" />
-              Waze
-            </a>
-          </div>
-        </div>
+      <SectionTitle eyebrow="where">{second ? 'two stops, one celebration.' : 'find your way to us.'}</SectionTitle>
+      <div className="mt-7 flex flex-col">
+        <Place venue={venue} title={second && firstLabel} time={timeLabel} delay={100} />
+        {second && (
+          <>
+            <span aria-hidden="true" className="mx-auto h-8 border-l-2 border-dotted border-ink/30" />
+            <Place venue={second.venue} title={second.label} time={second.timeLabel} delay={160} />
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/* ─── good to know: the host's own notes ───────────────────────────────── */
+
+const noteIcons: Record<string, typeof Gift> = { kids: Baby, seats: Armchair, gifts: Gift, bring: ShoppingBag, parking: Car }
+
+/** Open, not folded away: these are the questions guests would otherwise ask the host. */
+export function Notes({ config }: { config: InvitationConfig }) {
+  return (
+    <section aria-label="Good to know" className="px-6 py-12">
+      <SectionTitle eyebrow="good to know">before you come.</SectionTitle>
+      <Rise delay={100} className="mt-7">
+        <dl className="flex flex-col divide-y divide-ink/10 rounded-[1.25rem] border border-ink/10 bg-card px-5">
+          {(config.content.notes ?? []).map((n) => {
+            const Icon = noteIcons[n.key] ?? Info
+            return (
+              <div key={n.key} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-3 py-4">
+                <span aria-hidden="true" className="row-span-2 flex size-11 items-center justify-center rounded-full bg-kraft text-primary">
+                  <Icon className="size-5" />
+                </span>
+                <dt className="text-sm text-muted-foreground">{n.label}</dt>
+                <dd className="whitespace-pre-line text-base leading-snug [overflow-wrap:anywhere]">{n.text}</dd>
+              </div>
+            )
+          })}
+        </dl>
       </Rise>
     </section>
   )

@@ -13,7 +13,8 @@ import { ConfettiBurst, Eyebrow, Rise, serifDisplay } from './motion'
 // suggestions, and consent. Kept on this device so the reply can be changed (FR-55). Mock only.
 
 type Reply = 'yes' | 'maybe' | 'no'
-type Saved = { reply: Reply; name: string; party: number; message: string }
+/** `party` is everyone, kids included. */
+type Saved = { reply: Reply; name: string; party: number; kids?: number; message: string }
 
 const replies: { value: Reply; label: string; sub: string; icon: typeof PartyPopper }[] = [
   { value: 'yes', label: 'count me in!', sub: 'I’ll be there with bells on', icon: PartyPopper },
@@ -63,13 +64,35 @@ function Floaters({ kind, run }: { kind: Reply; run: number }) {
   )
 }
 
+function Stepper({ label, one, value, set, min, max }: { label: string; one: string; value: number; set: (n: number) => void; min: number; max: number }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span className="font-serif text-lg">{label}</span>
+      <div className="flex items-center gap-1 rounded-full border border-ink/20 bg-card p-1">
+        <button type="button" onClick={() => set(Math.max(min, value - 1))} disabled={value <= min} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-30">
+          <Minus className="size-4" aria-hidden="true" />
+          <span className="sr-only">One {one} fewer</span>
+        </button>
+        <output key={value} aria-label={label} aria-live="polite" className="animate-pop w-8 text-center font-serif text-2xl tabular-nums">
+          {value}
+        </output>
+        <button type="button" onClick={() => set(Math.min(max, value + 1))} disabled={value >= max} className="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-30">
+          <Plus className="size-4" aria-hidden="true" />
+          <span className="sr-only">One {one} more</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' | 'closed' | 'preview' }) {
   const id = useId()
   const [saved, setSaved] = useState<Saved | null>(null)
   const [editing, setEditing] = useState(true)
   const [reply, setReply] = useState<Reply | null>(null)
   const [name, setName] = useState('')
-  const [party, setParty] = useState(1)
+  const [adults, setAdults] = useState(1)
+  const [kids, setKids] = useState(0)
   const [message, setMessage] = useState('')
   const [consent, setConsent] = useState(false)
   const [trap, setTrap] = useState('')
@@ -77,6 +100,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
   const [burst, setBurst] = useState(0)
   const [cardBurst, setCardBurst] = useState(0)
   const max = config.rsvp.maxPartySize
+  const askKids = !config.rsvp.adultsOnly
   const { hosts } = occasionWords[config.occasion]
   const doneRef = useRef<HTMLDivElement>(null)
   const disabled = mode !== 'open'
@@ -95,7 +119,9 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
         setEditing(false)
         setReply(s.reply)
         setName(s.name)
-        setParty(Math.max(1, s.party)) // a "no" is saved as 0; changing it to a yes starts at 1
+        const k = Math.min(s.kids ?? 0, s.party)
+        setKids(k)
+        setAdults(k ? s.party - k : Math.max(1, s.party)) // a "no" is saved as 0; changing it to a yes starts at 1
         setMessage(s.message)
       }
     } catch {
@@ -112,7 +138,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
     }
     setReply(r)
     // "Lola Cora & Lolo Ramon" are two people: start the count there (they can still change it)
-    if (!reply && !saved && /\S\s*(&|\band\b|\bat\b)\s*\S/i.test(name)) setParty(Math.min(max, 2))
+    if (!reply && !saved && /\S\s*(&|\band\b|\bat\b)\s*\S/i.test(name)) setAdults(Math.min(max - kids, 2))
     setCardBurst((b) => b + 1)
     navigator.vibrate?.(8)
   }
@@ -127,7 +153,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
     if (!consent) problems.push('consent')
     setErrors(problems)
     if (problems.length) return
-    const s: Saved = { reply: reply!, name: name.trim(), party: reply === 'no' ? 0 : party, message: message.trim() }
+    const s: Saved = { reply: reply!, name: name.trim(), party: reply === 'no' ? 0 : adults + (askKids ? kids : 0), kids: reply === 'no' || !askKids ? 0 : kids, message: message.trim() }
     try {
       localStorage.setItem(storageKey(config.slug), JSON.stringify(s))
     } catch {}
@@ -183,7 +209,7 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
             <p className="mt-3 text-sm leading-relaxed text-paper/75">{thanks[saved.reply].body}</p>
             <p className="mt-3 text-sm text-paper/60">
               replied as <span className="font-semibold text-paper">{saved.name}</span>
-              {saved.reply !== 'no' && ` · party of ${saved.party}`}
+              {saved.reply !== 'no' && ` · party of ${saved.party}${saved.kids ? `, ${saved.kids} ${saved.kids === 1 ? 'kid' : 'kids'}` : ''}`}
             </p>
             {saved.reply !== 'no' && (
               <div className="mt-5 grid grid-cols-2 gap-2">
@@ -305,34 +331,16 @@ export function Rsvp({ config, mode }: { config: InvitationConfig; mode: 'open' 
               <fieldset disabled={disabled} className="animate-rise flex flex-col gap-4">
                 <legend className="sr-only">Your details</legend>
                 {reply !== 'no' && (
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="text-sm font-semibold" id={`${id}-party`}>
+                  <div className="flex flex-col gap-3" role="group" aria-labelledby={`${id}-party`}>
+                    <p className="text-sm font-semibold" id={`${id}-party`}>
                       how many in your party?
-                      <span className="block text-[0.8125rem] font-normal text-muted-foreground">including you, up to {max}</span>
-                    </span>
-                    <div className="flex items-center gap-1 rounded-full border border-ink/20 bg-card p-1" role="group" aria-labelledby={`${id}-party`}>
-                      <button
-                        type="button"
-                        onClick={() => setParty((p) => Math.max(1, p - 1))}
-                        disabled={party <= 1}
-                        className="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-30"
-                      >
-                        <Minus className="size-4" aria-hidden="true" />
-                        <span className="sr-only">One fewer</span>
-                      </button>
-                      <output key={party} aria-live="polite" className="animate-pop w-8 text-center font-serif text-2xl tabular-nums">
-                        {party}
-                      </output>
-                      <button
-                        type="button"
-                        onClick={() => setParty((p) => Math.min(max, p + 1))}
-                        disabled={party >= max}
-                        className="inline-flex size-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-30"
-                      >
-                        <Plus className="size-4" aria-hidden="true" />
-                        <span className="sr-only">One more</span>
-                      </button>
-                    </div>
+                      <span className="block text-[0.8125rem] font-normal text-muted-foreground">
+                        including you, up to {max}
+                        {askKids && ' in all'}
+                      </span>
+                    </p>
+                    <Stepper label={askKids ? 'grown-ups' : 'guests'} one={askKids ? 'grown-up' : 'guest'} value={adults} set={setAdults} min={kids > 0 ? 0 : 1} max={max - kids} />
+                    {askKids && <Stepper label="kids" one="kid" value={kids} set={setKids} min={adults > 0 ? 0 : 1} max={max - adults} />}
                   </div>
                 )}
 

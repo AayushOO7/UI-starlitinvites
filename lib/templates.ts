@@ -9,6 +9,7 @@
 
 import type { ArtKind } from '@/components/art'
 import { addDays, dateLabel, pageToday, phToday, sampleShift, YEAR } from '@/lib/dates'
+import { eventWords, minutesOf, parentLabels, programMax, noteMax, noteTopics, type Note, type ProgramItem } from '@/lib/event'
 import { occasionWords, type InvitationConfig, type InvitationTheme, type Look, type PhotoShape } from '@/lib/invitations'
 
 export type Occasion = 'debut' | 'wedding' | 'christening' | 'birthday' | 'parties'
@@ -23,10 +24,13 @@ export const editorSteps: { id: EditorStep; label: string }[] = [
   { id: 'extras', label: 'extras' },
 ]
 
-/** The steps a template actually needs (no "extras" when it has no lists). */
-export const stepsFor = (t: Template) => editorSteps.filter((s) => s.id !== 'extras' || t.lists.length > 0)
+/** Every design has every step: extras holds the program and the good-to-know notes, plus the lists of designs that have them. */
+export const stepsFor = (_t: Template) => editorSteps
 
-export type FieldKey = 'name' | 'line' | 'date' | 'time' | 'venue' | 'mapLink' | 'message' | 'rsvpBy' | 'dressCode'
+export type FieldKey =
+  | 'name' | 'line' | 'hosts' | 'hosts2' | 'date' | 'time' | 'endTime' | 'venue' | 'mapLink'
+  | 'secondName' | 'secondTime' | 'secondVenue' | 'secondMap'
+  | 'message' | 'rsvpBy' | 'dressCode'
 
 export type FieldDef = {
   key: FieldKey
@@ -37,6 +41,8 @@ export type FieldDef = {
   required: boolean
   placeholder?: string
   help?: string
+  /** Part of the second stop: shown and checked only when the host switched it on. */
+  second?: boolean
 }
 
 export type FrameDef = { id: string; label: string; shape: PhotoShape | 'rect'; required: boolean }
@@ -97,7 +103,7 @@ export type Template = {
   /** The design belongs to a season: its sample date moves a year at a time, so Christmas stays in December. */
   seasonal?: boolean
   /** What a fresh draft starts with (sample text the customer overwrites). Its dates move forward by themselves. */
-  sample: Pick<Draft, 'fields' | 'palette' | 'music' | 'dressColors'> & { lists: Record<ListKey, string[]> }
+  sample: Pick<Draft, 'fields' | 'palette' | 'music' | 'dressColors'> & { lists: Record<ListKey, string[]>; secondOn: boolean }
 }
 
 export type DraftPhoto = {
@@ -130,8 +136,18 @@ export type Draft = {
   /** Dress code colours, chosen freely by the host (not tied to the design's palette). Empty = any colour. */
   dressColors: DressColor[]
   photos: Record<string, DraftPhoto | null>
-  /** The program, edited from the host dashboard (B10). Empty or missing = no schedule section. */
-  schedule?: { time: string; title: string }[]
+  /** A second stop (the reception, the lunch) with its own time, place and map: the `second…` fields. */
+  secondOn: boolean
+  /** The program. Empty = no program on the invitation. */
+  schedule: ProgramItem[]
+  /** Short "good to know" notes, in the order the host added them. */
+  notes: Note[]
+  /** Grown-ups only: the reply doesn't ask about kids. */
+  adultsOnly: boolean
+  /** Our sample words the host looked at and chose to keep (see lib/samples.ts). */
+  kept: string[]
+  /** The sample dates this draft began with; the samples themselves move on over time. */
+  started: { date: string; rsvpBy: string }
   updatedAt: number
 }
 
@@ -324,14 +340,23 @@ const tracks: Track[] = [
 ]
 
 /** The common fields, with occasion-specific labels and limits. */
-function fields(o: { name: string; namePlaceholder: string; nameMax?: number; lineMax?: number; line: string; linePlaceholder: string; dress: string; message: string }): FieldDef[] {
+function fields(o: { occasion: Occasion; name: string; namePlaceholder: string; nameMax?: number; lineMax?: number; line: string; linePlaceholder: string; dress: string; message: string }): FieldDef[] {
+  const w = eventWords[o.occasion]
+  const wedding = o.occasion === 'wedding'
   return [
     { key: 'name', label: o.name, type: 'text', max: o.nameMax ?? 32, required: true, placeholder: o.namePlaceholder },
     { key: 'line', label: o.line, type: 'text', max: o.lineMax ?? 32, required: true, placeholder: o.linePlaceholder },
+    { key: 'hosts', label: wedding ? 'parents, one side' : o.occasion === 'parties' ? 'who’s hosting (optional)' : 'the parents (optional)', type: 'text', max: 60, required: false, placeholder: wedding ? 'e.g. Rey & Lorna Ramos' : o.occasion === 'parties' ? 'e.g. the Finance team' : 'e.g. Ben & Jen Santos' },
+    ...(wedding ? [{ key: 'hosts2', label: 'parents, the other side', type: 'text', max: 60, required: false, placeholder: 'e.g. Dante & Mila Dizon' } as FieldDef] : []),
     { key: 'date', label: 'date', type: 'date', required: true, help: 'a date in the future' },
     { key: 'time', label: 'start time', type: 'time', required: true },
+    { key: 'endTime', label: 'end time (optional)', type: 'time', required: false },
     { key: 'venue', label: 'venue', type: 'text', max: 60, required: true, placeholder: 'e.g. The Manila Hotel' },
     { key: 'mapLink', label: 'map link (optional)', type: 'url', required: false, placeholder: 'paste a Google Maps link', help: 'we’ll make one from the venue if you skip this' },
+    { key: 'secondName', label: 'what is it?', type: 'text', max: 24, required: true, second: true, placeholder: w.second },
+    { key: 'secondTime', label: 'its time', type: 'time', required: true, second: true },
+    { key: 'secondVenue', label: 'its venue', type: 'text', max: 60, required: true, second: true, placeholder: 'e.g. Casa Reyes Garden' },
+    { key: 'secondMap', label: 'its map link (optional)', type: 'url', required: false, second: true, placeholder: 'paste a Google Maps link' },
     { key: 'message', label: 'a short message', type: 'longtext', max: 180, required: false, placeholder: o.message },
     { key: 'rsvpBy', label: 'RSVP deadline', type: 'date', required: true, help: 'on or before the party' },
     { key: 'dressCode', label: 'dress code', type: 'text', max: 40, required: false, placeholder: o.dress },
@@ -356,7 +381,7 @@ const binyagLists: ListDef[] = [
   { key: 'ninangs', label: 'ninangs', hint: 'the godmothers', max: 20 },
 ]
 
-const debutFields = fields({ name: 'celebrant’s name', namePlaceholder: 'e.g. Bea Santos', line: 'the line under the name', linePlaceholder: 'is turning eighteen', dress: 'e.g. midnight & gold', message: 'a note from the family' })
+const debutFields = fields({ occasion: 'debut', name: 'celebrant’s name', namePlaceholder: 'e.g. Bea Santos', line: 'the line under the name', linePlaceholder: 'is turning eighteen', dress: 'e.g. midnight & gold', message: 'a note from the family' })
 
 const debutWording = (cardLine = 'at eighteen') => ({
   title: '{first}’s debut',
@@ -393,7 +418,8 @@ const written: Template[] = [
     tracks,
     lists: debutLists,
     sample: {
-      fields: { name: 'Bea Santos', line: 'is turning eighteen', date: '2027-02-14', time: '17:00', venue: 'The Manila Hotel', mapLink: '', message: 'Eighteen years of Bea. Come dance with us under the capiz lights, and bring your loudest cheer.', rsvpBy: '2027-01-31', dressCode: 'midnight & gold' },
+      fields: { name: 'Bea Santos', line: 'is turning eighteen', hosts: 'Rommel & Grace Santos', hosts2: '', date: '2027-02-14', time: '17:00', endTime: '', venue: 'The Manila Hotel', mapLink: '', secondName: 'the after-party', secondTime: '', secondVenue: '', secondMap: '', message: 'Eighteen years of Bea. Come dance with us under the capiz lights, and bring your loudest cheer.', rsvpBy: '2027-01-31', dressCode: 'midnight & gold' },
+      secondOn: false,
       lists: {
         roses: ['Rommel Santos (Papa)', 'Lolo Ramon', 'Tito Jun', 'Ninong Carlo', 'Kuya Migs', 'Enzo'],
         candles: ['Grace Santos (Mama)', 'Lola Cora', 'Tita Liza', 'Ninang Pia', 'Ate Steph', 'Chloe'],
@@ -426,7 +452,8 @@ const written: Template[] = [
     tracks,
     lists: debutLists,
     sample: {
-      fields: { name: 'Bea Santos', line: 'is turning eighteen', date: '2027-02-14', time: '17:00', venue: 'The Manila Hotel', mapLink: '', message: 'Eighteen years of Bea: her first steps in Lola’s sala, a thousand videoke nights, and now this. Come dance with us.', rsvpBy: '2027-01-31', dressCode: 'blush & gold' },
+      fields: { name: 'Bea Santos', line: 'is turning eighteen', hosts: 'Rommel & Grace Santos', hosts2: '', date: '2027-02-14', time: '17:00', endTime: '', venue: 'The Manila Hotel', mapLink: '', secondName: 'the after-party', secondTime: '', secondVenue: '', secondMap: '', message: 'Eighteen years of Bea: her first steps in Lola’s sala, a thousand videoke nights, and now this. Come dance with us.', rsvpBy: '2027-01-31', dressCode: 'blush & gold' },
+      secondOn: false,
       lists: { roses: ['Rommel Santos (Papa)', 'Lolo Ramon', 'Kuya Migs'], candles: ['Grace Santos (Mama)', 'Lola Cora', 'Ate Steph'], treasures: [] },
       palette: 'blush-gold',
       music: 'waltz',
@@ -449,14 +476,15 @@ const written: Template[] = [
     featured: true,
     example: 'kat-jomar-2027',
     wording: { title: '{name}', cardLine: 'are getting married', pastLine: 'are married!', kicker: 'together with their families', galleryEyebrow: 'our story in pictures', listsHeading: { eyebrow: 'with the blessing of', title: 'our entourage.' } },
-    fields: fields({ name: 'your names', namePlaceholder: 'e.g. Kat & Jomar', nameMax: 28, line: 'the line under your names', linePlaceholder: 'are getting married', dress: 'e.g. sage & ivory', message: 'a note from the two of you' }),
+    fields: fields({ occasion: 'wedding', name: 'your names', namePlaceholder: 'e.g. Kat & Jomar', nameMax: 28, line: 'the line under your names', linePlaceholder: 'are getting married', dress: 'e.g. sage & ivory', message: 'a note from the two of you' }),
     frames: frames(['arch', 'circle', 'capiz', 'arch']),
     art: { hero: 'pina', g1: 'rings', g2: 'sampaguita' },
     palettes: pick('sage-cream', 'ivory-gold', 'blush-gold', 'midnight-foil'),
     tracks,
     lists: weddingLists,
     sample: {
-      fields: { name: 'Kat & Jomar', line: 'are getting married', date: '2027-04-24', time: '15:00', venue: 'San Pedro Cathedral, Davao', mapLink: '', message: 'Seven years, two cities, one very patient barkada. We’d love for you to be there when we say ‘I do.’', rsvpBy: '2027-03-31', dressCode: 'sage & ivory' },
+      fields: { name: 'Kat & Jomar', line: 'are getting married', hosts: 'Rey & Lorna Ramos', hosts2: 'Dante & Mila Dizon', date: '2027-04-24', time: '15:00', endTime: '', venue: 'San Pedro Cathedral, Davao', mapLink: '', secondName: 'the reception', secondTime: '18:00', secondVenue: 'Marco Polo Davao', secondMap: '', message: 'Seven years, two cities, one very patient barkada. We’d love for you to be there when we say ‘I do.’', rsvpBy: '2027-03-31', dressCode: 'sage & ivory' },
+      secondOn: true,
       lists: { sponsors: ['Mr. & Mrs. Ramon Dizon', 'Mr. & Mrs. Ben Ramos'], entourage: ['Migs Ramos (best man)', 'Steph Dizon (maid of honour)'] },
       palette: 'sage-cream',
       music: 'strings',
@@ -479,14 +507,15 @@ const written: Template[] = [
     foil: true,
     isNew: true,
     wording: { title: '{name}', cardLine: 'are getting married', pastLine: 'are married!', kicker: 'together with their families', galleryEyebrow: 'our story in pictures', listsHeading: { eyebrow: 'with the blessing of', title: 'our entourage.' } },
-    fields: fields({ name: 'your names', namePlaceholder: 'e.g. Anna & Paolo', nameMax: 28, line: 'the line under your names', linePlaceholder: 'are getting married', dress: 'e.g. ivory & gold', message: 'a note from the two of you' }),
+    fields: fields({ occasion: 'wedding', name: 'your names', namePlaceholder: 'e.g. Anna & Paolo', nameMax: 28, line: 'the line under your names', linePlaceholder: 'are getting married', dress: 'e.g. ivory & gold', message: 'a note from the two of you' }),
     frames: frames(['arch', 'circle', 'arch']),
     art: { hero: 'sunset', g1: 'rings', g2: 'monogram' },
     palettes: pick('ivory-gold', 'midnight-foil', 'sage-cream', 'blush-gold'),
     tracks,
     lists: weddingLists,
     sample: {
-      fields: { name: 'Anna & Paolo', line: 'are getting married', date: '2027-06-12', time: '16:00', venue: 'Manila Cathedral', mapLink: '', message: 'We found our forever. Come celebrate it with us.', rsvpBy: '2027-05-15', dressCode: 'ivory & gold' },
+      fields: { name: 'Anna & Paolo', line: 'are getting married', hosts: '', hosts2: '', date: '2027-06-12', time: '16:00', endTime: '', venue: 'Manila Cathedral', mapLink: '', secondName: 'the reception', secondTime: '18:30', secondVenue: 'The Glass Garden, Pasig', secondMap: '', message: 'We found our forever. Come celebrate it with us.', rsvpBy: '2027-05-15', dressCode: 'ivory & gold' },
+      secondOn: true,
       lists: { sponsors: [], entourage: [] },
       palette: 'ivory-gold',
       music: 'strings',
@@ -508,14 +537,15 @@ const written: Template[] = [
     styles: ['floral', 'elegant'],
     featured: true,
     wording: { title: '{first}’s binyag', cardLine: 'is getting baptized', pastLine: 'was baptized', kicker: 'join us for the binyag of', galleryEyebrow: 'little moments', listsHeading: { eyebrow: 'with love from', title: 'our ninongs & ninangs.' } },
-    fields: fields({ name: 'baby’s name', namePlaceholder: 'e.g. Baby Eli', line: 'the line under the name', linePlaceholder: 'is getting baptized', dress: 'e.g. white & sage', message: 'a note from mommy and daddy' }),
+    fields: fields({ occasion: 'christening', name: 'baby’s name', namePlaceholder: 'e.g. Baby Eli', line: 'the line under the name', linePlaceholder: 'is getting baptized', dress: 'e.g. white & sage', message: 'a note from mommy and daddy' }),
     frames: frames(['circle', 'arch', 'circle']),
     art: { hero: 'sampaguita', g1: 'starry', g2: 'monogram' },
     palettes: pick('sage-cream', 'sky-pearl', 'ivory-gold', 'blush-gold'),
     tracks,
     lists: binyagLists,
     sample: {
-      fields: { name: 'Baby Eli', line: 'is getting baptized', date: '2027-03-13', time: '10:00', venue: 'Basilica del Santo Niño, Cebu', mapLink: '', message: 'Our little blessing is about to be blessed. Celebrate with us.', rsvpBy: '2027-02-28', dressCode: 'white & sage' },
+      fields: { name: 'Baby Eli', line: 'is getting baptized', hosts: 'Paolo & Jen Lim', hosts2: '', date: '2027-03-13', time: '10:00', endTime: '', venue: 'Basilica del Santo Niño, Cebu', mapLink: '', secondName: 'the lunch', secondTime: '12:00', secondVenue: 'Casa Verde, Cebu City', secondMap: '', message: 'Our little blessing is about to be blessed. Celebrate with us.', rsvpBy: '2027-02-28', dressCode: 'white & sage' },
+      secondOn: true,
       lists: { ninongs: ['Tito Ben', 'Tito Carlo'], ninangs: ['Tita Liza', 'Tita Mae'] },
       palette: 'sage-cream',
       music: 'kundiman',
@@ -537,14 +567,15 @@ const written: Template[] = [
     styles: ['playful', 'modern'],
     isNew: true,
     wording: { title: '{first}’s binyag', cardLine: 'is getting baptized', pastLine: 'was baptized', kicker: 'join us for the binyag of', galleryEyebrow: 'little moments', listsHeading: { eyebrow: 'with love from', title: 'our ninongs & ninangs.' } },
-    fields: fields({ name: 'baby’s name', namePlaceholder: 'e.g. Baby Mia', line: 'the line under the name', linePlaceholder: 'is getting baptized', dress: 'e.g. sky blue & white', message: 'a note from mommy and daddy' }),
+    fields: fields({ occasion: 'christening', name: 'baby’s name', namePlaceholder: 'e.g. Baby Mia', line: 'the line under the name', linePlaceholder: 'is getting baptized', dress: 'e.g. sky blue & white', message: 'a note from mommy and daddy' }),
     frames: frames(['circle', 'circle', 'arch']),
     art: { hero: 'nursery', g1: 'starry', g2: 'monogram' },
     palettes: pick('sky-pearl', 'lavender-pearl', 'sage-cream', 'ivory-gold'),
     tracks,
     lists: binyagLists,
     sample: {
-      fields: { name: 'Baby Mia', line: 'is getting baptized', date: '2027-05-08', time: '11:00', venue: 'Our Lady of Peñafrancia, Naga', mapLink: '', message: 'Twinkle, twinkle, little star: you’re invited to Mia’s binyag.', rsvpBy: '2027-04-24', dressCode: 'sky blue & white' },
+      fields: { name: 'Baby Mia', line: 'is getting baptized', hosts: '', hosts2: '', date: '2027-05-08', time: '11:00', endTime: '', venue: 'Our Lady of Peñafrancia, Naga', mapLink: '', secondName: 'the lunch', secondTime: '', secondVenue: '', secondMap: '', message: 'Twinkle, twinkle, little star: you’re invited to Mia’s binyag.', rsvpBy: '2027-04-24', dressCode: 'sky blue & white' },
+      secondOn: false,
       lists: { ninongs: [], ninangs: [] },
       palette: 'sky-pearl',
       music: 'waltz',
@@ -566,14 +597,15 @@ const written: Template[] = [
     styles: ['playful'],
     featured: true,
     wording: { title: '{first}’s birthday', cardLine: 'is turning seven', pastLine: 'turned seven!', kicker: 'come celebrate with', galleryEyebrow: 'all the fun so far' },
-    fields: fields({ name: 'birthday kid’s name', namePlaceholder: 'e.g. Lucas', line: 'the line under the name', linePlaceholder: 'is turning seven!', dress: 'e.g. bright & comfy', message: 'a note for the guests' }),
+    fields: fields({ occasion: 'birthday', name: 'birthday kid’s name', namePlaceholder: 'e.g. Lucas', line: 'the line under the name', linePlaceholder: 'is turning seven!', dress: 'e.g. bright & comfy', message: 'a note for the guests' }),
     frames: frames(['circle', 'circle', 'arch']),
     art: { hero: 'balloons', g1: 'banderitas', g2: 'monogram' },
     palettes: pick('sunshine', 'sky-pearl', 'blush-gold', 'sage-cream'),
     tracks,
     lists: [],
     sample: {
-      fields: { name: 'Lucas', line: 'is turning seven!', date: '2027-01-23', time: '14:00', venue: 'Lola’s garden, Pampanga', mapLink: '', message: 'Spaghetti, balloons and a big cake. Bring your appetite!', rsvpBy: '2027-01-15', dressCode: 'bright & comfy' },
+      fields: { name: 'Lucas', line: 'is turning seven!', hosts: 'Mark & Ana Reyes', hosts2: '', date: '2027-01-23', time: '14:00', endTime: '17:00', venue: 'Lola’s garden, Pampanga', mapLink: '', secondName: 'the after-party', secondTime: '', secondVenue: '', secondMap: '', message: 'Spaghetti, balloons and a big cake. Bring your appetite!', rsvpBy: '2027-01-15', dressCode: 'bright & comfy' },
+      secondOn: false,
       lists: {},
       palette: 'sunshine',
       music: 'harana',
@@ -598,14 +630,15 @@ const written: Template[] = [
     isNew: true,
     featured: true,
     wording: { title: '{name}', cardLine: 'you’re invited', pastLine: 'thank you for coming!', kicker: 'you’re invited to', galleryEyebrow: 'last year’s fun' },
-    fields: fields({ name: 'the party’s name', namePlaceholder: 'e.g. The Reyes Christmas Party', nameMax: 32, line: 'the line under it', linePlaceholder: 'merry merry, let’s party!', dress: 'e.g. red, green or gold', message: 'a note for the guests' }),
+    fields: fields({ occasion: 'parties', name: 'the party’s name', namePlaceholder: 'e.g. The Reyes Christmas Party', nameMax: 32, line: 'the line under it', linePlaceholder: 'merry merry, let’s party!', dress: 'e.g. red, green or gold', message: 'a note for the guests' }),
     frames: frames(['rect', 'circle', 'arch']),
     art: { hero: 'parol', g1: 'starry', g2: 'monogram' },
     palettes: pick('noche', 'midnight-foil', 'ivory-gold', 'sage-cream'),
     tracks,
     lists: [],
     sample: {
-      fields: { name: 'The Reyes Christmas Party', line: 'merry merry, let’s party!', date: '2026-12-19', time: '18:00', venue: 'The Reyes home, Quezon City', mapLink: '', message: 'Kris Kringle at 8pm. Bring a gift under ₱500 and your best Christmas sweater!', rsvpBy: '2026-12-15', dressCode: 'red, green or gold' },
+      fields: { name: 'The Reyes Christmas Party', line: 'merry merry, let’s party!', hosts: 'the Reyes family', hosts2: '', date: '2026-12-19', time: '18:00', endTime: '', venue: 'The Reyes home, Quezon City', mapLink: '', secondName: 'the salu-salo', secondTime: '', secondVenue: '', secondMap: '', message: 'Kris Kringle at 8pm. Bring a gift under ₱500 and your best Christmas sweater!', rsvpBy: '2026-12-15', dressCode: 'red, green or gold' },
+      secondOn: false,
       lists: {},
       palette: 'noche',
       music: 'waltz',
@@ -627,14 +660,15 @@ const written: Template[] = [
     styles: ['modern', 'elegant'],
     isNew: true,
     wording: { title: '{name}', cardLine: 'you’re invited', pastLine: 'thank you for coming!', kicker: 'you’re invited to', galleryEyebrow: 'our new home' },
-    fields: fields({ name: 'the occasion', namePlaceholder: 'e.g. The Cruz House Blessing', nameMax: 32, line: 'the line under it', linePlaceholder: 'come bless our new home', dress: 'e.g. smart casual', message: 'a note for the guests' }),
+    fields: fields({ occasion: 'parties', name: 'the occasion', namePlaceholder: 'e.g. The Cruz House Blessing', nameMax: 32, line: 'the line under it', linePlaceholder: 'come bless our new home', dress: 'e.g. smart casual', message: 'a note for the guests' }),
     frames: frames(['arch', 'capiz', 'circle']),
     art: { hero: 'house', g1: 'capiz', g2: 'sampaguita' },
     palettes: pick('ivory-gold', 'sage-cream', 'sunshine', 'midnight-foil'),
     tracks,
     lists: [],
     sample: {
-      fields: { name: 'The Cruz House Blessing', line: 'come bless our new home', date: '2027-01-16', time: '10:00', venue: '12 Sampaguita St., Antipolo', mapLink: '', message: 'Mass at 10am, lunch after. Come hungry!', rsvpBy: '2027-01-09', dressCode: 'smart casual' },
+      fields: { name: 'The Cruz House Blessing', line: 'come bless our new home', hosts: 'the Cruz family', hosts2: '', date: '2027-01-16', time: '10:00', endTime: '', venue: '12 Sampaguita St., Antipolo', mapLink: '', secondName: 'the salu-salo', secondTime: '', secondVenue: '', secondMap: '', message: 'Mass at 10am, lunch after. Come hungry!', rsvpBy: '2027-01-09', dressCode: 'smart casual' },
+      secondOn: false,
       lists: {},
       palette: 'ivory-gold',
       music: 'harana',
@@ -699,6 +733,12 @@ export function newDraft(t: Template): Draft {
     palette: t.sample.palette,
     music: t.sample.music,
     listsOn: true,
+    secondOn: t.sample.secondOn,
+    schedule: [],
+    notes: [],
+    adultsOnly: false,
+    kept: [],
+    started: { date: t.sample.fields.date, rsvpBy: t.sample.fields.rsvpBy },
     lists: Object.fromEntries(t.lists.map((l) => [l.key, { on: true, label: l.label, hint: l.hint, names: [...(t.sample.lists[l.key] ?? [])] }])),
     dressColors: [...t.sample.dressColors],
     photos,
@@ -709,6 +749,11 @@ export function newDraft(t: Template): Draft {
 /** Bring a saved or linked draft up to today's shape (older drafts kept lists as plain arrays and used stock sample photos). */
 export function normalizeDraft(t: Template, raw: Partial<Draft> & { lists?: Record<string, unknown> }): Draft {
   const base = newDraft(t)
+  // a draft from before these fields existed doesn't get our sample parents or reception
+  const blankNew = { hosts: '', hosts2: '', endTime: '', secondName: eventWords[t.occasion].second, secondTime: '', secondVenue: '', secondMap: '' }
+  const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '')
+  const rows = (v: unknown) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []) as Record<string, unknown>[]
+  const topicKeys = noteTopics(t.occasion).map((n) => n.key as string)
   const lists = { ...base.lists }
   for (const l of t.lists) {
     const v = raw.lists?.[l.key] as DraftList | string[] | undefined
@@ -726,10 +771,16 @@ export function normalizeDraft(t: Template, raw: Partial<Draft> & { lists?: Reco
     ...base,
     ...raw,
     // text only: a damaged or hand-made draft link can't put anything else in a field
-    fields: { ...base.fields, ...Object.fromEntries(Object.entries(raw.fields ?? {}).filter(([k, v]) => k in base.fields && typeof v === 'string')) },
+    fields: { ...base.fields, ...(raw.fields ? blankNew : {}), ...Object.fromEntries(Object.entries(raw.fields ?? {}).filter(([k, v]) => k in base.fields && typeof v === 'string')) },
     photos,
     lists,
     listsOn: raw.listsOn ?? true,
+    secondOn: raw.fields ? raw.secondOn === true : base.secondOn,
+    schedule: rows(raw.schedule).slice(0, programMax).map((x) => ({ time: text(x.time, 10), title: text(x.title, 40) })),
+    notes: rows(raw.notes).filter((x) => topicKeys.includes(String(x.key))).map((x) => ({ key: x.key, text: text(x.text, noteMax) })),
+    adultsOnly: raw.adultsOnly === true,
+    kept: Array.isArray(raw.kept) ? raw.kept.filter((k) => typeof k === 'string') : [],
+    started: raw.started && typeof raw.started.date === 'string' && typeof raw.started.rsvpBy === 'string' ? raw.started : base.started,
     dressColors: Array.isArray(raw.dressColors) ? raw.dressColors : base.dressColors,
     template: t.slug,
   } as Draft
@@ -737,17 +788,25 @@ export function normalizeDraft(t: Template, raw: Partial<Draft> & { lists?: Reco
 
 export type DraftError = { step: EditorStep; key: string; message: string }
 
+const secondMissing = { secondName: 'Give it a name, like “the reception”.', secondTime: 'Add its time, or switch the second place off.', secondVenue: 'Add its venue, or switch the second place off.' }
+
 /** FR-15: required fields, a future date, and something (a photo or the design's artwork) in each required frame. */
 export function validateDraft(t: Template, d: Draft, today: string = phToday()): DraftError[] {
   const errors: DraftError[] = []
   for (const f of t.fields) {
+    if (f.second && !d.secondOn) continue
     const v = (d.fields[f.key] ?? '').trim()
-    if (f.required && !v) errors.push({ step: 'details', key: f.key, message: `Add the ${f.label}.` })
+    if (f.required && !v) errors.push({ step: 'details', key: f.key, message: f.second ? secondMissing[f.key as keyof typeof secondMissing] : `Add the ${f.label}.` })
     else if (f.max && v.length > f.max) errors.push({ step: 'details', key: f.key, message: `Keep it to ${f.max} characters.` })
   }
   if (d.fields.date && d.fields.date <= today) errors.push({ step: 'details', key: 'date', message: 'Pick a date in the future.' })
   if (d.fields.rsvpBy && d.fields.date && d.fields.rsvpBy > d.fields.date)
     errors.push({ step: 'details', key: 'rsvpBy', message: 'The RSVP deadline should be on or before the party.' })
+  const [from, until, next] = [d.fields.time, d.fields.endTime, d.fields.secondTime].map(minutesOf)
+  // ending after midnight is fine (a wedding until 1am); ending in broad daylight before it starts is a slip
+  if (from !== null && until !== null && until <= from && until >= 6 * 60) errors.push({ step: 'details', key: 'endTime', message: 'The end time is before the start.' })
+  if (d.secondOn && from !== null && next !== null && next <= from && next >= 6 * 60)
+    errors.push({ step: 'details', key: 'secondTime', message: `This is before the start (${timeLabel(d.fields.time)}).` })
   for (const f of t.frames) {
     const p = d.photos[f.id]
     if (f.required && !(p && (p.src || p.art))) errors.push({ step: 'photos', key: `photo:${f.id}`, message: `Add a ${f.label}, or keep the design’s artwork.` })
@@ -811,13 +870,43 @@ export function titleOf(t: Template, name: string) {
   return t.wording.title.replace('{first}', first).replace('{name}', name.trim() || 'Your celebration')
 }
 
+/** "5:00pm", or "2:00 – 5:00pm" when the host gave an end. */
+export function timeRange(f: Pick<Draft['fields'], 'time' | 'endTime'>) {
+  const [a, b] = [timeLabel(f.time), timeLabel(f.endTime ?? '')]
+  if (!a || !b) return a
+  return `${a.slice(-2) === b.slice(-2) ? a.slice(0, -2) : a} – ${b}`
+}
+
+/** The names of whoever is inviting, one line per side of the family. */
+export const hostNames = (d: Draft) => [d.fields.hosts, d.fields.hosts2].map((h) => (h ?? '').trim()).filter(Boolean)
+
+/** The second stop in words ("the reception", "6:00pm", "Casa Reyes"), or null when it's off or empty. */
+export function secondStop(t: Pick<Template, 'occasion'>, d: Draft) {
+  const venue = (d.fields.secondVenue ?? '').trim()
+  if (!d.secondOn || !venue) return null
+  return { label: d.fields.secondName?.trim() || eventWords[t.occasion].second, time: timeLabel(d.fields.secondTime ?? ''), venue }
+}
+
+/** A field's label, with the couple's own names on their parents' fields. */
+export function labelOf(t: Pick<Template, 'occasion'>, d: Draft, def: FieldDef) {
+  if (t.occasion !== 'wedding' || (def.key !== 'hosts' && def.key !== 'hosts2')) return def.label
+  return `${parentLabels(d.fields.name)[def.key === 'hosts' ? 0 : 1]} (optional)`
+}
+
 export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
   const name = d.fields.name.trim() || 'Your Name'
   const first = shortName(t, name)
   const date = d.fields.date || t.sample.fields.date
   const time = d.fields.time || t.sample.fields.time
   const start = `${date}T${time}:00+08:00`
-  const endHour = Math.min(23, Number(time.split(':')[0]) + 6)
+  const second = secondStop(t, d)
+  const hosts = hostNames(d)
+  // the end the host gave (past midnight = the next day), else about six hours, and never before the second stop is over
+  const [from, until, next] = [time, d.fields.endTime ?? '', second ? d.fields.secondTime : ''].map(minutesOf)
+  const after = (m: number) => (m <= from! ? m + 1440 : m)
+  const end = until !== null ? after(until) : Math.max(from! + 360, next !== null ? after(next) + 180 : 0)
+  const two = (n: number) => String(n).padStart(2, '0')
+  const endIso = `${addDays(date, Math.floor(end / 1440))}T${two(Math.floor(end / 60) % 24)}:${two(end % 60)}:00+08:00`
   const frame = (id: string) => d.photos[id]
   const gallery = t.frames
     .filter((f) => f.id !== 'hero' && (frame(f.id)?.src || frame(f.id)?.art))
@@ -847,12 +936,18 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
     },
     event: {
       start,
-      end: `${date}T${String(endHour).padStart(2, '0')}:00:00+08:00`,
+      end: endIso,
       dateLabel: dateLabel(date),
       timeLabel: timeLabel(time),
+      endLabel: timeLabel(d.fields.endTime ?? '') || undefined,
       venue: { name: d.fields.venue || 'venue to follow', address: '', mapsQuery: d.fields.venue || 'Manila', mapLink: d.fields.mapLink },
+      ...(second && {
+        firstLabel: eventWords[t.occasion].first,
+        second: { label: second.label, timeLabel: second.time, venue: { name: second.venue, address: '', mapsQuery: second.venue, mapLink: d.fields.secondMap } },
+      }),
     },
-    rsvp: { deadline: `${d.fields.rsvpBy || date}T23:59:00+08:00`, deadlineLabel: dateLabel(d.fields.rsvpBy || date).split(' · ')[1].replace(/\b[a-z]/g, (c) => c.toUpperCase()), maxPartySize: 4, hostContact: occasionWords[t.occasion].hosts },
+    hosts: hosts.length ? { line: eventWords[t.occasion].hostsLine, names: hosts } : undefined,
+    rsvp: { deadline: `${d.fields.rsvpBy || date}T23:59:00+08:00`, deadlineLabel: dateLabel(d.fields.rsvpBy || date).split(' · ')[1].replace(/\b[a-z]/g, (c) => c.toUpperCase()), maxPartySize: 4, adultsOnly: d.adultsOnly, hostContact: occasionWords[t.occasion].hosts },
     password: { enabled: false, value: '' },
     web: {
       opener: t.opener,
@@ -867,9 +962,10 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
         { type: 'calendar', order: 4, visible: true },
         { type: 'gallery', order: 5, visible: gallery.length > 0 },
         { type: 'debutLists', order: 6, visible: d.listsOn && lists.length > 0 },
-        { type: 'schedule', order: 7, visible: Boolean(d.schedule?.some((x) => x.title.trim())) },
+        { type: 'schedule', order: 7, visible: d.schedule.some((x) => x.title.trim()) },
         { type: 'venue', order: 7, visible: true },
         { type: 'dressCode', order: 8, visible: Boolean(d.fields.dressCode.trim() || d.dressColors.length) },
+        { type: 'notes', order: 8, visible: d.notes.some((n) => n.text.trim()) },
         { type: 'rsvp', order: 9, visible: true },
         { type: 'closing', order: 10, visible: true },
       ],
@@ -880,11 +976,12 @@ export function draftToInvitation(t: Template, d: Draft): InvitationConfig {
       gallery,
     },
     content: {
-      message: { text: d.fields.message, from: t.occasion === 'wedding' ? name : t.occasion === 'parties' ? 'your hosts' : 'the family' },
+      message: { text: d.fields.message, from: t.occasion === 'wedding' ? name : hosts.length ? hosts[0] : t.occasion === 'parties' ? 'your hosts' : 'the family' },
       galleryEyebrow: t.wording.galleryEyebrow,
       listsHeading: t.wording.listsHeading,
       lists: lists.map((l) => ({ key: l.key, label: d.lists[l.key].label || l.label, intro: d.lists[l.key].hint, names: d.lists[l.key].names.filter(Boolean) })),
-      schedule: (d.schedule ?? []).filter((x) => x.title.trim()),
+      schedule: d.schedule.filter((x) => x.title.trim()),
+      notes: d.notes.filter((n) => n.text.trim()).map((n) => ({ key: n.key, label: noteTopics(t.occasion).find((x) => x.key === n.key)?.label ?? 'good to know', text: n.text.trim() })),
       dressCode: { name: d.fields.dressCode || 'any colour you love', swatches: d.dressColors, dos: [], donts: [] },
       gifts: '',
       faq: [],

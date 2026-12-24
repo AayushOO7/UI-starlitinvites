@@ -52,6 +52,33 @@ export const savedOrder = (page: Page) => page.evaluate(() => JSON.parse(localSt
 export const payUrl = '/ph/pay/INV-7K3Q'
 export const orderUrl = '/o/7k3q-p9x2mf4t'
 
+/** A finished invitation on this device: every word is the host's own (none of our samples). */
+export async function seedDraft(page: Page, patch: { fields?: Record<string, string> } & Record<string, unknown> = {}) {
+  const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
+  const names = { on: true, names: [] }
+  const draft = {
+    template: 'capiz-at-dusk', secondOn: false, lists: { roses: names, candles: names, treasures: names }, dressColors: [], ...patch,
+    fields: { name: 'Isabel Cruz', line: 'is turning eighteen', hosts: '', date: day(120), time: '18:30', venue: 'Casa Real, Malolos', mapLink: '', message: '', rsvpBy: day(100), dressCode: '', ...patch.fields },
+  }
+  await page.addInitScript((d) => {
+    if (sessionStorage.getItem('drafted')) return
+    sessionStorage.setItem('drafted', '1')
+    localStorage.setItem(`starlit:draft:${d.template}`, JSON.stringify(d))
+  }, draft)
+}
+
+/** At "are these really yours?": say every sample word is right, then go on to checkout. */
+export async function keepSamples(page: Page) {
+  const sheet = page.locator('dialog[open]')
+  await expect(sheet.getByRole('heading', { name: 'are these really yours?' })).toBeVisible()
+  const keep = sheet.getByRole('button', { name: /^Keep the/ })
+  for (let n = await keep.count(); n > 0; n--) {
+    await keep.first().click()
+    await expect(keep).toHaveCount(n - 1)
+  }
+  await sheet.getByRole('button', { name: 'continue to checkout' }).click()
+}
+
 /** Tap "I've paid"; Messenger opens in its own tab, which we close. */
 export async function tapPaid(page: Page) {
   const link = page.getByRole('link', { name: /I’ve paid/ }).first()

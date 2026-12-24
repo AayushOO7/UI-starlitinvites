@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test'
-import { expect, test } from './helpers'
+import { expect, keepSamples, test } from './helpers'
 
 const url = '/ph/create/blush-letter'
 
@@ -35,6 +35,7 @@ test('a missing venue stops you, and takes you to the field', async ({ page }) =
   await expect(venue).toBeFocused()
   await venue.fill('Casa Real')
   await page.getByRole('button', { name: /preview & continue/ }).click()
+  await keepSamples(page)
   await expect(page).toHaveURL('/ph/checkout?template=blush-letter')
 })
 
@@ -70,6 +71,7 @@ test('a page kept in a cache for months still starts with a date to come', async
   })
   await page.goto(url)
   await page.getByRole('button', { name: /preview & continue/ }).click()
+  await keepSamples(page)
   await expect(page).toHaveURL('/ph/checkout?template=blush-letter')
 })
 

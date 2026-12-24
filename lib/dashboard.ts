@@ -10,6 +10,8 @@ export type Guest = {
   reply: Reply
   /** People in this reply, including the guest (0 for "sending love"). */
   party: number
+  /** How many of them are kids. */
+  kids?: number
   message: string
   at: string
   /** 'manual' = added by the host (e.g. lola replied by phone, FR-47). */
@@ -62,6 +64,8 @@ const people: [string, Reply, number, string, string?][] = [
   ['Kuya Paolo', 'yes', 1, ''],
 ]
 
+const sampleKids: Record<string, number> = { 'Tita Liza': 2, 'Tito Jun': 2, 'the Dela Cruz family': 3 }
+
 /** Sample replies, newest first, spread over the last two weeks. */
 export function sampleGuests(occasion: Occasion): Guest[] {
   const fns = functionsFor[occasion]
@@ -71,6 +75,7 @@ export function sampleGuests(occasion: Occasion): Guest[] {
     name,
     reply,
     party,
+    kids: sampleKids[name] ?? 0,
     message,
     at: new Date(now - (i * 15 + (i % 3) * 7) * 36e5).toISOString(),
     via: via === 'manual' ? 'manual' : 'link',
@@ -87,14 +92,21 @@ export const sampleInvited = [
 
 export function stats(guests: Guest[]) {
   const going = guests.filter((g) => g.reply === 'yes')
+  const headcount = going.reduce((n, g) => n + g.party, 0)
+  const kids = going.reduce((n, g) => n + (g.kids ?? 0), 0)
   return {
     going: going.length,
     maybe: guests.filter((g) => g.reply === 'maybe').length,
     no: guests.filter((g) => g.reply === 'no').length,
-    headcount: going.reduce((n, g) => n + g.party, 0),
+    headcount,
+    kids,
+    grownUps: headcount - kids,
     replies: guests.length,
   }
 }
+
+/** "party of 4", "party of 4 · 2 kids" */
+export const partyWords = (g: Pick<Guest, 'party' | 'kids'>) => `party of ${g.party}${g.kids ? ` · ${g.kids} ${g.kids === 1 ? 'kid' : 'kids'}` : ''}`
 
 /** "Tita Liza" and "tita liza " are the same person (FR edge case: replies twice). */
 export const sameName = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, ' ') === b.trim().toLowerCase().replace(/\s+/g, ' ')
@@ -116,11 +128,13 @@ export function timeAgo(iso: string, now = Date.now()) {
 
 /** A CSV the host can open in Excel or Google Sheets (RSVP Plus export). */
 export function toCsv(guests: Guest[], questions: Question[]) {
-  const head = ['name', 'reply', 'party size', 'message', 'replied on', 'added by', 'joining', ...questions.map((q) => q.text)]
+  const head = ['name', 'reply', 'party size', 'grown-ups', 'kids', 'message', 'replied on', 'added by', 'joining', ...questions.map((q) => q.text)]
   const rows = guests.map((g) => [
     g.name,
     replyShort[g.reply],
     String(g.party),
+    String(g.party - (g.kids ?? 0)),
+    String(g.kids ?? 0),
     g.message,
     new Date(g.at).toLocaleDateString('en-PH'),
     g.via === 'manual' ? 'host' : 'guest',

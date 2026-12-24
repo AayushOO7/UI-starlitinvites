@@ -24,6 +24,7 @@ import {
   Faq,
   Gallery,
   Gifts,
+  Notes,
   Hero,
   Message,
   SaveTheDate,
@@ -44,7 +45,7 @@ type Phase = 'gate' | 'opener' | 'page'
 const unlockKey = (slug: string) => `starlit:unlocked:${slug}`
 
 // Plain sections (paper background) get a ✦ divider between them.
-const plain: SectionType[] = ['reveal', 'countdown', 'calendar', 'gallery', 'debutLists', 'entourage', 'venue', 'gifts', 'faq', 'rsvp']
+const plain: SectionType[] = ['reveal', 'countdown', 'calendar', 'gallery', 'debutLists', 'entourage', 'venue', 'notes', 'gifts', 'faq', 'rsvp']
 
 export function LiveInvitation({ config, forceState }: { config: InvitationConfig; /** e.g. 'preview' from the editor */ forceState?: InvitationState }) {
   const reduced = useReducedMotion()
@@ -172,6 +173,8 @@ export function LiveInvitation({ config, forceState }: { config: InvitationConfi
         return <Venue config={config} />
       case 'dressCode':
         return <DressCode config={config} />
+      case 'notes':
+        return <Notes config={config} />
       case 'gifts':
         return <Gifts config={config} />
       case 'faq':
@@ -311,7 +314,7 @@ function DetailsCard({
           <dd className="mt-1">
             {hideDate ? <span className="italic text-muted-foreground">scratch the heart to see ✦</span> : event.dateLabel}
             <br />
-            {event.timeLabel} onwards
+            {event.timeLabel} {event.endLabel ? `– ${event.endLabel}` : 'onwards'}
           </dd>
         </div>
         <div>
@@ -325,6 +328,14 @@ function DetailsCard({
                 <br />
                 <span className="text-muted-foreground">{event.venue.address}</span>
               </>
+            )}
+            {event.second && (
+              <span className="mt-2 block">
+                then {event.second.label}, {event.second.timeLabel}
+                <span className="block font-serif text-lg italic" style={serifDisplay}>
+                  {event.second.venue.name}
+                </span>
+              </span>
             )}
           </dd>
         </div>
@@ -348,7 +359,7 @@ function DetailsCard({
             </a>
           )}
           <a
-            href={mapsUrls(config).google}
+            href={mapsUrls(event.venue).google}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-ink px-5 font-semibold transition-colors hover:bg-ink hover:text-paper"

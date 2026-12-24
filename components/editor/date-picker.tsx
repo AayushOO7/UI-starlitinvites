@@ -320,7 +320,7 @@ const allTimes = Array.from({ length: 30 }, (_, i) => {
   return `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`
 })
 
-export function TimePicker({ id, label, value, onChange, invalid, onOpenChange }: Omit<DateProps, 'min' | 'max'>) {
+export function TimePicker({ id, label, value, onChange, invalid, onOpenChange, clearable }: Omit<DateProps, 'min' | 'max'> & { clearable?: boolean }) {
   const [open, setOpen] = useState(false)
   const show = (o: boolean) => {
     setOpen(o)
@@ -367,6 +367,18 @@ export function TimePicker({ id, label, value, onChange, invalid, onOpenChange }
         <div className="mt-2 grid max-h-56 grid-cols-4 gap-1.5 overflow-y-auto pr-1">{allTimes.map((t) => chip(t))}</div>
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
           <p className="font-serif text-lg">{value ? prettyTime(value) : <span className="text-sm text-muted-foreground">tap a time</span>}</p>
+          {clearable && value && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange('')
+                show(false)
+              }}
+              className="ml-auto inline-flex min-h-12 items-center px-2 text-sm font-semibold underline underline-offset-4"
+            >
+              no end time
+            </button>
+          )}
           <button
             type="button"
             onClick={() => show(false)}

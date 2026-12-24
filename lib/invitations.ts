@@ -42,6 +42,7 @@ export type SectionType =
   | 'schedule'
   | 'venue'
   | 'dressCode'
+  | 'notes'
   | 'gifts'
   | 'faq'
   | 'rsvp'
@@ -71,6 +72,8 @@ export type InvitationTheme = {
   envelopeDeep: string
 }
 
+export type Venue = { name: string; address: string; mapsQuery: string; mapLink?: string }
+
 export type InvitationConfig = {
   slug: string
   /** The design's name, as in the gallery (e.g. "Blush Letter"). */
@@ -96,10 +99,18 @@ export type InvitationConfig = {
     end: string
     dateLabel: string
     timeLabel: string
+    /** When it ends, if the host said so. */
+    endLabel?: string
     /** `mapLink` is the host's own map link, used when it is a real web address. */
-    venue: { name: string; address: string; mapsQuery: string; mapLink?: string }
+    venue: Venue
+    /** What the first place is called, when there are two ("the ceremony"). */
+    firstLabel?: string
+    /** The second stop: the reception, the lunch after the church. */
+    second?: { label: string; timeLabel: string; venue: Venue }
   }
-  rsvp: { deadline: string; deadlineLabel: string; maxPartySize: number; hostContact: string }
+  /** Who's inviting: parents or hosts, one name line per side. */
+  hosts?: { line: string; names: string[] }
+  rsvp: { adultsOnly?: boolean; deadline: string; deadlineLabel: string; maxPartySize: number; hostContact: string }
   /** Optional page password (FR-45, FR-57), switched on by the host in the dashboard. */
   password: { enabled: boolean; value: string }
   web: {
@@ -128,6 +139,8 @@ export type InvitationConfig = {
     lists?: { key: string; label: string; intro: string; names: string[] }[]
     entourage?: { label: string; names: string[] }[]
     schedule: { time: string; title: string; detail?: string }[]
+    /** Short notes from the host: kids, seats, gifts, parking… */
+    notes?: { key: string; label: string; text: string }[]
     dressCode: { name: string; swatches: { label: string; color: string }[]; dos: string[]; donts: string[] }
     gifts: string
     faq: { q: string; a: string }[]
@@ -321,8 +334,15 @@ const kat: InvitationConfig = {
       address: 'San Pedro Street, Poblacion District, Davao City',
       mapsQuery: 'San Pedro Cathedral, Davao City',
     },
+    firstLabel: 'the ceremony',
+    second: {
+      label: 'the reception',
+      timeLabel: '6:30pm',
+      venue: { name: 'Marco Polo Davao', address: 'the grand ballroom, C.M. Recto Street', mapsQuery: 'Marco Polo Hotel, Davao City' },
+    },
   },
-  rsvp: { deadline: '2027-03-31T23:59:00+08:00', deadlineLabel: '31 March', maxPartySize: 2, hostContact: 'Kat or Jomar' },
+  rsvp: { deadline: '2027-03-31T23:59:00+08:00', deadlineLabel: '31 March', maxPartySize: 2, hostContact: 'Kat or Jomar', adultsOnly: true },
+  hosts: { line: 'together with their parents', names: ['Rey & Lorna Ramos', 'Dante & Mila Dizon'] },
   password: { enabled: false, value: 'davao' },
   web: {
     opener: 'doors',
@@ -424,7 +444,7 @@ export function freshSample(config: InvitationConfig, today: string = pageToday(
 }
 
 /** Sections hidden once the party is over (FR-49): RSVP closes, logistics go away. */
-export const hiddenAfterEvent: SectionType[] = ['countdown', 'calendar', 'schedule', 'venue', 'dressCode', 'gifts', 'faq', 'rsvp']
+export const hiddenAfterEvent: SectionType[] = ['countdown', 'calendar', 'schedule', 'venue', 'dressCode', 'notes', 'gifts', 'faq', 'rsvp']
 
 /** Visible sections in order, for the page's current state. */
 export function visibleSections(config: InvitationConfig, state: InvitationState) {
@@ -443,6 +463,14 @@ export function stateFromDates(config: InvitationConfig, now: Date): InvitationS
 }
 
 /** Google Calendar link (FR-55). */
+/** "Then the reception: 6:00pm, Marco Polo Davao", for calendars. */
+function secondLine({ event: { second: s } }: InvitationConfig) {
+  return s ? `Then ${s.label}: ${[s.timeLabel, s.venue.name].filter(Boolean).join(', ')}` : ''
+}
+
+/** Text inside an .ics file: commas, semicolons, backslashes and new lines are escaped. */
+const icsText = (v: string) => v.replace(/[\\,;]/g, '\\$&').replace(/\r?\n/g, '\\n')
+
 export function googleCalendarUrl(config: InvitationConfig) {
   const fmt = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
   const params = new URLSearchParams({
@@ -450,7 +478,7 @@ export function googleCalendarUrl(config: InvitationConfig) {
     text: config.celebrant.title.includes('’s') ? config.celebrant.title : `${config.celebrant.title}’s ${config.occasion}`,
     dates: `${fmt(config.event.start)}/${fmt(config.event.end)}`,
     location: [config.event.venue.name, config.event.venue.address].filter(Boolean).join(', '),
-    details: `Your invitation: https://starlitinvites.com/${config.slug}`,
+    details: [secondLine(config), `Your invitation: https://starlitinvites.com/${config.slug}`].filter(Boolean).join('\n'),
   })
   return `https://calendar.google.com/calendar/render?${params}`
 }
@@ -467,19 +495,20 @@ export function icsFile(config: InvitationConfig) {
     `DTSTAMP:${fmt(new Date().toISOString())}`,
     `DTSTART:${fmt(config.event.start)}`,
     `DTEND:${fmt(config.event.end)}`,
-    `SUMMARY:${config.celebrant.title.includes('’s') ? config.celebrant.title : `${config.celebrant.title}'s ${config.occasion}`}`,
-    `LOCATION:${[config.event.venue.name, config.event.venue.address].filter(Boolean).join(', ').replace(/,/g, '\\,')}`,
+    `SUMMARY:${icsText(config.celebrant.title.includes('’s') ? config.celebrant.title : `${config.celebrant.title}'s ${config.occasion}`)}`,
+    `LOCATION:${icsText([config.event.venue.name, config.event.venue.address].filter(Boolean).join(', '))}`,
+    ...(config.event.second ? [`DESCRIPTION:${icsText(secondLine(config))}`] : []),
     `URL:https://starlitinvites.com/${config.slug}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n')
 }
 
-export function mapsUrls(config: InvitationConfig) {
-  const q = encodeURIComponent(config.event.venue.mapsQuery)
+export function mapsUrls(venue: Venue) {
+  const q = encodeURIComponent(venue.mapsQuery)
   return {
     // the host's own link wins (it's the exact pin); anything that isn't a web address is ignored
-    google: /^https?:\/\//i.test(config.event.venue.mapLink?.trim() ?? '') ? config.event.venue.mapLink!.trim() : `https://www.google.com/maps/search/?api=1&query=${q}`,
+    google: /^https?:\/\//i.test(venue.mapLink?.trim() ?? '') ? venue.mapLink!.trim() : `https://www.google.com/maps/search/?api=1&query=${q}`,
     waze: `https://waze.com/ul?q=${q}&navigate=yes`,
   }
 }

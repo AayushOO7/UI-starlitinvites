@@ -50,7 +50,8 @@ import {
 } from '@/lib/orders'
 import { prices, upgradeDifference } from '@/lib/pricing'
 import { messengerUrl } from '@/lib/site-data'
-import { dateLabel, draftKey, getTemplate, initialsOf, newDraft, normalizeDraft, paletteOf, titleOf, type Draft, type Template } from '@/lib/templates'
+import { eventWords } from '@/lib/event'
+import { dateLabel, draftKey, getTemplate, hostNames, secondStop, timeRange, initialsOf, newDraft, normalizeDraft, paletteOf, titleOf, type Draft, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 // B6 · the private order page /o/<id>-<token> (FR-30…FR-41). No login: the link is the key.
@@ -567,6 +568,8 @@ type Thumb = { template: Template; draft: Draft; theme: ReturnType<typeof palett
 function Face({ thumb, ratio, className, withQr, playing, children }: { thumb: Thumb; ratio: string; className?: string; withQr?: boolean; playing?: boolean; children?: React.ReactNode }) {
   const { template, draft, theme, initial } = thumb
   const hero = draft.photos.hero
+  const second = secondStop(template, draft)
+  const hosts = hostNames(draft)
   return (
     <div style={themeStyle(theme)} className={cn('@container relative overflow-hidden bg-paper text-ink shadow-md ring-1 ring-ink/10', ratio, className)}>
       {hero?.src ? (
@@ -578,12 +581,19 @@ function Face({ thumb, ratio, className, withQr, playing, children }: { thumb: T
         </div>
       )}
       <div className="absolute inset-x-[10%] bottom-[8%] rounded-md bg-card/95 px-[5cqw] py-[4cqw] text-center shadow-md">
-        <p className="text-balance text-[min(3.4cqw,0.6rem)] font-semibold uppercase leading-tight tracking-[0.12em] text-primary">{template.wording.kicker}</p>
+        <p className="text-balance text-[min(3.4cqw,0.6rem)] font-semibold uppercase leading-tight tracking-[0.12em] text-primary">{template.occasion === 'wedding' && hosts.length ? 'you’re invited' : template.wording.kicker}</p>
         {/* a long name takes two lines: it must never be cut off on the file they paid for */}
         <p className={cn('text-balance leading-tight', (draft.fields.name || '').length > 16 ? 'text-[min(8.5cqw,1.5rem)]' : 'text-[min(10cqw,1.8rem)]')}>
           <NameText name={draft.fields.name || 'Your Name'} style={template.look.name} />
         </p>
         <p className="text-[min(3.2cqw,0.6rem)] uppercase tracking-[0.08em] text-muted-foreground">{dateLabel(draft.fields.date)}</p>
+        <p className="mt-[1cqw] text-balance font-serif text-[min(3.6cqw,0.7rem)] italic leading-tight">{[timeRange(draft.fields), draft.fields.venue].filter(Boolean).join(' · ')}</p>
+        {second && <p className="text-balance font-serif text-[min(3.4cqw,0.66rem)] italic leading-tight">then {[second.label, second.time, second.venue].filter(Boolean).join(' · ')}</p>}
+        {hosts.length > 0 && (
+          <p className="mt-[1cqw] text-balance text-[min(3cqw,0.6rem)] leading-tight text-muted-foreground">
+            {eventWords[template.occasion].hostsLine} {hosts.join(' · ')}
+          </p>
+        )}
       </div>
       {withQr && (
         <span className="absolute right-[5%] top-[5%] size-[16%] rounded bg-white p-[1.5%] text-ink">

@@ -8,6 +8,8 @@ import { messengerUrl } from '@/lib/site-data'
 import type { Draft, DraftError, EditorStep, FieldKey, Template } from '@/lib/templates'
 import { decodeDraft, draftKey, encodeDraft, newDraft, normalizeDraft, validateDraft } from '@/lib/templates'
 import { cn } from '@/lib/utils'
+import { sampleLeft, type SampleLeft } from '@/lib/samples'
+import { SampleCheck } from './sample-check'
 import { StepChips, StepPanel } from './controls'
 import { Preview, previewTabs, type PreviewTab } from './preview'
 import { SnapSheet, type Snap } from './snap-sheet'
@@ -30,6 +32,7 @@ export function Editor({ template }: { template: Template }) {
   const [showErrors, setShowErrors] = useState(false)
   const [save, setSave] = useState<SaveState>('idle')
   const [toast, setToast] = useState<string | null>(null)
+  const [checking, setChecking] = useState(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const flash = useCallback((msg: string) => {
@@ -62,6 +65,11 @@ export function Editor({ template }: { template: Template }) {
       window.history.replaceState(null, '', window.location.pathname)
     }
     if (next) setDraft(next)
+    // sent back from checkout: show what is still ours
+    if (new URLSearchParams(window.location.search).get('check')) {
+      setChecking(true)
+      window.history.replaceState(null, '', window.location.pathname)
+    }
     setLoaded(true)
   }, [template, flash])
 
@@ -110,13 +118,20 @@ export function Editor({ template }: { template: Template }) {
   /** Tap-to-edit from the preview (FR-9): open the right step and focus the field. */
   const edit = (target: string) => {
     const nextStep: EditorStep =
-      target === 'photos' ? 'photos' : target === 'extras' ? 'extras' : target === 'look' ? 'look' : 'details'
+      target === 'photos' ? 'photos' : ['extras', 'lists', 'program', 'notes'].includes(target) ? 'extras' : target === 'look' ? 'look' : 'details'
     setStep(nextStep)
     setSnap((s) => (s === 'peek' ? 'half' : s))
     if (nextStep === 'details') {
       setActiveField(target)
       focusTarget(target)
-    }
+    } else if (nextStep === 'extras') focusTarget(target === 'extras' ? 'lists' : target)
+  }
+
+  /** From the sample check: close it and go to the words to change. */
+  const changeSample = (x: SampleLeft) => {
+    setChecking(false)
+    setSnap('full')
+    edit(x.field)
   }
 
   const goStep = (s: EditorStep) => {
@@ -138,8 +153,11 @@ export function Editor({ template }: { template: Template }) {
         setActiveField(first.key)
         focusTarget(first.key)
       }
+      setChecking(false)
       return
     }
+    // none of our sample words may reach a real invitation unseen
+    if (sampleLeft(template, draft).length) return setChecking(true)
     try {
       localStorage.setItem(draftKey(template.slug), JSON.stringify(draft))
     } catch {}
@@ -311,6 +329,8 @@ export function Editor({ template }: { template: Template }) {
           </div>
         </div>
       </div>
+
+      <SampleCheck template={template} left={sampleLeft(template, draft)} open={checking} onClose={() => setChecking(false)} onUpdate={update} onChange={changeSample} onContinue={continueToCheckout} />
 
       {toast && (
         <div role="status" className="animate-rise fixed inset-x-4 top-16 z-[60] mx-auto w-fit max-w-sm rounded-full bg-ink px-4 py-2.5 text-center text-sm text-paper shadow-lg">

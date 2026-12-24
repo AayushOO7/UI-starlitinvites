@@ -69,7 +69,7 @@ test('a guest replies, comes back, and changes the reply', async ({ page }) => {
   await enter(page)
   await reply(page, 'Tita Cora Reyes', /count me in/)
   await expect(rsvp(page)).toContainText('hi, Tita Cora')
-  await rsvp(page).getByRole('button', { name: 'One more' }).click()
+  await rsvp(page).getByRole('button', { name: 'One grown-up more' }).click()
   await send(page)
   await expect(rsvp(page)).toContainText('Tita Cora Reyes · party of 2')
 
@@ -105,10 +105,11 @@ test('a reply needs a name, an answer and consent', async ({ page }) => {
 test('the party can’t be bigger than the host allows', async ({ page }) => {
   await enter(page)
   await reply(page, 'Jun', /try my best/)
-  const more = rsvp(page).getByRole('button', { name: 'One more' })
+  const more = rsvp(page).getByRole('button', { name: 'One grown-up more' })
   for (let i = 0; i < 3; i++) await more.click()
   await expect(more).toBeDisabled()
-  await expect(rsvp(page).locator('output')).toHaveText('4')
+  await expect(rsvp(page).getByRole('button', { name: 'One kid more' })).toBeDisabled()
+  await expect(rsvp(page).locator('output')).toHaveText(['4', '0'])
 })
 
 test('a preview takes no replies', async ({ page }) => {

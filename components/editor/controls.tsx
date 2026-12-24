@@ -4,11 +4,13 @@ import { useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronUp, ClipboardPaste, MapPin, Pause, Play, Plus, VolumeX, X } from 'lucide-react'
 import type { Draft, DraftError, DraftList, DraftPhoto, EditorStep, FieldDef, FieldKey, ListKey, Template } from '@/lib/templates'
 import { addDays, phToday } from '@/lib/dates'
-import { dressColorLibrary, initialsOf, stepsFor } from '@/lib/templates'
+import { eventWords } from '@/lib/event'
+import { dressColorLibrary, initialsOf, labelOf, stepsFor } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { PREVIEW_SECONDS, useTrackPreview } from './music-preview'
 import { DatePicker, TimePicker } from './date-picker'
 import { PhotoEditor } from './photo-frame'
+import { NotesEditor, ProgramEditor } from './program-editor'
 
 // The editor's controls (B3), generated from the template (FR-08): details · photos · look ·
 // music · extras. Shared by the phone bottom sheet and the desktop side panel.
@@ -109,7 +111,7 @@ function Field({
           onOpenChange={onFocus}
         />
       ) : def.type === 'time' ? (
-        <TimePicker id={id} label="what time does it start?" value={value} onChange={onChange} invalid={Boolean(error)} onOpenChange={onFocus} />
+        <TimePicker id={id} label={def.key === 'endTime' ? 'what time does it end?' : 'what time does it start?'} value={value} onChange={onChange} invalid={Boolean(error)} onOpenChange={onFocus} clearable={!def.required} />
       ) : def.type === 'longtext' ? (
         <textarea
           id={id}
@@ -146,7 +148,7 @@ function Field({
       ) : (
         def.help && <p className="text-xs text-muted-foreground">{def.help}</p>
       )}
-      {def.key === 'venue' && venue.trim() && (
+      {(def.key === 'venue' || def.key === 'secondVenue') && venue.trim() && (
         <a
           href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`}
           target="_blank"
@@ -498,19 +500,38 @@ export function StepPanel(props: Props) {
       {step === 'details' && (
         <div className="flex flex-col gap-5">
           <h2 className="font-serif text-2xl">the details</h2>
-          {template.fields.map((def) => (
+          {template.fields.filter((def) => !def.second).map((def) => {
+            const one = (def: FieldDef) => (
             <Field
               key={def.key}
-              def={def}
-              value={draft.fields[def.key]}
+              def={{ ...def, label: labelOf(template, draft, def) }}
+              value={draft.fields[def.key] ?? ''}
               error={errorFor(def.key)}
               active={activeField === def.key}
-              venue={draft.fields.venue}
+              venue={def.key === 'secondVenue' ? draft.fields.secondVenue : draft.fields.venue}
               maxDate={def.key === 'rsvpBy' && draft.fields.date ? draft.fields.date : undefined}
               onChange={(v) => onField(def.key, v)}
               onFocus={(f) => onFocusField(f ? def.key : null)}
             />
-          ))}
+            )
+            if (def.key !== 'mapLink') return one(def)
+            // the second place follows the first one's map
+            const words = eventWords[template.occasion]
+            return (
+              <div key="places" className="flex flex-col gap-5">
+                {one(def)}
+                <div className="rounded-2xl bg-kraft/40 px-4 py-2 ring-1 ring-ink/10">
+                  <Switch
+                    on={draft.secondOn}
+                    onChange={(v) => onUpdate((d) => ({ ...d, secondOn: v }))}
+                    label={`a second place: ${words.second}`}
+                    description={words.secondHint}
+                  />
+                  {draft.secondOn && <div className="flex flex-col gap-5 pb-3 pt-3">{template.fields.filter((x) => x.second).map(one)}</div>}
+                </div>
+              </div>
+            )
+          })}
           <div id="field-dressColors" tabIndex={-1} className="outline-none">
             <DressColors draft={draft} onUpdate={onUpdate} />
           </div>
@@ -625,12 +646,26 @@ export function StepPanel(props: Props) {
       )}
 
       {step === 'extras' && template.lists.length > 0 && (
-        <div>
+        <div id="field-lists" tabIndex={-1} className="mb-10 outline-none">
           <h2 className="font-serif text-2xl">{template.wording.listsHeading?.eyebrow ?? 'extras'}</h2>
           <p className="mb-4 mt-1 text-sm text-muted-foreground">
             {template.lists.length > 1 ? 'Keep them all, rename them, switch some off, or skip the whole section.' : 'Rename it, add names, or skip the whole section.'}
           </p>
           <ListEditor template={template} draft={draft} onUpdate={onUpdate} />
+        </div>
+      )}
+      {step === 'extras' && (
+        <div className="flex flex-col gap-10">
+          <section>
+            <h2 className="font-serif text-2xl">the program</h2>
+            <p className="mb-4 mt-1 text-sm text-muted-foreground">What happens when, as a timeline on your invitation. Optional, and you can change it anytime.</p>
+            <ProgramEditor template={template} draft={draft} onUpdate={onUpdate} />
+          </section>
+          <section>
+            <h2 className="font-serif text-2xl">good to know</h2>
+            <p className="mb-4 mt-1 text-sm text-muted-foreground">Answer what guests always ask in the GC. Pick only what you need.</p>
+            <NotesEditor template={template} draft={draft} onUpdate={onUpdate} />
+          </section>
         </div>
       )}
 

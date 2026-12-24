@@ -39,15 +39,27 @@ Phone and computer scored the same. Hosts needed 17 taps (Mark, Liza) or 22 (Gra
 | All hosts | Drawings were called "a few of our favorite moments" | "a little something, just for you" until there are real photos |
 | All hosts | The dashboard wrote their names in small letters | Written as they typed them |
 
-## Needs the founder's yes
+## The six must-fixes: approved and built (24 December 2026)
 
-### Must fix (before launch)
-1. **A second stop.** Reception or lunch, with its own time, place and map. *Kat, Jen.* Our wedding and binyag pages already promise this.
-2. **Who's inviting.** Parents' names (both sets for weddings), or the hosts for a party; they also sign the note. *Kat, Jen, Grace, Liza.*
-3. **No sample words on a real invitation.** Today someone can change the name, forget the rest, and pay for "The Manila Hotel" and our made-up names. Before checkout we'd list what is still ours, with one tap to change it or remove it. *Everyone.*
-4. **The program before paying.** Same simple time-and-title list as the dashboard, optional, with a ready-made start per occasion. *Grace, Mark.* Our pages already promise it.
-5. **Count grown-ups and kids separately** in the reply and the dashboard. *Mark, Jen, Kat.*
-6. **"Good to know" notes.** Optional and short: end time, kids welcome or not, seats reserved, gifts, parking, what to bring. *Kat, Mark, Liza.*
+| # | What | Where hosts find it | What guests see |
+|---|---|---|---|
+| 1 | **A second place** (reception, lunch) with its own name, time and map | details → "a second place" (on in some of our samples; optional) | Both stops at the top, a map card for each, in the calendar entry, and on the image, reel and print |
+| 2 | **Who's inviting** | details; a wedding asks for "Kat's parents" and "Jomar's parents" by name | "together with their parents…", "hosted by…"; parents and hosts also sign the note |
+| 3 | **No sample words by accident** | "preview & continue" lists what is still ours: change · remove · it's right | Nothing we made up. A direct link to checkout is stopped too |
+| 4 | **The program before paying** | extras → a ready-made start timed from the party, or their own | A timeline. If the party moves later, one tap moves the program |
+| 5 | **Kids and grown-ups apart** | – | Two counters in the reply; the dashboard, add-a-reply form and exported list show both |
+| 6 | **Good to know** | extras → seats, kids, gifts or exchange gift, what to bring, parking, one more thing; the end time is in details | Open notes near the reply. "Grown-ups only" also stops the reply asking about kids |
+
+**Scores after (event fit):** Grace 3 → 4 · Kat 2 → 4 · Jen 2 → 5 · Mark 2 → 4 · Liza 4 → 5. No "must" is missing for any event now, except wedding roles (item 10) if the partner says they are a must. Claude's judgement again, on the same walks.
+
+**Found and fixed on the way**
+- Long names, two venues and both sets of parents ran off the image and print; the reel's name vanished on light artwork. Now everything fits with every field filled to its limit (tested).
+- The image didn't show the start time at all.
+- After paying, the first edit on the dashboard published a program we had made up. Nothing appears by itself now.
+- Typing "8" in an evening program became 8:00am. It now means 8:00pm.
+- The dashboard cut venues at 40 letters while the editor allowed 60.
+
+## Needs the founder's yes
 
 ### Should fix
 7. **The essentials near the top:** a small card with date, time, place, map and reply, so older guests needn't scroll. *Lola.*
@@ -57,5 +69,3 @@ Phone and computer scored the same. Hosts needed 17 taps (Mark, Liza) or 22 (Gra
 ### Nice to have
 10. Wedding roles inside the entourage (candle, veil, cord, bearers). *Kat.*
 11. An allergies hint in the reply note for kids' parties. *Mark.*
-
-Items 1, 2, 4 and 6 also change the image, reel and print, so they come **before** Section 1 makes those files for real.

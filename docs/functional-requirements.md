@@ -129,6 +129,8 @@ flowchart TD
 - **FR-12:** Reel music: choose 1 of 3–5 curated tracks or mute, with a 10-second listen.
 - **FR-13:** Show a character counter and enforce limits on each text field, so text never overflows the design.
 - **FR-14:** The draft autosaves on the device. A "Copy draft link" button lets the customer resume on another device. No email at launch.
+- **FR-15a (2026-12-24):** Before checkout, every sample word still on the invitation is listed; the host changes it, removes it (optional ones) or says it's right. Checkout refuses an order until none is left.
+- **FR-15b (2026-12-24):** Optional details for every occasion: who's inviting, an end time, a second place (name, time, venue, map), a program (up to 10 items) and "good to know" notes (140 characters each).
 - **FR-15:** Validate before preview/checkout: required fields, a date in the future, and a valid photo for each required frame.
 
 ### 3.4 Preview
@@ -250,6 +252,7 @@ flowchart LR
     - RSVP, add-to-calendar, closing "See you there!".
   - **Ambient particles:** stars, petals or snow (3 styles at launch).
 - **FR-53b (file-only orders):** image-only and reel-only orders create **no invitation page and no RSVP**. Their files carry a small, elegant "Made with starlitinvites.com" credit in a corner instead of a QR code.
+- **FR-54a (2026-12-24):** The party size is asked as grown-ups and kids, within the same limit. "Grown-ups only" (set by the host) asks for guests only.
 - **FR-54:** RSVP form (submitting plays a confetti burst + thank-you on the Live Invitation):
   - name,
   - response (Yes / Maybe / No),

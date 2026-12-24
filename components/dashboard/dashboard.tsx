@@ -43,7 +43,7 @@ import {
   sampleGuests,
   sampleInvited,
   sampleQuestions,
-  stats,
+  partyWords, stats,
   timeAgo,
   toCsv,
   type Guest,
@@ -55,7 +55,9 @@ import { themeStyle } from '@/lib/invitations'
 import { findOrderByLink, freeFixStatus, hasLiveInvitation, orderPath, sampleOrder, saveOrder, siteHost, type Order } from '@/lib/orders'
 import { prices } from '@/lib/pricing'
 import { messengerUrl } from '@/lib/site-data'
-import { dateLabel, draftKey, getTemplate, initialsOf, newDraft, normalizeDraft, paletteOf, timeLabel, titleOf, type Draft, type Template } from '@/lib/templates'
+import { eventWords } from '@/lib/event'
+import { NotesEditor, ProgramEditor } from '@/components/editor/program-editor'
+import { dateLabel, draftKey, getTemplate, hostNames, labelOf, secondStop, timeRange, initialsOf, newDraft, normalizeDraft, paletteOf, timeLabel, titleOf, type Draft, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 // B10 · the host dashboard at /o/<id>-<token>/dashboard (FR-42…FR-48). No login: the order link is
@@ -64,7 +66,7 @@ import { cn } from '@/lib/utils'
 // shows them straight away ("live now"). Everything is mock and kept on this device.
 
 type Tab = 'overview' | 'guests' | 'edit' | 'settings' | 'plus'
-type Snapshot = { time: string; venue: string; message: string }
+type Snapshot = { time: string; venue: string; message: string; hosts?: string; second?: string }
 type DashState = {
   guests: Guest[]
   questions: Question[]
@@ -124,10 +126,9 @@ export function Dashboard({ link }: { link: string }) {
       questions: sampleQuestions,
       invited: sampleInvited,
       settings: { password: false, passwordValue: '', showGuests: false, rsvpOn: true, rsvpBy: d.fields.rsvpBy, maxParty: 6 },
-      snapshot: { time: d.fields.time, venue: d.fields.venue, message: d.fields.message },
+      snapshot: { ...fileWords(t, d), message: d.fields.message },
       plus: o.rsvpPlus,
     }
-    if (!d.schedule) d = { ...d, schedule: defaultSchedule(t, d) }
     setOrder(o)
     setTemplate(t)
     setDraft(d)
@@ -327,16 +328,10 @@ type PanelProps = {
   after: boolean
 }
 
-function defaultSchedule(t: Template, d: Draft): { time: string; title: string }[] {
-  const start = timeLabel(d.fields.time)
-  const by: Record<Template['occasion'], string[]> = {
-    debut: ['grand entrance', 'cotillion', '18 roses', 'party!'],
-    wedding: ['ceremony', 'cocktails', 'reception'],
-    christening: ['baptism', 'lunch', 'photos with baby'],
-    birthday: ['welcome & games', 'pabitin!', 'cake & candles'],
-    parties: ['dinner is served', 'games & raffle', 'exchange gift'],
-  }
-  return by[t.occasion].map((title, i) => ({ time: i === 0 ? start : '', title }))
+/** What the files show, besides the name and date: a change here makes them out of date (FR-44). */
+const fileWords = (t: Template, d: Draft): Omit<Snapshot, 'message'> => {
+  const second = secondStop(t, d)
+  return { time: timeRange(d.fields), venue: d.fields.venue, hosts: hostNames(d).join(' · '), second: second ? [second.label, second.time, second.venue].join(' · ') : '' }
 }
 
 function PanelTitle({ eyebrow, title, accent, children }: { eyebrow: string; title: string; accent?: string; children?: React.ReactNode }) {
@@ -435,7 +430,7 @@ function Overview({ template, draft, dash, title, inviteUrl, viewHref, copy, go,
           { n: s.going, label: 'going', tone: 'text-leaf' },
           { n: s.maybe, label: 'maybe', tone: '' },
           { n: s.no, label: 'can’t come', tone: 'text-muted-foreground' },
-          { n: s.headcount, label: 'total headcount', tone: 'text-primary', big: true },
+          { n: s.headcount, label: s.kids ? `coming: ${s.grownUps} grown-ups, ${s.kids} ${s.kids === 1 ? 'kid' : 'kids'}` : 'total headcount', tone: 'text-primary', big: true },
         ].map((x) => (
           <div key={x.label} className={cn('rounded-2xl border border-ink/10 bg-card p-4', x.big && 'bg-kraft/60')}>
             <p className={cn('font-serif text-5xl leading-none tabular-nums', x.tone)}>{x.n}</p>
@@ -481,7 +476,7 @@ function Overview({ template, draft, dash, title, inviteUrl, viewHref, copy, go,
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-semibold">{g.name}</span>
                     <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', replyChip[g.reply])}>{replyLabel[g.reply]}</span>
-                    {g.reply !== 'no' && <span className="text-xs text-muted-foreground">party of {g.party}</span>}
+                    {g.reply !== 'no' && <span className="text-xs text-muted-foreground">{partyWords(g)}</span>}
                   </p>
                   {g.message && <p className="mt-0.5 text-sm text-muted-foreground">“{g.message}”</p>}
                 </div>
@@ -559,7 +554,8 @@ function Guests({ dash, up, flash, copy, inviteUrl, template }: PanelProps) {
       </PanelTitle>
 
       <p className="-mt-3 mb-5 text-sm text-muted-foreground">
-        <span className="font-semibold text-ink">{s.headcount} coming</span> · {s.replies} replies · lola replied by phone? Add her reply yourself.
+        <span className="font-semibold text-ink">{s.headcount} coming</span>
+        {s.kids > 0 && ` (${s.grownUps} grown-ups, ${s.kids} ${s.kids === 1 ? 'kid' : 'kids'})`} · {s.replies} replies · lola replied by phone? Add her reply yourself.
       </p>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
@@ -691,7 +687,7 @@ function GuestRow({
             {dup && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">same name twice?</span>}
           </p>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {g.reply === 'no' ? 'not coming' : `party of ${g.party}`} · {timeAgo(g.at)}
+            {g.reply === 'no' ? 'not coming' : partyWords(g)} · {timeAgo(g.at)}
           </p>
           {g.message && <p className="mt-1 text-sm">“{g.message}”</p>}
         </div>
@@ -711,10 +707,29 @@ function GuestRow({
   )
 }
 
+function Count({ label, value, onChange, min, max, less, plus }: { label: string; value: number; onChange: (n: number) => void; min: number; max: number; less: string; plus: string }) {
+  const button = 'grid size-11 place-items-center rounded-full border border-ink/20 text-lg disabled:opacity-30'
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-sm font-semibold">{label}</span>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={less} className={button}>
+          −
+        </button>
+        <span className="w-8 text-center font-serif text-2xl tabular-nums">{value}</span>
+        <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={plus} className={button}>
+          +
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function GuestForm({ guest, maxParty, occasion, onSave }: { guest: Guest | null; maxParty: number; occasion: Template['occasion']; onSave: (g: Guest) => void }) {
   const [name, setName] = useState(guest?.name ?? '')
   const [reply, setReply] = useState<Reply>(guest?.reply ?? 'yes')
   const [party, setParty] = useState(guest?.party || 1)
+  const [kids, setKids] = useState(guest?.kids ?? 0)
   const [message, setMessage] = useState(guest?.message ?? '')
   const [err, setErr] = useState(false)
   return (
@@ -727,6 +742,7 @@ function GuestForm({ guest, maxParty, occasion, onSave }: { guest: Guest | null;
           name: name.trim(),
           reply,
           party: reply === 'no' ? 0 : party,
+          kids: reply === 'no' ? 0 : kids,
           message: message.trim(),
           at: guest?.at ?? new Date().toISOString(),
           via: guest?.via ?? 'manual',
@@ -770,17 +786,9 @@ function GuestForm({ guest, maxParty, occasion, onSave }: { guest: Guest | null;
         </div>
       </fieldset>
       {reply !== 'no' && (
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold">party size</span>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setParty((p) => Math.max(1, p - 1))} aria-label="One fewer" className="grid size-11 place-items-center rounded-full border border-ink/20 text-lg">
-              −
-            </button>
-            <span className="w-8 text-center font-serif text-2xl tabular-nums">{party}</span>
-            <button type="button" onClick={() => setParty((p) => Math.min(maxParty, p + 1))} aria-label="One more" className="grid size-11 place-items-center rounded-full border border-ink/20 text-lg">
-              +
-            </button>
-          </div>
+        <div className="flex flex-col gap-2">
+          <Count label="party size" value={party} onChange={(n) => { setParty(n); setKids((k) => Math.min(k, n)) }} min={1} max={maxParty} less="One fewer" plus="One more" />
+          <Count label="how many are kids?" value={kids} onChange={setKids} min={0} max={party} less="One kid fewer" plus="One kid more" />
         </div>
       )}
       <label className="block">
@@ -810,11 +818,13 @@ function EditPage({
 }: PanelProps & { editDraft: (fn: (d: Draft) => Draft) => void; save: 'idle' | 'saving' | 'saved'; setOrder: (o: Order) => void }) {
   const f = draft.fields
   const set = (k: keyof Draft['fields'], v: string) => editDraft((d) => ({ ...d, fields: { ...d.fields, [k]: v } }))
-  const changed = (['time', 'venue', 'message'] as const).filter((k) => (dash.snapshot[k] ?? '') !== (f[k] ?? ''))
-  const fileChanges = changed.filter((k) => k !== 'message')
+  const now = fileWords(template, draft)
+  // (a dashboard saved before a word was tracked, or with the time as "17:00", isn't a change)
+  const was = { ...now, ...dash.snapshot, ...(/^\d\d:\d\d$/.test(dash.snapshot.time) && { time: timeRange({ time: dash.snapshot.time, endTime: '' }) }) }
+  const names = { time: 'time', venue: 'venue', hosts: 'hosts', second: secondStop(template, draft)?.label.replace(/^the /, '') ?? 'second place' }
+  const fileChanges = (['time', 'venue', 'hosts', 'second'] as const).filter((k) => was[k] !== now[k]).map((k) => names[k])
   const { left: fixesLeft, free: freeFix } = freeFixStatus(order)
-  const schedule = draft.schedule ?? []
-  const setSchedule = (next: { time: string; title: string }[]) => editDraft((d) => ({ ...d, schedule: next }))
+  const hostDefs = template.fields.filter((x) => x.key === 'hosts' || x.key === 'hosts2')
   const rerender = `${messengerUrl}?text=${encodeURIComponent(`Hi Starlit Invites! Please re-render the files (₱${prices.rerender}) for order ${order.code}: I changed the ${fileChanges.join(' and ')}.`)}`
 
   return (
@@ -841,7 +851,7 @@ function EditPage({
                 const o = { ...order, fixesUsed: (order.fixesUsed ?? 0) + 1 }
                 saveOrder(o)
                 setOrder(o)
-                up({ snapshot: { time: f.time, venue: f.venue, message: f.message } })
+                up({ snapshot: { ...now, message: f.message } })
                 flash('your files are being remade')
               }}
               className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-ink px-5 text-sm font-semibold text-paper"
@@ -866,8 +876,39 @@ function EditPage({
                 </label>
                 <TimePicker id="d-time" label="start time" value={f.time} onChange={(v) => set('time', v)} />
               </div>
-              <Text id="d-venue" label="venue" value={f.venue} max={40} onChange={(v) => set('venue', v)} />
+              <div>
+                <label htmlFor="d-end" className="mb-1.5 block text-sm font-semibold">
+                  end time (optional)
+                </label>
+                <TimePicker id="d-end" label="what time does it end?" value={f.endTime} onChange={(v) => set('endTime', v)} clearable />
+              </div>
+              <Text id="d-venue" label="venue" value={f.venue} max={60} onChange={(v) => set('venue', v)} className="sm:col-span-2" />
               <Text id="d-map" label="map link (optional)" value={f.mapLink} onChange={(v) => set('mapLink', v)} placeholder="paste a Google Maps link" className="sm:col-span-2" />
+            </div>
+            <div className="mt-5 rounded-2xl bg-card px-4 py-1 ring-1 ring-ink/10">
+              <Switch on={draft.secondOn} onChange={(v) => editDraft((d) => ({ ...d, secondOn: v }))} label={`a second place: ${eventWords[template.occasion].second}`} description={eventWords[template.occasion].secondHint} />
+              {draft.secondOn && (
+                <div className="grid gap-4 pb-4 pt-2 sm:grid-cols-2">
+                  <Text id="d-second" label="what is it?" value={f.secondName} max={24} onChange={(v) => set('secondName', v)} />
+                  <div>
+                    <label htmlFor="d-second-time" className="mb-1.5 block text-sm font-semibold">
+                      its time
+                    </label>
+                    <TimePicker id="d-second-time" label="what time does it start?" value={f.secondTime} onChange={(v) => set('secondTime', v)} />
+                  </div>
+                  <Text id="d-second-venue" label="its venue" value={f.secondVenue} max={60} onChange={(v) => set('secondVenue', v)} className="sm:col-span-2" />
+                  <Text id="d-second-map" label="its map link (optional)" value={f.secondMap} onChange={(v) => set('secondMap', v)} placeholder="paste a Google Maps link" className="sm:col-span-2" />
+                  {!f.secondVenue.trim() && <p className="text-sm text-muted-foreground sm:col-span-2">It shows on your invitation once it has a venue.</p>}
+                </div>
+              )}
+            </div>
+          </Group>
+
+          <Group title="who’s inviting">
+            <div className="grid gap-4">
+              {hostDefs.map((x) => (
+                <Text key={x.key} id={`d-${x.key}`} label={labelOf(template, draft, x)} value={f[x.key]} max={x.max} onChange={(v) => set(x.key, v)} placeholder={x.placeholder} />
+              ))}
             </div>
           </Group>
 
@@ -883,34 +924,11 @@ function EditPage({
           </Group>
 
           <Group title="the program" hint="Shown as a timeline on your invitation. Leave it empty to hide it.">
-            <ul className="flex flex-col gap-2">
-              {schedule.map((x, i) => (
-                <li key={i} className="flex items-center gap-2">
-                  <input
-                    value={x.time}
-                    onChange={(e) => setSchedule(schedule.map((y, j) => (j === i ? { ...y, time: e.target.value.slice(0, 10) } : y)))}
-                    placeholder="6:00pm"
-                    aria-label={`Time for item ${i + 1}`}
-                    className="h-12 w-24 shrink-0 rounded-xl border border-ink/15 bg-card px-3 font-serif italic outline-none focus:border-ink"
-                  />
-                  <input
-                    value={x.title}
-                    onChange={(e) => setSchedule(schedule.map((y, j) => (j === i ? { ...y, title: e.target.value.slice(0, 40) } : y)))}
-                    placeholder="what happens"
-                    aria-label={`Item ${i + 1}`}
-                    className="h-12 min-w-0 flex-1 rounded-xl border border-ink/15 bg-card px-3 outline-none focus:border-ink"
-                  />
-                  <button type="button" onClick={() => setSchedule(schedule.filter((_, j) => j !== i))} aria-label={`Remove item ${i + 1}`} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted">
-                    <X className="size-4" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {schedule.length < 8 && (
-              <button type="button" onClick={() => setSchedule([...schedule, { time: '', title: '' }])} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary">
-                <Plus className="size-4" aria-hidden="true" /> add to the program
-              </button>
-            )}
+            <ProgramEditor template={template} draft={draft} onUpdate={editDraft} />
+          </Group>
+
+          <Group title="good to know" hint="Answer what guests keep asking in the GC. Pick only what you need.">
+            <NotesEditor template={template} draft={draft} onUpdate={editDraft} />
           </Group>
 
           {template.lists.length > 0 && (
@@ -1104,7 +1122,7 @@ const tones = {
 function PlusTools({ template, draft, dash, up, copy, title, inviteUrl, flash }: PanelProps) {
   const fns = functionsFor[template.occasion]
   const coming = dash.guests.filter((g) => g.reply !== 'no')
-  const counts = fns.map((fn) => ({ fn, n: coming.filter((g) => (g.functions ?? fns).includes(fn)).reduce((a, g) => a + g.party, 0) }))
+  const counts = fns.map((fn) => ({ fn, n: coming.filter((g) => (g.functions ?? fns).includes(fn)).reduce((a, g) => a + g.party, 0), kids: coming.filter((g) => (g.functions ?? fns).includes(fn)).reduce((a, g) => a + (g.kids ?? 0), 0) }))
   const maxN = Math.max(1, ...counts.map((c) => c.n))
   const notReplied = dash.invited.filter((n) => n.trim() && !dash.guests.some((g) => sameName(g.name, n)))
   const [tone, setTone] = useState<keyof typeof tones>('sweet')
@@ -1135,7 +1153,10 @@ function PlusTools({ template, draft, dash, up, copy, title, inviteUrl, flash }:
           {counts.map((c) => (
             <li key={c.fn} className="rounded-2xl bg-card p-4 ring-1 ring-ink/10">
               <div className="flex items-baseline justify-between">
-                <span className="font-semibold">{c.fn}</span>
+                <span className="font-semibold">
+                  {c.fn}
+                  {c.kids > 0 && <span className="block text-sm font-normal text-muted-foreground">{c.kids} of them kids</span>}
+                </span>
                 <span className="font-serif text-4xl tabular-nums">{c.n}</span>
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
