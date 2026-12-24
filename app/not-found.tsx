@@ -28,7 +28,7 @@ export default function NotFound() {
           <ul className="mt-7 flex flex-col gap-2 sm:max-w-sm">
             {[
               ['see the designs', '/ph/templates'],
-              ['find my order', '/ph/find-my-order'],
+              ['find my order', '/ph/find-order'],
               ['back to the home page', '/'],
             ].map(([label, href], i) => (
               <li key={href}>
