@@ -2,7 +2,7 @@
 // Every page reads prices from here so they never drift apart.
 
 export const prices = {
-  complete: 449,
+  complete: 499,
   live: 399,
   image: 49,
   reel: 199,
