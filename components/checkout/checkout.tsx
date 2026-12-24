@@ -1,5 +1,6 @@
 'use client'
 
+import { useCatalog } from '@/components/catalog'
 import { useDevTools } from '@/lib/dev'
 import { MiniFooter } from '@/components/mini-footer'
 import { NameText } from '@/components/look'
@@ -20,7 +21,6 @@ import {
   normalizeMobile,
   orderTotal,
   productName,
-  productPrice,
   sampleOrderCode,
   saveOrder,
   suggestSlug,
@@ -29,7 +29,7 @@ import {
   type ProductKey,
   type SlugState,
 } from '@/lib/orders'
-import { completeSaving, completeSeparately, prices, singlePieces, upgradeDifference } from '@/lib/pricing'
+import { singlePieces, upgradeDifference } from '@/lib/pricing'
 import { sampleLeft } from '@/lib/samples'
 import { dateLabel, draftKey, initialsOf, newDraft, normalizeDraft, paletteOf, type Draft, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
@@ -46,6 +46,7 @@ type ErrorKey = 'slug' | 'name' | 'mobile' | 'email' | 'consent'
 const fieldId: Record<ErrorKey, string> = { slug: 'co-slug', name: 'co-name', mobile: 'co-mobile', email: 'co-email', consent: 'co-consent' }
 
 export function Checkout({ template }: { template: Template }) {
+  const { prices } = useCatalog()
   const router = useRouter()
   const [draft, setDraft] = useState<Draft>(() => newDraft(template))
   const [form, setForm] = useState<Form>({ product: 'complete', rsvpPlus: false, slug: '', name: '', mobile: '', email: '', consent: false })
@@ -93,7 +94,7 @@ export function Checkout({ template }: { template: Template }) {
   const live = hasLiveInvitation(form.product)
   // a direct link to checkout must not let our sample words onto a real invitation either
   const ours = useMemo(() => (ready ? sampleLeft(template, draft) : []), [ready, template, draft])
-  const total = orderTotal(form.product, form.rsvpPlus)
+  const total = orderTotal(prices, form.product, form.rsvpPlus)
   const mobileDigits = normalizeMobile(form.mobile)
 
   const errors = useMemo(() => {
@@ -138,6 +139,7 @@ export function Checkout({ template }: { template: Template }) {
       mobile: mobileDigits,
       email: form.email.trim(),
       total,
+      prices,
       createdAt: new Date().toISOString(),
       status: 'awaiting-payment',
     })
@@ -184,7 +186,7 @@ export function Checkout({ template }: { template: Template }) {
 
               <p className="mt-4 text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">or just one piece</p>
               <div className="grid gap-2 sm:grid-cols-3">
-                {singlePieces.map((p) => (
+                {singlePieces(prices).map((p) => (
                   <label
                     key={p.key}
                     className={cn(
@@ -211,12 +213,12 @@ export function Checkout({ template }: { template: Template }) {
                   <p>
                     {live ? (
                       <>
-                        For <span className="font-semibold">₱{upgradeDifference(prices.live)} more</span>, you also get the image, the reel and the print PDF.
+                        For <span className="font-semibold">₱{upgradeDifference(prices, 'live')} more</span>, you also get the image, the reel and the print PDF.
                       </>
                     ) : (
                       <>
                         <span className="font-semibold">File only:</span> no invitation page or RSVP. Get everything (Live Invitation + image + reel + print PDF) for ₱
-                        {prices.complete}, just ₱{upgradeDifference(productPrice[form.product])} more.
+                        {prices.complete}, just ₱{upgradeDifference(prices, form.product)} more.
                       </>
                     )}
                   </p>
@@ -434,6 +436,7 @@ function CompleteCard({
   theme: ReturnType<typeof paletteOf>['theme']
   initial: string
 }) {
+  const { prices, saving, separately } = useCatalog()
   return (
     <label
       className={cn(
@@ -443,7 +446,7 @@ function CompleteCard({
     >
       <input type="radio" name="product" value="complete" checked={selected} onChange={onSelect} className="sr-only" />
       <span className="absolute -top-3 right-4 rotate-3 rounded-full bg-foil px-3 py-1.5 text-xs font-semibold text-ink shadow-md md:right-6">
-        best value · save ₱{completeSaving}
+        best value · save ₱{saving}
       </span>
       <div className="flex items-start gap-3">
         <Dot on={selected} className="mt-1.5 text-foil" />
@@ -457,7 +460,7 @@ function CompleteCard({
             {prices.complete}
           </p>
           <p className="mt-1 text-xs text-paper/60">
-            <s>₱{completeSeparately}</s> · launch price
+            <s>₱{separately}</s> · launch price
           </p>
         </div>
       </div>
@@ -610,6 +613,7 @@ function Summary({
   busy: boolean
   onContinue: () => void
 }) {
+  const { prices } = useCatalog()
   const [copied, setCopied] = useState(false)
   const name = draft.fields.name.trim() || 'Your Name'
   return (
@@ -658,7 +662,7 @@ function Summary({
             {product === 'complete' && <span className="block text-xs text-muted-foreground">Live Invitation, image, reel & print PDF</span>}
             {(product === 'image' || product === 'reel') && <span className="block text-xs text-muted-foreground">file only</span>}
           </dt>
-          <dd className="font-serif text-base tabular-nums">₱{productPrice[product]}</dd>
+          <dd className="font-serif text-base tabular-nums">₱{prices[product]}</dd>
         </div>
         {rsvpPlus && (
           <div className="flex items-baseline justify-between gap-3">

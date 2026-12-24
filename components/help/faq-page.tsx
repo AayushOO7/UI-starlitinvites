@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { Search, X } from 'lucide-react'
+import { useCatalog } from '@/components/catalog'
 import { HelpTitle } from '@/components/help/help-shell'
 import { faqTopics } from '@/lib/help'
 import { cn } from '@/lib/utils'
@@ -9,17 +10,19 @@ import { cn } from '@/lib/utils'
 // B11 · the FAQ: search + topic chips + the shared <details> accordion style.
 
 export function FaqPage() {
+  const { prices } = useCatalog()
+  const topics = useMemo(() => faqTopics(prices), [prices])
   const [q, setQ] = useState('')
   const [topic, setTopic] = useState<string>('all')
   const needle = q.trim().toLowerCase()
 
   const groups = useMemo(
     () =>
-      faqTopics
+      topics
         .filter((t) => topic === 'all' || t.id === topic)
         .map((t) => ({ ...t, items: t.items.filter((i) => !needle || i.q.toLowerCase().includes(needle) || i.a.toLowerCase().includes(needle)) }))
         .filter((t) => t.items.length > 0),
-    [topic, needle],
+    [topics, topic, needle],
   )
   const count = groups.reduce((n, g) => n + g.items.length, 0)
 
@@ -47,7 +50,7 @@ export function FaqPage() {
       </label>
 
       <div role="group" aria-label="Topics" className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0">
-        {[{ id: 'all', label: 'all' }, ...faqTopics].map((t) => (
+        {[{ id: 'all', label: 'all' }, ...topics].map((t) => (
           <button
             key={t.id}
             type="button"

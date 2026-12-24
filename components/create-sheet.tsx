@@ -3,9 +3,9 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
+import { useCatalog } from '@/components/catalog'
 import { BottomSheet } from '@/components/bottom-sheet'
-import { prices } from '@/lib/pricing'
-import { comingSoon, occasionBadge, occasions } from '@/lib/site-data'
+import { comingSoon, occasionBadge } from '@/lib/site-data'
 import { cn } from '@/lib/utils'
 
 type CreateSheetContextValue = { openSheet: () => void }
@@ -13,6 +13,7 @@ type CreateSheetContextValue = { openSheet: () => void }
 const CreateSheetContext = createContext<CreateSheetContextValue | null>(null)
 
 export function CreateSheetProvider({ children }: { children: React.ReactNode }) {
+  const { occasions } = useCatalog()
   const [open, setOpen] = useState(false)
   const openSheet = useCallback(() => setOpen(true), [])
   const value = useMemo(() => ({ openSheet }), [openSheet])
@@ -52,7 +53,7 @@ export function CreateSheetProvider({ children }: { children: React.ReactNode })
 }
 
 export function CreateButton({
-  children = `create your complete set · ₱${prices.complete}`,
+  children,
   className,
   variant = 'primary',
 }: {
@@ -60,6 +61,7 @@ export function CreateButton({
   className?: string
   variant?: 'primary' | 'ink' | 'outline'
 }) {
+  const { prices } = useCatalog()
   const ctx = useContext(CreateSheetContext)
   return (
     <button
@@ -73,7 +75,7 @@ export function CreateButton({
         className,
       )}
     >
-      {children}
+      {children ?? `create your complete set · ₱${prices.complete}`}
       <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
     </button>
   )

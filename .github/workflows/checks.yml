@@ -1,5 +1,5 @@
 # Runs on every push: types, rule tests, a production build, then the browser tests at phone and
-# desktop size. A red cross here means something is broken; open it to see which check and why.
+# desktop size, and the admin tests. The databases here are made for one run and thrown away. A red cross here means something is broken; open it to see which check and why.
 name: checks
 
 on:
@@ -39,7 +39,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: [phone, desktop]
+        size: [phone, desktop, admin]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: starlit
+          POSTGRES_PASSWORD: starlit
+          POSTGRES_DB: starlit_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://starlit:starlit@localhost:5432/starlit_test
+      PAYLOAD_SECRET: only-for-the-practice-database-never-for-real
+      SITE_URL: http://localhost:3100
+      SEASONS: 'off'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -50,9 +64,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm payload run scripts/test-db.mts
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e --project=${{ matrix.size }}
+      - run: pnpm ${{ matrix.size == 'admin' && 'test:admin' || format('test:e2e --project={0}', matrix.size) }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

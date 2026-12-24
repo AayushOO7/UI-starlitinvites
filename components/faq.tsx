@@ -1,8 +1,10 @@
 import { Plus } from 'lucide-react'
+import { getCatalog } from '@/lib/catalog-server'
 import { SectionHeading } from '@/components/section-heading'
 import { faqs } from '@/lib/site-data'
 
-export function Faq() {
+export async function Faq() {
+  const { prices } = await getCatalog()
   return (
     <section id="faq" aria-labelledby="faq-title" className="border-t border-ink/10 py-16 md:py-24">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
@@ -10,7 +12,7 @@ export function Faq() {
           Still curious? Message us on Messenger. A real person replies, promise.
         </SectionHeading>
         <div className="border-t border-ink/15">
-          {faqs.map((f) => (
+          {faqs(prices).map((f) => (
             <details key={f.q} className="group border-b border-ink/15">
               <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-4 font-serif text-xl leading-snug [&::-webkit-details-marker]:hidden">
                 {f.q}

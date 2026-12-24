@@ -1,5 +1,6 @@
 'use client'
 
+import { useCatalog } from '@/components/catalog'
 import { useDevTools } from '@/lib/dev'
 import { MiniFooter } from '@/components/mini-footer'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -53,11 +54,10 @@ import {
 import { phToday } from '@/lib/dates'
 import { themeStyle } from '@/lib/invitations'
 import { findOrderByLink, freeFixStatus, hasLiveInvitation, orderPath, sampleOrder, saveOrder, siteHost, type Order } from '@/lib/orders'
-import { prices } from '@/lib/pricing'
 import { messengerUrl } from '@/lib/site-data'
 import { eventWords } from '@/lib/event'
 import { NotesEditor, ProgramEditor } from '@/components/editor/program-editor'
-import { dateLabel, draftKey, getTemplate, hostNames, labelOf, secondStop, timeRange, initialsOf, newDraft, normalizeDraft, paletteOf, timeLabel, titleOf, type Draft, type Template } from '@/lib/templates'
+import { dateLabel, draftKey, hostNames, labelOf, secondStop, timeRange, initialsOf, newDraft, normalizeDraft, paletteOf, timeLabel, titleOf, type Draft, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 // B10 · the host dashboard at /o/<id>-<token>/dashboard (FR-42…FR-48). No login: the order link is
@@ -88,6 +88,7 @@ const tabs: { id: Tab; label: string; icon: typeof Users }[] = [
 const noop = () => {}
 
 export function Dashboard({ link }: { link: string }) {
+  const { prices, getTemplate } = useCatalog()
   const [order, setOrder] = useState<Order | null>(null)
   const [template, setTemplate] = useState<Template | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -108,7 +109,7 @@ export function Dashboard({ link }: { link: string }) {
     let o = findOrderByLink(link)
     if (!o) {
       const [id, token] = link.split('-')
-      o = { ...sampleOrder(), id: id || '7k3q', token: token || 'p9x2mf4t', status: 'delivered', deliveredAt: new Date(Date.now() - 36e5).toISOString() }
+      o = { ...sampleOrder(prices), id: id || '7k3q', token: token || 'p9x2mf4t', status: 'delivered', deliveredAt: new Date(Date.now() - 36e5).toISOString() }
     }
     const t = getTemplate(o.template) ?? getTemplate('capiz-at-dusk')!
     let d = newDraft(t)
@@ -135,7 +136,7 @@ export function Dashboard({ link }: { link: string }) {
     setDash(s)
     const h = window.location.hash.slice(1) as Tab
     if (tabs.some((x) => x.id === h)) setTab(h)
-  }, [link])
+  }, [link, prices, getTemplate])
 
   useEffect(() => {
     if (order && dash) {
@@ -816,6 +817,7 @@ function EditPage({
   save,
   setOrder,
 }: PanelProps & { editDraft: (fn: (d: Draft) => Draft) => void; save: 'idle' | 'saving' | 'saved'; setOrder: (o: Order) => void }) {
+  const { prices } = useCatalog()
   const f = draft.fields
   const set = (k: keyof Draft['fields'], v: string) => editDraft((d) => ({ ...d, fields: { ...d.fields, [k]: v } }))
   const now = fileWords(template, draft)
@@ -1079,6 +1081,7 @@ function SettingsPanel({ draft, dash, up, copy, inviteUrl }: PanelProps) {
 /* ─── RSVP Plus ────────────────────────────────────────────────────────── */
 
 function PlusPanel(props: PanelProps) {
+  const { prices } = useCatalog()
   const { dash, order } = props
   if (dash.plus) return <PlusTools {...props} />
   return (

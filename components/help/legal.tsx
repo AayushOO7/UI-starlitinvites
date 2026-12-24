@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { List } from 'lucide-react'
+import { useCatalog } from '@/components/catalog'
 import { BottomSheet } from '@/components/bottom-sheet'
 import { HelpTitle } from '@/components/help/help-shell'
 import { Sparkle } from '@/components/motifs'
@@ -11,7 +12,9 @@ import { cn } from '@/lib/utils'
 // B11 · the legal pages: a readable long-form column (max-w-2xl), a sticky table of contents on
 // desktop and a "jump to" bottom sheet on phones. Headings + placeholder text until the final wording.
 
-export function Legal({ page }: { page: LegalPage }) {
+export function Legal({ slug }: { slug: LegalPage['slug'] }) {
+  const { prices } = useCatalog()
+  const page = useMemo(() => legalPages(prices)[slug], [prices, slug])
   const [active, setActive] = useState(page.sections[0].id)
   const [sheet, setSheet] = useState(false)
 
@@ -53,7 +56,7 @@ export function Legal({ page }: { page: LegalPage }) {
         <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">on this page</p>
         {toc()}
         <nav aria-label="Legal pages" className="mt-6 border-t border-ink/10 pt-4 text-sm">
-          {Object.values(legalPages).map((p) => (
+          {Object.values(legalPages(prices)).map((p) => (
             <a key={p.slug} href={`/ph/legal/${p.slug}`} aria-current={p.slug === page.slug ? 'page' : undefined} className={cn('flex min-h-10 items-center px-3', p.slug === page.slug ? 'font-semibold text-primary' : 'text-muted-foreground hover:text-ink')}>
               {p.title}
             </a>

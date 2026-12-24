@@ -1,13 +1,16 @@
 import Image from 'next/image'
+import { getCatalog } from '@/lib/catalog-server'
 import { CreateButton } from '@/components/create-sheet'
 import { LiveInvitationDemo } from '@/components/live-invitation-demo'
 import { Play } from 'lucide-react'
 import { QuickLookButton } from '@/components/quick-look/button'
 import { ReelPlayer } from '@/components/reel-player'
 import { beaDate, dateLabel } from '@/lib/dates'
-import { completeSaving } from '@/lib/pricing'
 
-export function Hero() {
+export async function Hero() {
+  const { saving, templates, shows } = await getCatalog()
+  // Bea's letter is our best first look; if it rests, any other design will do
+  const sample = shows('blush-letter') ? 'blush-letter' : templates[0]?.slug
   return (
     <section id="top" aria-labelledby="hero-title" className="relative overflow-x-clip">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 pb-20 pt-8 md:px-8 md:pt-14 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:gap-14 lg:pb-28">
@@ -29,16 +32,18 @@ export function Hero() {
           </p>
           <div id="hero-cta" className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <CreateButton className="w-full sm:w-auto" />
-            <QuickLookButton
-              slug="blush-letter"
-              label="See a sample invitation"
-              className="inline-flex min-h-13 items-center justify-center gap-2.5 rounded-full border-2 border-ink px-6 font-semibold transition-colors hover:bg-ink hover:text-paper"
-            >
-              <Play className="size-3.5 fill-primary text-primary" aria-hidden="true" /> see a sample
-            </QuickLookButton>
+            {sample && (
+              <QuickLookButton
+                slug={sample}
+                label="See a sample invitation"
+                className="inline-flex min-h-13 items-center justify-center gap-2.5 rounded-full border-2 border-ink px-6 font-semibold transition-colors hover:bg-ink hover:text-paper"
+              >
+                <Play className="size-3.5 fill-primary text-primary" aria-hidden="true" /> see a sample
+              </QuickLookButton>
+            )}
           </div>
           <p className="mt-5 text-sm text-muted-foreground">
-            launch price · save ₱{completeSaving} · pay with GCash
+            launch price · save ₱{saving} · pay with GCash
           </p>
         </div>
 
@@ -77,7 +82,7 @@ export function Hero() {
           <div className="absolute bottom-0 right-[4%] z-10 w-[46%] rotate-[2deg] sm:w-[31%]">
             <LiveInvitationDemo />
             {/* tapping the phone opens the real thing; its pause button stays on top */}
-            <QuickLookButton slug="blush-letter" label="Open this invitation" className="absolute inset-0 z-10 rounded-[2rem]" />
+            {sample && <QuickLookButton slug={sample} label="Open this invitation" className="absolute inset-0 z-10 rounded-[2rem]" />}
           </div>
 
           <p className="absolute left-3 top-4 -rotate-[4deg] rounded-sm bg-card px-3 py-2 font-serif text-sm italic shadow-md sm:left-auto sm:right-6 sm:top-6 sm:rotate-[5deg]">

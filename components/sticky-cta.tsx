@@ -1,13 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useCatalog } from '@/components/catalog'
 import { CreateButton } from '@/components/create-sheet'
-import { prices } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 
 // Mobile bottom bar. It stays hidden while the hero's own button (#hero-cta) or the footer is on
 // screen, so the phone never shows two "create" buttons at once (founder, 2026-12-01).
 export function StickyCta() {
+  const { prices } = useCatalog()
   const [show, setShow] = useState(false)
 
   useEffect(() => {

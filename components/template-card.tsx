@@ -1,23 +1,16 @@
+'use client'
+
+import { useCatalog } from '@/components/catalog'
 import { Art } from '@/components/art'
 import { Play } from 'lucide-react'
 import { NameText } from '@/components/look'
 import { QuickLookButton } from '@/components/quick-look/button'
 import { themeStyle } from '@/lib/invitations'
-import { prices } from '@/lib/pricing'
-import { occasions } from '@/lib/site-data'
 import { dateLabel, initialsOf, type Palette, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 /** Where "see the live invitation demo" goes: the finished example if there is one, else the design's sample in preview mode. */
 export const previewHref = (t: Template) => (t.example ? `/${t.example}?preview=1` : `/ph/create/${t.slug}/preview`)
-
-export const occasionName = (t: Template) => occasions.find((o) => o.slug === t.occasion)?.name ?? t.occasion
-
-/** "Weddings" for a wedding, "Christmas party" for a Christmas party (never "debut · debut"). */
-export const kindLabel = (t: Template) => {
-  const group = occasionName(t)
-  return group.toLowerCase().includes(t.kind.toLowerCase()) ? group : t.kind
-}
 
 /**
  * A design's cover: its own animated artwork in a palette, with a little sample card lettered in
@@ -61,6 +54,7 @@ const pieces = ['live', 'image', 'reel', 'print']
  * the real invitation right there; the name and the rest open the detail page.
  */
 export function TemplateCard({ template: t, className }: { template: Template; className?: string }) {
+  const { prices, kindLabel } = useCatalog()
   return (
     <article className={cn('group relative flex flex-col', className)}>
       <div className="relative">

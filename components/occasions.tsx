@@ -1,15 +1,17 @@
 import Image from 'next/image'
+import { getCatalog } from '@/lib/catalog-server'
 import { hasLanding } from '@/lib/landing'
 import { ArrowRight } from 'lucide-react'
 import { Sparkle } from '@/components/motifs'
 import { SectionHeading } from '@/components/section-heading'
-import { comingSoon, occasionBadge, occasions, quickOccasions } from '@/lib/site-data'
+import { comingSoon, occasionBadge } from '@/lib/site-data'
 
 // Occasion groups with their sub-types (Greetings Island-style grouped catalog), then big tappable
 // "popular right now" rows. Phones: a swipeable row of group cards. Desktop: a 5-column grid.
 // Each group opens its landing page (/ph/<group>), or the gallery tab for groups without one.
 
-export function Occasions() {
+export async function Occasions() {
+  const { occasions, quickOccasions } = await getCatalog()
   return (
     <section id="occasions" aria-labelledby="occasions-title" className="py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
@@ -25,7 +27,7 @@ export function Occasions() {
           const more = o.types.length - shown.length
           return (
             <li key={o.slug} className="w-[78%] shrink-0 snap-start md:w-auto">
-              <a href={hasLanding(o.slug) ? `/ph/${o.slug}` : `/ph/templates?occasion=${o.slug}`} className="group flex h-full flex-col">
+              <a href={hasLanding(o.slug) && o.designs ? `/ph/${o.slug}` : `/ph/templates?occasion=${o.slug}`} className="group flex h-full flex-col">
                 <div className="relative aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-muted">
                   <Image
                     src={o.image}

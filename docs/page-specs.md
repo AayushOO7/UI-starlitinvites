@@ -7,7 +7,7 @@ Details, prices and flows come from `docs/functional-requirements.md` and `docs/
 1. Open a new v0 chat (any account).
 2. **Attach** (strongly recommended, so the look matches):
    - two screenshots of https://invity-navy.vercel.app/: phone width (390 px) and desktop (1440 px), full page;
-   - these files from `project_new`: `app/globals.css`, `app/layout.tsx`, `components/motifs.tsx`, `components/create-sheet.tsx`, `components/bottom-sheet.tsx`, `components/section-heading.tsx`, `components/site-header.tsx`, `components/site-footer.tsx`.
+   - these files from `project_new`: `app/(site)/globals.css`, `app/(site)/layout.tsx`, `components/motifs.tsx`, `components/create-sheet.tsx`, `components/bottom-sheet.tsx`, `components/section-heading.tsx`, `components/site-header.tsx`, `components/site-footer.tsx`.
 3. Paste **Block A (Shared brief)**, then **one page prompt** from Block B, in the same message.
 4. Ask for everything in one go. Each follow-up costs credits, so the prompts are written to be complete.
 5. Download the code. Copy the new `app/...` route folder and any new components into `project_new`. Keep the shared components from the original project, not the regenerated copies.

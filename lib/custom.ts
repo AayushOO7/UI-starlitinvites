@@ -1,10 +1,7 @@
-import { prices } from '@/lib/pricing'
-
 // B12 · Custom Touch (FR-61…FR-65): the premium, manual workflow. Mock only: requests are kept on
 // this device; the partner replies on Messenger with a quote.
 
 export const customTouch = {
-  from: prices.customFrom,
   turnaround: '2–3 days',
   revisions: 2,
   /** FR-65: weekly slot cap set by the admin (mock). */

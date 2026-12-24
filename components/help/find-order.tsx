@@ -1,9 +1,9 @@
 'use client'
 
-import { prices } from '@/lib/pricing'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowRight, Loader2, MessageCircle } from 'lucide-react'
+import { useCatalog } from '@/components/catalog'
 import { HelpTitle } from '@/components/help/help-shell'
 import { formatMobile, isValidMobile, normalizeMobile, orderPath, sampleOrder, type Order } from '@/lib/orders'
 import { messengerUrl } from '@/lib/site-data'
@@ -31,6 +31,7 @@ const tidyCode = (v: string) => {
 }
 
 export function FindOrder() {
+  const { prices } = useCatalog()
   const router = useRouter()
   const [code, setCode] = useState('')
   const [mobile, setMobile] = useState('')

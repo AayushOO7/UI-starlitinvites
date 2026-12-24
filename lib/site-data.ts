@@ -1,11 +1,11 @@
-import { prices } from '@/lib/pricing'
-import { templatesFor } from '@/lib/templates'
+import type { Prices } from '@/lib/pricing'
+
 export type Occasion = {
   slug: string
   name: string
   local: string
   note: string
-  /** How many designs this group has (counted from lib/templates.ts). */
+  /** How many designs this group has that customers can pick today. */
   designs: number
   image: string
   alt: string
@@ -15,13 +15,13 @@ export type Occasion = {
 
 // Occasion groups (founder, 2026-11-30): the launch four plus parties & holidays, each with
 // sub-types, in the style of Greetings Island's grouped catalog. Slugs match /ph/<slug>.
-export const occasions: Occasion[] = [
+// The words, pictures, order and visibility can be changed in the admin; pages read them from the catalog.
+export const occasionGroups: Omit<Occasion, 'designs'>[] = [
   {
     slug: 'debut',
     name: 'Debut',
     local: '18th birthday',
     note: '18 roses, 18 candles, 18 treasures',
-    designs: templatesFor('debut').length,
     image: '/images/occasion-debut.png',
     alt: 'A debutante in a pink gown laughing as she dances with her father',
     types: ['debut', 'cotillion & grand entrance', 'debut save the date'],
@@ -31,7 +31,6 @@ export const occasions: Occasion[] = [
     name: 'Weddings',
     local: 'kasal, and everything before it',
     note: 'with the entourage and principal sponsors',
-    designs: templatesFor('wedding').length,
     image: '/images/occasion-wedding.png',
     alt: 'A bride and groom in a piña barong walking out of church under falling petals',
     types: ['wedding', 'save the date', 'engagement party', 'bridal shower', 'despedida de soltera', 'anniversary & vow renewal'],
@@ -41,7 +40,6 @@ export const occasions: Occasion[] = [
     name: 'Baby & binyag',
     local: 'christening and little ones',
     note: 'for the ninongs, ninangs, and every tita',
-    designs: templatesFor('christening').length,
     image: '/images/occasion-binyag.png',
     alt: 'A baby in a white embroidered christening gown held by her mother in a stone church',
     types: ['binyag / christening', 'baby shower', 'gender reveal', 'baby dedication'],
@@ -51,7 +49,6 @@ export const occasions: Occasion[] = [
     name: 'Birthdays',
     local: '1st and 7th, all the way to lola’s 80th',
     note: 'balloons, banderitas, and a lot of spaghetti',
-    designs: templatesFor('birthday').length,
     image: '/images/occasion-birthday.png',
     alt: 'A little girl blowing out birthday candles surrounded by cousins under colorful bunting',
     types: ['1st birthday', '7th birthday', 'kids’ party', 'milestone birthday (30th, 50th, 60th)'],
@@ -61,7 +58,6 @@ export const occasions: Occasion[] = [
     name: 'Parties & holidays',
     local: 'any excuse to gather',
     note: 'from the barkada to the whole barangay',
-    designs: templatesFor('parties').length,
     image: '/images/reel-3.png',
     alt: 'A garden party at night under banderitas and star lanterns',
     types: [
@@ -81,23 +77,20 @@ export const occasions: Occasion[] = [
   },
 ]
 
-/** Popular quick picks shown as big tappable rows (Greetings Island style). */
+/** Popular quick picks shown as big tappable rows (Greetings Island style). One with a `design` rests when that design does. */
 export const quickOccasions = [
-  { label: 'Christmas party', group: 'parties' },
+  { label: 'Christmas party', group: 'parties', design: 'parol-nights' },
   { label: 'housewarming & house blessing', group: 'parties' },
   { label: 'save the date', group: 'wedding' },
   { label: 'baby shower', group: 'christening' },
   { label: 'despedida', group: 'parties' },
   { label: 'family & class reunion', group: 'parties' },
-  { label: 'New Year / Media Noche', group: 'parties' },
+  { label: 'New Year / Media Noche', group: 'parties', design: 'parol-nights' },
   { label: 'milestone birthday', group: 'birthday' },
 ] as const
 
 // Greeting cards are a separate product line, later (docs/plan.md decision log).
 export const comingSoon = ['thank-you cards', 'greeting cards']
-
-// Honest counts, straight from the templates that exist.
-export const totalDesigns = occasions.reduce((sum, o) => sum + o.designs, 0)
 
 export function designCount(n: number) {
   return `${n} ${n === 1 ? 'design' : 'designs'}`
@@ -108,11 +101,11 @@ export function occasionBadge(o: Occasion) {
   return o.designs > 0 ? designCount(o.designs) : 'new'
 }
 
-export const steps = [
+export const steps = (choose: string) => [
   {
     title: 'choose',
     body: 'Browse by occasion and pick a design that feels like you. Every one comes as a complete matching set.',
-    aside: designCount(totalDesigns),
+    aside: choose,
   },
   {
     title: 'personalize',
@@ -161,7 +154,7 @@ export const stories = [
   },
 ] as const
 
-export const faqs = [
+export const faqs = (prices: Prices) => [
   {
     q: 'Can I still edit after I pay?',
     a: `Yes. Your Live Invitation details can be edited anytime, right up to the party. For the image, reel and PDF you get two free fixes within 48 hours. After that, each re-render is ₱${prices.rerender}.`,

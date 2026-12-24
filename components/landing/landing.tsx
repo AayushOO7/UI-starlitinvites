@@ -2,24 +2,23 @@
 
 import { useEffect, useId, useMemo, useState } from 'react'
 import { ArrowRight, Check, Flame, Gem, Gift, Heart, Users } from 'lucide-react'
+import { useCatalog } from '@/components/catalog'
 import { Preview } from '@/components/editor/preview'
 import { HowItWorks } from '@/components/how-it-works'
 import { Banderitas, Sparkle, StarMark } from '@/components/motifs'
 import { SectionHeading } from '@/components/section-heading'
 import { TemplateCard, TemplateCover } from '@/components/template-card'
 import type { Landing, MiniCard } from '@/lib/landing'
-import { completeSaving, prices } from '@/lib/pricing'
-import { occasions } from '@/lib/site-data'
-import { getTemplate, newDraft, templatesFor } from '@/lib/templates'
+import { designCount } from '@/lib/site-data'
+import { newDraft } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 // B9 · an occasion landing page for ads (FR-01). Everything comes from lib/landing.ts. The ONLY call
 // to action is "create your complete invitation set · ₱499"; it takes the visitor to this page's
 // designs (picking a design is step 1). No site nav, no other buttons, a slim footer.
 
-const ctaLabel = `create your complete invitation set · ₱${prices.complete}`
-
 function Cta({ id, tone = 'light', className }: { id?: string; tone?: 'light' | 'dark'; className?: string }) {
+  const { prices } = useCatalog()
   return (
     <a
       id={id}
@@ -30,7 +29,7 @@ function Cta({ id, tone = 'light', className }: { id?: string; tone?: 'light' | 
         className,
       )}
     >
-      {ctaLabel}
+      create your complete invitation set · ₱{prices.complete}
       <ArrowRight className="hidden size-5 shrink-0 transition-transform group-hover:translate-x-0.5 sm:block" aria-hidden="true" />
     </a>
   )
@@ -39,9 +38,11 @@ function Cta({ id, tone = 'light', className }: { id?: string; tone?: 'light' | 
 const noop = () => {}
 
 export function LandingPage({ data }: { data: Landing }) {
-  const hero = getTemplate(data.hero)!
-  const draft = useMemo(() => newDraft(hero), [hero])
+  const { saving, templatesFor, occasions } = useCatalog()
   const designs = templatesFor(data.occasion)
+  // the page needs at least one design (app/…/ph/[category] sends visitors to the gallery otherwise)
+  const hero = designs.find((t) => t.slug === data.hero) ?? designs[0]
+  const draft = useMemo(() => newDraft(hero), [hero])
   const group = occasions.find((o) => o.slug === data.occasion)!
   const [showBar, setShowBar] = useState(false)
 
@@ -104,7 +105,7 @@ export function LandingPage({ data }: { data: Landing }) {
               </ul>
               <Cta id="landing-cta" className="mt-7 w-full sm:w-auto" />
               <p className="mt-3 text-sm text-muted-foreground">
-                launch price · save ₱{completeSaving} · pay with GCash
+                launch price · save ₱{saving} · pay with GCash
               </p>
             </div>
 
@@ -164,7 +165,7 @@ export function LandingPage({ data }: { data: Landing }) {
         </section>
 
         {/* 4 · how it works */}
-        <HowItWorks chooseAside={`${designs.length} ${data.label} designs`} />
+        <HowItWorks choose={designCount(designs.length).replace(' ', ` ${data.label} `)} />
 
         {/* 5 · every guest, every format */}
         <section aria-labelledby="formats-title" className="py-16 md:py-24">
@@ -243,7 +244,7 @@ export function LandingPage({ data }: { data: Landing }) {
               {data.closing.before}
               <em className="text-foil">{data.closing.accent}</em>
             </h2>
-            <p className="mx-auto mt-5 max-w-md text-paper/70">Live Invitation, image, reel and print PDF, from one design. Launch price · save ₱{completeSaving} · pay with GCash.</p>
+            <p className="mx-auto mt-5 max-w-md text-paper/70">Live Invitation, image, reel and print PDF, from one design. Launch price · save ₱{saving} · pay with GCash.</p>
             <Cta tone="dark" className="mt-8 w-full sm:w-auto" />
           </div>
           <footer className="border-t border-paper/10 px-5 py-8 text-center text-xs text-paper/50 md:px-8">

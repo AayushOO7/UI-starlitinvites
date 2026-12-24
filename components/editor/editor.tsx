@@ -1,9 +1,10 @@
 'use client'
 
+import { useCatalog } from '@/components/catalog'
 import { phToday } from '@/lib/dates'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Link2, Loader2, MessageCircle, RotateCcw, Sparkles } from 'lucide-react'
-import { formatPeso, prices } from '@/lib/pricing'
+import { formatPeso } from '@/lib/pricing'
 import { messengerUrl } from '@/lib/site-data'
 import type { Draft, DraftError, EditorStep, FieldKey, Template } from '@/lib/templates'
 import { decodeDraft, draftKey, encodeDraft, newDraft, normalizeDraft, validateDraft } from '@/lib/templates'
@@ -22,6 +23,7 @@ import { SnapSheet, type Snap } from './snap-sheet'
 type SaveState = 'idle' | 'saving' | 'saved' | 'saved-no-photos'
 
 export function Editor({ template }: { template: Template }) {
+  const { prices } = useCatalog()
   const [draft, setDraft] = useState<Draft>(() => newDraft(template))
   const [loaded, setLoaded] = useState(false)
   const [step, setStep] = useState<EditorStep>('details')

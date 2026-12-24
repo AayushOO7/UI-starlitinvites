@@ -1,15 +1,13 @@
 import { Check, Info } from 'lucide-react'
+import { getCatalog } from '@/lib/catalog-server'
 import { CreateButton } from '@/components/create-sheet'
 import { Sparkle } from '@/components/motifs'
 import { SectionHeading } from '@/components/section-heading'
 import {
   addOns,
   completeExtras,
-  completeSaving,
-  completeSeparately,
   completeSet,
   formatPeso,
-  prices,
   singlePieces,
   upgradeDifference,
 } from '@/lib/pricing'
@@ -26,7 +24,8 @@ function Peso({ amount, className }: { amount: number; className?: string }) {
   )
 }
 
-export function Pricing() {
+export async function Pricing() {
+  const { prices, saving, separately } = await getCatalog()
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="bg-kraft/60 py-16 md:py-24">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
@@ -40,7 +39,7 @@ export function Pricing() {
           className="relative mt-12 rounded-[1.75rem] bg-ink p-6 text-paper shadow-[0_30px_60px_-30px_oklch(0.23_0.028_20/0.6)] md:p-10 lg:grid lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-14"
         >
           <span className="absolute -top-3.5 right-5 rotate-[3deg] rounded-full bg-foil px-3.5 py-1.5 text-xs font-semibold text-ink shadow-md">
-            best value · save ₱{completeSaving}
+            best value · save ₱{saving}
           </span>
 
           <div>
@@ -59,7 +58,7 @@ export function Pricing() {
               <Peso amount={prices.complete} className="font-serif text-7xl leading-none tracking-tight" />
               <span className="pb-1.5 text-sm leading-tight text-paper/60">
                 <s className="font-serif text-lg">
-                  <span className="sr-only">instead of </span>₱{formatPeso(completeSeparately)}
+                  <span className="sr-only">instead of </span>₱{formatPeso(separately)}
                 </s>
                 <span className="block">if bought separately</span>
               </span>
@@ -102,7 +101,7 @@ export function Pricing() {
         </div>
 
         <ul className="mt-6 grid gap-4 md:grid-cols-3">
-          {singlePieces.map((piece) => (
+          {singlePieces(prices).map((piece) => (
             <li key={piece.key} className="flex flex-col rounded-[1.5rem] bg-card p-6 ring-1 ring-ink/10">
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -134,7 +133,7 @@ export function Pricing() {
 
               <div className="mt-auto pt-6">
                 <p className="mb-3 text-sm">
-                  <span className="font-semibold text-primary">+₱{upgradeDifference(piece.price)}</span> gets you the whole
+                  <span className="font-semibold text-primary">+₱{upgradeDifference(prices, piece.key)}</span> gets you the whole
                   set instead.
                 </p>
                 <CreateButton variant="outline" className="w-full">
@@ -147,7 +146,7 @@ export function Pricing() {
 
         {/* add-ons */}
         <ul className="mt-6 grid gap-3 md:grid-cols-3">
-          {addOns.map((a) => (
+          {addOns(prices).map((a) => (
             <li key={a.name} className="rounded-2xl border border-dashed border-ink/20 p-5">
               <p className="flex items-baseline justify-between gap-3">
                 <span className="font-semibold">{a.name}</span>

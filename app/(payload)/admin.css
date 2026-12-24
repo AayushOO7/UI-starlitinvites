@@ -1,0 +1,9 @@
+/* There is no email sending, so "forgot password" can't help: an owner sets a new password instead. */
+.login__form a[href$='/forgot'] { display: none; }
+
+/* our colours, quietly */
+:root { --foil: oklch(0.7 0.105 74); }
+.btn--style-primary:not(.btn--disabled) { --bg-color: #b1492f; --hover-bg: #953a23; --color: #fff; --hover-color: #fff; }
+
+/* The people lists belong to the design: their words can change, the lists themselves can't. */
+#field-lists .array-field__add-row, #field-lists .array-actions { display: none; }

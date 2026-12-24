@@ -2,14 +2,14 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Check, MessageCircle, SlidersHorizontal, X } from 'lucide-react'
+import { useCatalog } from '@/components/catalog'
 import { Art } from '@/components/art'
 import { BottomSheet } from '@/components/bottom-sheet'
 import { Sparkle } from '@/components/motifs'
 import { TemplateCard } from '@/components/template-card'
 import { themeStyle } from '@/lib/invitations'
-import { prices } from '@/lib/pricing'
-import { designCount, messengerUrl, occasions } from '@/lib/site-data'
-import { comingSoonFor, paletteLibrary, styleTags, templateList, type StyleTag, type Template } from '@/lib/templates'
+import { designCount, messengerUrl } from '@/lib/site-data'
+import { comingSoonFor, paletteLibrary, styleTags, type StyleTag, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 // B7 · the gallery (FR-04, FR-05). Occasion tabs on top; filters for style, colour and opening
@@ -22,9 +22,10 @@ type Filters = { styles: StyleTag[]; colors: string[]; openers: Template['opener
 const none: Filters = { styles: [], colors: [], openers: [], sort: 'featured' }
 
 const openerLabels: Record<Template['opener'], string> = { doors: 'capiz doors', letter: 'wax-seal letter', envelope: 'envelope' }
-const order = occasions.map((o) => o.slug)
 
 export function Gallery({ initialOccasion }: { initialOccasion: string }) {
+  const { prices, templates, occasions } = useCatalog()
+  const order = useMemo(() => occasions.map((o) => o.slug), [occasions])
   const [occasion, setOccasion] = useState(initialOccasion)
   const [filters, setFilters] = useState<Filters>(none)
   const [sheet, setSheet] = useState(false)
@@ -43,7 +44,7 @@ export function Gallery({ initialOccasion }: { initialOccasion: string }) {
     window.history.replaceState(null, '', url)
   }, [occasion])
 
-  const inTab = useMemo(() => templateList.filter((t) => !occasion || t.occasion === occasion), [occasion])
+  const inTab = useMemo(() => templates.filter((t) => !occasion || t.occasion === occasion), [templates, occasion])
   const results = useMemo(() => {
     const list = inTab.filter(
       (t) =>
@@ -54,7 +55,7 @@ export function Gallery({ initialOccasion }: { initialOccasion: string }) {
     return filters.sort === 'newest'
       ? [...list].sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew))
       : [...list].sort((a, b) => order.indexOf(a.occasion) - order.indexOf(b.occasion) || Number(!!b.featured) - Number(!!a.featured))
-  }, [inTab, filters])
+  }, [inTab, filters, order])
 
   const active = filters.styles.length + filters.colors.length + filters.openers.length
   const group = occasions.find((o) => o.slug === occasion)
@@ -71,7 +72,7 @@ export function Gallery({ initialOccasion }: { initialOccasion: string }) {
           find the one that feels like <em className="text-primary">you.</em>
         </h1>
         <p className="mt-4 max-w-xl text-muted-foreground md:text-lg">
-          {designCount(templateList.length)}, each made for one celebration, with its own words, lettering and animated artwork. Every one comes as the
+          {designCount(templates.length)}, each made for one celebration, with its own words, lettering and animated artwork. Every one comes as the
           complete set for ₱{prices.complete}.
         </p>
       </section>
@@ -79,9 +80,9 @@ export function Gallery({ initialOccasion }: { initialOccasion: string }) {
       {/* occasion tabs: big chips with a tiny piece of each group's artwork */}
       <nav aria-label="Occasions" className="sticky top-[calc(4.25rem+14px)] z-30 mt-8 border-y border-ink/10 bg-paper/90 backdrop-blur-md">
         <ul ref={tabsRef} className="no-scrollbar mx-auto flex max-w-7xl gap-2 overflow-x-auto scroll-px-5 px-5 py-3 md:px-8">
-          {[{ slug: '', name: 'all', count: templateList.length }, ...occasions.map((o) => ({ slug: o.slug, name: o.name, count: o.designs }))].map((t) => {
+          {[{ slug: '', name: 'all', count: templates.length }, ...occasions.map((o) => ({ slug: o.slug, name: o.name, count: o.designs }))].map((t) => {
             const on = occasion === t.slug
-            const first = templateList.find((x) => x.occasion === t.slug)
+            const first = templates.find((x) => x.occasion === t.slug)
             return (
               <li key={t.slug || 'all'} className="shrink-0">
                 <button
@@ -211,6 +212,7 @@ export function Gallery({ initialOccasion }: { initialOccasion: string }) {
 }
 
 function Banner() {
+  const { prices } = useCatalog()
   return (
     <li className="col-span-full overflow-hidden rounded-[1.5rem] bg-ink p-6 text-paper md:flex md:items-center md:justify-between md:gap-8 md:p-8">
       <div>

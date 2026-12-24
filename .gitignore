@@ -18,6 +18,10 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
+
+# pictures uploaded in the admin while there is no R2
+/.data/
 
 # vercel
 .vercel

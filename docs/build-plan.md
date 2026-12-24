@@ -12,7 +12,7 @@ Update this table at the end of every task. It is the one place to look.
 | 0 | Safe base | Trust that a change can't quietly break the site | 31 Dec | **Done** (2026-12-24) |
 | 0b | The eight users | See the site through the people who'll use it, and fix what lets them down | before Section 1 | **Done** 2026-12-24, except the partner's corrections |
 | 1 | Prove the files | Download a real image, reel and PDF of one design | 7 Jan | **Built** 2026-12-24. Waiting for the phone test (founder) and the print test (partner) |
-| 2 | Database and admin | Log in and change a price or hide a design without code | 17 Jan | Not started |
+| 2 | Database and admin | Log in and change a price or hide a design without code | 17 Jan | **Built** 2026-12-24, on our own machine. It goes online when the founder has chosen where the test site lives |
 | 3 | Orders and payment | Place a real order and approve it from the admin | 31 Jan | Not started |
 | 4 | Files for every design | Approve an order and get its files within 3 minutes | 14 Feb | Not started |
 | 5 | Live Invitations and replies | Send a real link, get real replies in the dashboard | 28 Feb | Not started |
@@ -33,10 +33,10 @@ Update this table at the end of every task. It is the one place to look.
 | Area | State |
 |---|---|
 | Screens | All customer pages built and checked at 390 px and 1440 px |
-| Data | None is real. 12 files keep it only in the visitor's browser |
+| Data | Designs, occasions and prices come from the database (when one is connected). Orders, invitations and replies are still only in the visitor's browser |
 | Payment, files, links, replies | Pretend. Downloads show a message instead of a file |
-| Admin | Doesn't exist |
-| Automated tests | 203 rule tests and 360 browser tests, on GitHub at every push. Type errors stop a build |
+| Admin | `/admin`: designs, occasions, prices, pictures, people, change log. Orders show there from Section 3 |
+| Automated tests | 246 rule tests, 358 browser tests and 17 admin tests, on GitHub at every push. Type errors stop a build |
 | Dashboard settings | Password, "RSVPs off", deadline, party limit and custom questions don't reach the guest page yet |
 | Real phones | Not tested. All checks so far were in a desktop browser at phone size |
 
@@ -116,13 +116,26 @@ Take one design, **Capiz at Dusk**, and make the real files a customer would get
 - Logins for owner and admin, with two-step login and a log of who changed what.
 
 **Done when**
-- [ ] The partner changes a price in the admin and the site shows it within a minute
-- [ ] A hidden design disappears from the site, but old orders keep it
-- [ ] Occasions can hide by season (Christmas designs only from September)
-- [ ] An admin can't do owner-only things
-- [ ] The Section 0 checks still pass
+- [x] The partner changes a price in the admin and the site shows it within a minute (in the tests: about a second)
+- [x] A hidden design disappears from the site, but old orders keep it
+- [x] Occasions can hide by season (Christmas designs only from September)
+- [x] An admin can't do owner-only things
+- [x] The Section 0 checks still pass
 
-**Needs from the founder:** Cloudflare and R2 accounts; where the test site should live (it needs a database too).
+Each of these is a permanent test (`tests/admin/admin.spec.ts`).
+
+**How it works**
+- The artwork, opening and movement of a design stay code. Its name, words, colours to pick from, badges, order, season and visibility live in the database, and so do the occasions and prices. Without a database the site simply shows what is in the code, and there is no `/admin`.
+- **First time on a new database:** `pnpm db:setup` (tables + the 9 designs, 5 occasions and prices), then `pnpm admin:owner` (the founder's login). `db:setup` runs again at every release; it never overwrites what was changed in the admin.
+- **Two-step login** with an authenticator app is required for everyone. Lost phone: an owner ticks "lost phone" on that person. An owner who lost theirs runs `pnpm admin:owner` again.
+- Every save on designs, occasions and prices keeps the older versions, so a mistake can be undone.
+
+**Not in this section, on purpose**
+- Making a **new** design or occasion in the admin, or new colours: that is the no-code builder, after launch (decision 1).
+- Orders, invitations and replies have their tables, but nothing fills them before Sections 3 and 5.
+- The "editor" role and markets of `docs/plan.md` §3.9: nobody needs them yet.
+
+**Needs from the founder (parked):** Cloudflare and R2 accounts (until then uploaded pictures stay on the server's own disk); where the test site should live (it needs a database too).
 
 ## Section 3: Orders and payment
 
@@ -245,11 +258,19 @@ Cut from the top. Never cut backups, security, payment checks or phone testing.
 | # | Question | Recommendation | Needed before |
 |---|---|---|---|
 | 1 | Launch with the 9 coded designs and build the no-code builder afterwards? This changes a decided rule. | **Approved 2026-12-24.** The partner can still edit prices, order and visibility. | Section 1 |
-| 2 | OK to add packages: Playwright, Vitest (0), Remotion (1), Payload, Postgres and storage tools (2)? | **Playwright and Vitest approved 2026-12-24.** **Remotion approved the same day, for Section 1** (not installed yet). Ask for the others when their section starts. | Section 0 |
+| 2 | OK to add packages: Playwright, Vitest (0), Remotion (1), Payload, Postgres and storage tools (2)? | **Playwright and Vitest approved 2026-12-24.** **Remotion approved the same day, for Section 1** (not installed yet). **Payload, its Postgres and R2 connectors, and graphql approved 2026-12-24 (Section 2).** | Section 0 |
 | 3 | Bring back "Report this page"? The founder removed the link, but the plan needs a way to handle harmful pages. | Keep the link off invitations. Let people report through Messenger and give the admin a take-down button. | Section 5 |
 | 4 | US and Canada in Q1 2027? | Move until after the Philippine launch has real numbers. | Section 6 |
 | 5 | Site text in translation files from day one? It's written directly in the pages now. | Wait until the first non-English market. | Section 2 |
 | 6 | How many designs at launch? | The 9 we have, or 6 if Section 1 shows they're slow to convert. | Section 4 |
+
+## Parked for the founder and partner
+
+Parked on 2026-12-24: the founder has no time to test right now. Building goes on; nothing here is ticked until they've done it. **All of it must be done before launch.**
+- [ ] **Founder:** send the reel in Messenger and Viber. Does it play right in the chat? (Section 1)
+- [ ] **Partner:** print the PDF at a local shop at 100% size. Does it look good, and does the QR code scan? (Section 1)
+- [ ] **Partner:** correct the event checklists in `docs/users.md` (Section 0b)
+- [ ] **Founder:** yes or no to the five smaller ideas in `docs/user-review.md`, items 7–11
 
 ## Founder checklist (runs alongside)
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useCatalog } from '@/components/catalog'
 import { useDevTools } from '@/lib/dev'
 import { MiniFooter } from '@/components/mini-footer'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -19,13 +20,12 @@ import {
   orderUrl,
   paidMessage,
   productName,
-  productPrice,
   sampleOrder,
+  upgradePrice,
   saveOrder,
   stillToPay,
   type Order,
 } from '@/lib/orders'
-import { prices, upgradeDifference } from '@/lib/pricing'
 import { gcashAccountName, messengerUrl, viberLabel, viberNumber } from '@/lib/site-data'
 import { cn } from '@/lib/utils'
 
@@ -37,6 +37,7 @@ import { cn } from '@/lib/utils'
 type View = 'pay' | 'waiting' | 'rejected' | 'expired'
 
 export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean; addon?: 'rsvp-plus' }) {
+  const { prices } = useCatalog()
   const [order, setOrder] = useState<Order | null>(null)
   const [view, setView] = useState<View>('pay')
   const [forceOutside, setForceOutside] = useState<boolean | null>(null)
@@ -49,18 +50,18 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
   }, [])
 
   useEffect(() => {
-    const o = loadOrder(code) ?? { ...sampleOrder(), code }
+    const o = loadOrder(code) ?? { ...sampleOrder(prices), code }
     setOrder(o)
     if (o.status === 'awaiting-verification') setView('waiting')
     else if (o.status === 'rejected') setView('rejected')
     else if (isExpired(o)) setView('expired')
-    if (upgrade && o.product !== 'complete') setDue({ amount: upgradeDifference(productPrice[o.product]), note: 'upgrade to the complete set: you only pay the difference' })
+    if (upgrade && o.product !== 'complete') setDue({ amount: upgradePrice(o, prices), note: 'upgrade to the complete set: you only pay the difference' })
     // RSVP Plus bought later from the dashboard (FR-46): a small payment of its own; the order stays as it is.
     if (addon === 'rsvp-plus') {
       setDue({ amount: prices.rsvpPlusLater, note: 'adding RSVP Plus to your invitation', addon: true })
       setView('pay')
     }
-  }, [code, upgrade, addon])
+  }, [code, upgrade, addon, prices])
 
   const update = (patch: Partial<Order>) =>
     setOrder((o) => {

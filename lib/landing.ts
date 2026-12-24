@@ -1,4 +1,4 @@
-import { prices } from '@/lib/pricing'
+import type { Prices } from '@/lib/pricing'
 import type { Occasion } from '@/lib/templates'
 
 // B9 · occasion landing pages (/ph/debut, /ph/christening, /ph/birthday, /ph/wedding, /ph/parties) for ads.
@@ -30,7 +30,7 @@ export type Landing = {
   headings?: { stories: string; faq: string }
 }
 
-const gcashFaq = [
+const gcashFaq = (prices: Prices) => [
   {
     q: 'how do I pay?',
     a: 'With GCash: scan our QR, type your order code in the message, then send the screenshot on Messenger. We confirm by hand, usually within 1 hour (8am–10pm).',
@@ -41,7 +41,7 @@ const gcashFaq = [
   },
 ]
 
-export const landings: Record<Landing['slug'], Landing> = {
+export const landings = (prices: Prices): Record<Landing['slug'], Landing> => ({
   debut: {
     slug: 'debut',
     occasion: 'debut',
@@ -90,7 +90,7 @@ export const landings: Record<Landing['slug'], Landing> = {
       { q: 'do I have to list all 18 roses, candles and treasures?', a: 'No. Each list is optional: fill it in, rename it, switch it off, or keep the names a surprise for the night.' },
       { q: 'can I use my own photos?', a: 'Yes, or none at all. Every frame starts with the design’s animated artwork; swap in her photos whenever you like.' },
       { q: 'how do guests reply?', a: 'They open the link, type their name and tap a reply. No app needed. You see every reply with a name and headcount.' },
-      ...gcashFaq,
+      ...gcashFaq(prices),
     ],
     closing: { before: 'her night, her entrance. ', accent: 'your invitation.' },
   },
@@ -143,7 +143,7 @@ export const landings: Record<Landing['slug'], Landing> = {
       { q: 'can I list the ninongs and ninangs?', a: 'Yes, as two lists you can rename. Names are optional, and you can switch the section off.' },
       { q: 'can the invitation show the church and the lunch?', a: 'Yes. Switch on “a second place” and add its time and venue. Guests get a map for each stop.' },
       { q: 'do I need a photo of the baby?', a: 'No. Every frame starts with the design’s artwork. Add baby’s photos only if you want to.' },
-      ...gcashFaq,
+      ...gcashFaq(prices),
     ],
     closing: { before: 'a sweet start for the ', accent: 'little one.' },
   },
@@ -196,7 +196,7 @@ export const landings: Record<Landing['slug'], Landing> = {
       { q: 'is it only for 1st and 7th birthdays?', a: 'No. The design works for any kids’ party: change the line under the name to any age.' },
       { q: 'can guests say how many kids are coming?', a: 'Yes. Each reply counts grown-ups and kids separately, so you know how many plates and loot bags to prepare.' },
       { q: 'can I use the birthday kid’s photo?', a: 'Yes, or keep the design’s balloons and banderitas. No photo is required.' },
-      ...gcashFaq,
+      ...gcashFaq(prices),
     ],
     closing: { before: 'balloons up, ', accent: 'invites out.' },
   },
@@ -249,7 +249,7 @@ export const landings: Record<Landing['slug'], Landing> = {
       { q: 'can I list the entourage and principal sponsors?', a: 'Yes, as lists you can rename. Names are optional, and you can switch the section off.' },
       { q: 'can we change the details after sending?', a: 'Yes. Time, venue and message on the Live Invitation can be updated anytime, for free; guests always see the latest.' },
       { q: 'do we need prenup photos?', a: 'No. Every frame starts with the design’s artwork. Add your photos only if you want to.' },
-      ...gcashFaq,
+      ...gcashFaq(prices),
     ],
     closing: { before: 'one link, two families, ', accent: 'one celebration.' },
   },
@@ -302,12 +302,12 @@ export const landings: Record<Landing['slug'], Landing> = {
       { q: 'which parties is it for?', a: 'Christmas parties and house blessings have their own designs now, and they work for reunions, despedidas, Noche Buena and any handaan: change the title and the line under it.' },
       { q: 'can guests tell me what they’ll bring?', a: 'Yes. Every reply can include a short note, so potluck plans and gift lists show up with the names.' },
       { q: 'can I change the details after sending?', a: 'Yes. The time, venue and message on the Live Invitation can be updated anytime, for free; guests always see the latest.' },
-      ...gcashFaq,
+      ...gcashFaq(prices),
     ],
     closing: { before: 'any excuse to gather, ', accent: 'beautifully sent.' },
     headings: { stories: 'what the hosts are saying.', faq: 'questions from party hosts.' },
   },
-}
+})
 
-export const landingSlugs = Object.keys(landings) as Landing['slug'][]
-export const hasLanding = (slug: string): slug is Landing['slug'] => slug in landings
+export const landingSlugs: Landing['slug'][] = ['debut', 'christening', 'birthday', 'wedding', 'parties']
+export const hasLanding = (slug: string): slug is Landing['slug'] => (landingSlugs as string[]).includes(slug)

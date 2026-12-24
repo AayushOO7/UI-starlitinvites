@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { useCatalog } from '@/components/catalog'
 import { Preview, type PreviewTab } from '@/components/editor/preview'
 import { FileModeContext } from '@/components/files/shared'
 import { NameText } from '@/components/look'
-import { kindLabel } from '@/components/template-card'
 import { themeStyle } from '@/lib/invitations'
-import { completeSeparately, prices } from '@/lib/pricing'
-import { getTemplate, initialsOf, newDraft, templateList } from '@/lib/templates'
+import { initialsOf, newDraft } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 /** What the sample inside the frame sends when somebody presses Escape in there. */
@@ -24,13 +23,14 @@ const short: Partial<Record<PreviewTab, string>> = { live: 'live' }
 const noop = () => {}
 
 export function QuickLook({ slug, onClose }: { slug: string; onClose: () => void }) {
+  const { templates, getTemplate, kindLabel } = useCatalog()
   const ref = useRef<HTMLDialogElement>(null)
   const [current, setCurrent] = useState(slug)
   const [tab, setTab] = useState<PreviewTab>('live')
   const t = getTemplate(current)!
-  const at = templateList.findIndex((x) => x.slug === current)
-  const next = templateList[(at + 1) % templateList.length]
-  const prev = templateList[(at - 1 + templateList.length) % templateList.length]
+  const at = templates.findIndex((x) => x.slug === current)
+  const next = templates[(at + 1) % templates.length]
+  const prev = templates[(at - 1 + templates.length) % templates.length]
   const go = (to: string) => {
     setCurrent(to)
     setTab('live')
@@ -46,6 +46,7 @@ export function QuickLook({ slug, onClose }: { slug: string; onClose: () => void
   useEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
+    dialog?.focus() // not the sample inside: while it loads, it would swallow Escape
     const html = document.documentElement
     const overflow = html.style.overflow
     html.style.overflow = 'hidden'
@@ -75,6 +76,7 @@ export function QuickLook({ slug, onClose }: { slug: string; onClose: () => void
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       aria-label={`${t.name}, a sample invitation`}
       onCancel={(e) => {
         e.preventDefault()
@@ -83,7 +85,7 @@ export function QuickLook({ slug, onClose }: { slug: string; onClose: () => void
       onClick={(e) => {
         if (e.target === e.currentTarget) close()
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-paper p-0 text-foreground backdrop:bg-ink/60 backdrop:backdrop-blur-[3px] open:animate-in open:fade-in open:duration-300 motion-reduce:open:animate-none lg:m-auto lg:h-[min(92dvh,56rem)] lg:w-[min(94vw,64rem)] lg:rounded-[2rem] lg:shadow-2xl"
+      className="fixed inset-0 m-0 h-dvh outline-none max-h-none w-full max-w-none overflow-hidden bg-paper p-0 text-foreground backdrop:bg-ink/60 backdrop:backdrop-blur-[3px] open:animate-in open:fade-in open:duration-300 motion-reduce:open:animate-none lg:m-auto lg:h-[min(92dvh,56rem)] lg:w-[min(94vw,64rem)] lg:rounded-[2rem] lg:shadow-2xl"
     >
       <div className="flex h-full flex-col lg:grid lg:grid-cols-[1fr_24rem]">
         {/* phones: a slim bar. desktop: the panel on the right */}
@@ -94,7 +96,7 @@ export function QuickLook({ slug, onClose }: { slug: string; onClose: () => void
           <div className="min-w-0 flex-1 text-center">
             <p className="truncate font-serif text-xl italic leading-tight">{t.name}</p>
             <p className="truncate text-xs text-muted-foreground">
-              sample · {kindLabel(t).toLowerCase()} · {at + 1} of {templateList.length}
+              sample · {kindLabel(t).toLowerCase()} · {at + 1} of {templates.length}
             </p>
           </div>
           <button type="button" onClick={() => go(next.slug)} className={arrow} aria-label={`Next design: ${next.name}`}>
@@ -133,7 +135,7 @@ export function QuickLook({ slug, onClose }: { slug: string; onClose: () => void
                 <ChevronLeft className="size-5" aria-hidden="true" />
               </button>
               <p className="text-sm text-muted-foreground">
-                design {at + 1} of {templateList.length}
+                design {at + 1} of {templates.length}
               </p>
               <button type="button" onClick={() => go(next.slug)} className={arrow} aria-label={`Next design: ${next.name}`}>
                 <ChevronRight className="size-5" aria-hidden="true" />
@@ -179,15 +181,18 @@ function Tabs({ tab, onTab, className, column }: { tab: PreviewTab; onTab: (t: P
   )
 }
 
-const Use = ({ slug }: { slug: string }) => (
+function Use({ slug }: { slug: string }) {
+  const { prices, separately } = useCatalog()
+  return (
   <a
     href={`/ph/create/${slug}`}
     className="group flex min-h-13 items-center justify-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
   >
-    use this design · <s className="font-normal opacity-75">₱{completeSeparately}</s> ₱{prices.complete}
+    use this design · <s className="font-normal opacity-75">₱{separately}</s> ₱{prices.complete}
     <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
   </a>
-)
+  )
+}
 
 /** The real guest page, in a phone. It opens by itself. */
 function Live({ slug, name }: { slug: string; name: string }) {
@@ -216,6 +221,7 @@ function Live({ slug, name }: { slug: string; name: string }) {
 
 /** The image, reel and print, exactly as the customer gets them. */
 function File({ slug, tab }: { slug: string; tab: PreviewTab }) {
+  const { getTemplate } = useCatalog()
   const t = getTemplate(slug)!
   const [draft] = useState(() => newDraft(t))
   return (

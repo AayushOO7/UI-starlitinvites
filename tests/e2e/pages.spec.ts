@@ -10,7 +10,7 @@ const pages = [
   '/ph/custom', '/ph/custom?template=golden-hour', '/ph/find-my-order', '/ph/faq', '/ph/legal/terms', '/ph/legal/refunds', '/ph/legal/privacy',
   '/bea-debut-2027', '/kat-jomar-2027', '/bea-debut-2027?preview=1',
 ]
-const missing = ['/this-does-not-exist', '/ph/nope', '/admin', '/api', '/us', '/ph/templates/nope', '/ph/create/nope', '/ph/legal/nope']
+const missing = ['/this-does-not-exist', '/ph/nope', '/api', '/us', '/ph/templates/nope', '/ph/create/nope', '/ph/legal/nope']
 
 const linksOk = new Map<string, number>() // checked once per worker
 

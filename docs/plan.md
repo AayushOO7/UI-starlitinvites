@@ -212,8 +212,8 @@ The hero product, and the **single page** behind every QR code and short link (i
 Built on Payload CMS (§2) at `/admin`. **Rule: adding, editing or removing templates, categories, field groups, prices or market catalogs never needs a code change or redeploy.**
 
 **Access & roles**
-- **Owner** (founder): everything, including markets, prices and users.
-- **Admin** (partner): templates, categories, orders, payments approval, custom tier, reports.
+- **Owner** (founder): everything, including markets and people's logins.
+- **Admin** (partner): templates, categories, **prices** (2026-12-24, `docs/build-plan.md` Section 2), orders, payments approval, custom tier, reports.
 - **Editor** (future helper): templates and categories only, with drafts sent for approval.
 - Login with email + password and 2FA. An audit log records who changed what.
 

@@ -19,7 +19,7 @@ const cloudBrowser = '/opt/pw-browsers/chromium_headless_shell'
 
 /** Packs our components, styles and fonts. Once per version of the site, not per order (about 10 s). */
 export async function pack() {
-  const from = path.join(root, 'app/globals.css')
+  const from = path.join(root, 'app/(site)/globals.css')
   const css = await postcss([tailwind({ base: root, optimize: false })]).process(readFileSync(from, 'utf8'), { from })
   mkdirSync(path.join(root, 'files/.build'), { recursive: true })
   writeFileSync(path.join(root, 'files/.build/site.css'), css.css)

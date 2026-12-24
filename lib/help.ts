@@ -1,11 +1,11 @@
-import { completeSaving, completeSeparately, formatPeso, prices } from '@/lib/pricing'
+import { formatPeso, saving, separately, type Prices } from '@/lib/pricing'
 
 // B11 · help content: the FAQ (answers from the FR doc's business rules) and the legal pages'
 // outlines (headings + placeholder text until the final, reviewed wording exists).
 
 export type FaqTopic = { id: string; label: string; items: { id: string; q: string; a: string }[] }
 
-export const faqTopics: FaqTopic[] = [
+export const faqTopics = (prices: Prices): FaqTopic[] => [
   {
     id: 'prices',
     label: 'prices & the set',
@@ -13,7 +13,7 @@ export const faqTopics: FaqTopic[] = [
       {
         id: 'complete-set',
         q: 'what’s in the complete set?',
-        a: `One design in every format for ₱${prices.complete}: the Live Invitation (one link with an opening, music, map and RSVP), the invitation image (feed 4:5 + story 9:16), a 15–30 second reel with music, and a print-ready 5×7 PDF. Bought separately it would be ₱${completeSeparately}, so you save ₱${completeSaving}. These are launch prices.`,
+        a: `One design in every format for ₱${prices.complete}: the Live Invitation (one link with an opening, music, map and RSVP), the invitation image (feed 4:5 + story 9:16), a 15–30 second reel with music, and a print-ready 5×7 PDF. Bought separately it would be ₱${separately(prices)}, so you save ₱${saving(prices)}. These are launch prices.`,
       },
       {
         id: 'single',
@@ -179,7 +179,7 @@ export type LegalPage = {
   sections: { id: string; heading: string; covers: string }[]
 }
 
-export const legalPages: Record<LegalPage['slug'], LegalPage> = {
+export const legalPages = (prices: Prices): Record<LegalPage['slug'], LegalPage> => ({
   terms: {
     slug: 'terms',
     title: 'terms of use',
@@ -245,6 +245,6 @@ export const legalPages: Record<LegalPage['slug'], LegalPage> = {
       { id: 'contact', heading: 'contact our data protection officer', covers: 'how to send a privacy request.' },
     ],
   },
-}
+})
 
-export const legalSlugs = Object.keys(legalPages) as LegalPage['slug'][]
+export const legalSlugs: LegalPage['slug'][] = ['terms', 'refunds', 'privacy']

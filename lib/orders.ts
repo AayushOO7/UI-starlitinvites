@@ -1,19 +1,12 @@
 import { isReservedSlug } from '@/lib/invitations'
-import { prices, completeSeparately } from '@/lib/pricing'
+import { launchPrices, upgradeDifference, type Prices, type ProductKey } from '@/lib/pricing'
 import type { Occasion, Template } from '@/lib/templates'
 
 // Orders (B4 checkout → B5 pay → B6 order page). Mock only: the order is kept on this device
 // (localStorage) until the real backend exists. Order codes are matched against the GCash message
 // and the Messenger screenshot (FR-24), so they are short, uppercase and unambiguous.
 
-export type ProductKey = 'complete' | 'live' | 'image' | 'reel'
-
-export const productPrice: Record<ProductKey, number> = {
-  complete: prices.complete,
-  live: prices.live,
-  image: prices.image,
-  reel: prices.reel,
-}
+export type { ProductKey }
 
 export const productName: Record<ProductKey, string> = {
   complete: 'complete set',
@@ -39,6 +32,8 @@ export type Order = {
   mobile: string
   email: string
   total: number
+  /** The price list on the day of the order. */
+  prices?: Prices
   createdAt: string
   /** FR-26…FR-29: the order's payment state. */
   status?: OrderStatus
@@ -54,8 +49,8 @@ export type Order = {
 
 export type OrderStatus = 'awaiting-payment' | 'awaiting-verification' | 'rejected' | 'expired' | 'rendering' | 'delivered'
 
-export function orderTotal(product: ProductKey, rsvpPlus: boolean) {
-  return productPrice[product] + (rsvpPlus && hasLiveInvitation(product) ? prices.rsvpPlus : 0)
+export function orderTotal(prices: Prices, product: ProductKey, rsvpPlus: boolean) {
+  return prices[product] + (rsvpPlus && hasLiveInvitation(product) ? prices.rsvpPlus : 0)
 }
 
 /** The prototype's order code (the spec's sample). The backend will issue real ones. */
@@ -78,7 +73,8 @@ export function loadOrder(code: string): Order | null {
   }
 }
 
-export const worth = completeSeparately
+/** What the complete set still costs after buying one piece: at the prices the order was made with, so a later price change never surprises a customer. */
+export const upgradePrice = (o: Pick<Order, 'product' | 'prices'>, now: Prices) => upgradeDifference(o.prices ?? now, o.product)
 
 /* ─── the invitation link (FR-23) ──────────────────────────────────────── */
 
@@ -226,7 +222,7 @@ export function orderView(o: Pick<Order, 'status'>): 'rendering' | 'delivered' |
 }
 
 /** A sample order, so the pay and order pages also open on a device that didn't check out. */
-export function sampleOrder(): Order {
+export function sampleOrder(prices: Prices = launchPrices): Order {
   return {
     code: sampleOrderCode,
     id: '7k3q',

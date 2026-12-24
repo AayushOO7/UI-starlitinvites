@@ -1,5 +1,6 @@
 'use client'
 
+import { useCatalog } from '@/components/catalog'
 import { useDevTools } from '@/lib/dev'
 import { MiniFooter } from '@/components/mini-footer'
 import { dashKey, sampleGuests, stats, type Guest } from '@/lib/dashboard'
@@ -45,16 +46,15 @@ import {
   orderPath,
   orderUrl,
   orderView,
-  productPrice,
   sampleOrder,
+  upgradePrice,
   saveOrder,
   siteHost,
   type Order,
 } from '@/lib/orders'
-import { prices, upgradeDifference } from '@/lib/pricing'
 import { messengerUrl } from '@/lib/site-data'
 import { eventWords } from '@/lib/event'
-import { dateLabel, draftKey, getTemplate, hostNames, secondStop, timeRange, initialsOf, newDraft, normalizeDraft, paletteOf, titleOf, type Draft, type Template } from '@/lib/templates'
+import { dateLabel, draftKey, hostNames, secondStop, timeRange, initialsOf, newDraft, normalizeDraft, paletteOf, titleOf, type Draft, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 // B6 · the private order page /o/<id>-<token> (FR-30…FR-41). No login: the link is the key.
@@ -65,6 +65,7 @@ import { cn } from '@/lib/utils'
 type View = 'rendering' | 'slow' | 'delivered' | 'unpaid'
 
 export function OrderPage({ link }: { link: string }) {
+  const { prices, getTemplate } = useCatalog()
   const [order, setOrder] = useState<Order | null>(null)
   const [template, setTemplate] = useState<Template | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -83,7 +84,7 @@ export function OrderPage({ link }: { link: string }) {
     if (!o) {
       // A device that never checked out (e.g. the founder opening the sample link): a delivered sample.
       const [id, token] = link.split('-')
-      o = { ...sampleOrder(), id: id || '7k3q', token: token || 'p9x2mf4t', status: 'delivered', deliveredAt: new Date(Date.now() - 36e5).toISOString() }
+      o = { ...sampleOrder(prices), id: id || '7k3q', token: token || 'p9x2mf4t', status: 'delivered', deliveredAt: new Date(Date.now() - 36e5).toISOString() }
     }
     const t = getTemplate(o.template) ?? getTemplate('capiz-at-dusk')!
     let d = newDraft(t)
@@ -96,7 +97,7 @@ export function OrderPage({ link }: { link: string }) {
     setDraft(d)
     setView(orderView(o))
     setInApp(/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\//i.test(navigator.userAgent))
-  }, [link])
+  }, [link, prices, getTemplate])
 
   const update = useCallback((patch: Partial<Order>) => {
     setOrder((o) => {
@@ -162,7 +163,7 @@ export function OrderPage({ link }: { link: string }) {
           }
           if (s === 'slow') setView('slow')
           if (s === 'complete' || s === 'image' || s === 'reel' || s === 'live') {
-            update({ product: s, total: productPrice[s], status: 'delivered', deliveredAt: new Date(Date.now() - 36e5).toISOString(), fixesUsed: 0 })
+            update({ product: s, total: prices[s], status: 'delivered', deliveredAt: new Date(Date.now() - 36e5).toISOString(), fixesUsed: 0 })
             setView('delivered')
           }
           if (s === 'fixes') update({ fixesUsed: freeFixes })
@@ -436,6 +437,7 @@ function ShareKit({
 }
 
 function DashboardCard({ order }: { order: Order }) {
+  const { getTemplate } = useCatalog()
   // The same numbers the dashboard shows (its saved state, else the sample replies).
   const [rsvp, setRsvp] = useState({ going: 0, maybe: 0, no: 0 })
   useEffect(() => {
@@ -467,6 +469,7 @@ function DashboardCard({ order }: { order: Order }) {
 }
 
 function FixCard({ order, template, live }: { order: Order; template: Template; live: boolean }) {
+  const { prices } = useCatalog()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000)
@@ -520,7 +523,8 @@ function FixCard({ order, template, live }: { order: Order; template: Template; 
 }
 
 function Upgrade({ order }: { order: Order }) {
-  const diff = upgradeDifference(productPrice[order.product])
+  const { prices } = useCatalog()
+  const diff = upgradePrice(order, prices)
   if (order.product === 'complete') return null
   const gets =
     order.product === 'live'

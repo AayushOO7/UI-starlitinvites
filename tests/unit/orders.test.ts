@@ -103,8 +103,8 @@ describe('invitation links (FR-23)', () => {
   })
 
   it('no customer can take the address of one of our own pages', () => {
-    const own = readdirSync('app').map((f) => f.replace(/\.\w+$/, '')).filter((f) => /^[a-z][a-z0-9-]*$/.test(f) && !['layout', 'page', 'not-found', 'globals', 'icon'].includes(f))
-    expect(own).toContain('ph')
+    const own = ['app', 'app/(site)', 'app/(site)/(shop)', 'app/(payload)'].flatMap((d) => readdirSync(d)).map((f) => f.replace(/\.\w+$/, '')).filter((f) => /^[a-z][a-z0-9-]*$/.test(f) && !['layout', 'page', 'not-found', 'globals', 'icon'].includes(f))
+    expect(own).toEqual(expect.arrayContaining(['ph', 'o', 'admin', 'api', 'apple-icon']))
     for (const w of own) expect(checkSlug(w).kind, w).not.toBe('available')
   })
 })

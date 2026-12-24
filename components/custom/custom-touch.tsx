@@ -1,5 +1,6 @@
 'use client'
 
+import { useCatalog } from '@/components/catalog'
 import { useDevTools } from '@/lib/dev'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, ImagePlus, Loader2, MessageCircle, Sparkles, X } from 'lucide-react'
@@ -8,14 +9,14 @@ import { BottomSheet } from '@/components/bottom-sheet'
 import { DatePicker } from '@/components/editor/date-picker'
 import { compressPhoto } from '@/components/editor/photo-frame'
 import { Sparkle } from '@/components/motifs'
-import { TemplateCover, kindLabel } from '@/components/template-card'
+import { TemplateCover } from '@/components/template-card'
 import { changeOptions, customSteps, customTouch, examples, nextAvailable, requestKey, type ChangeId } from '@/lib/custom'
 import { beaDate, phToday } from '@/lib/dates'
 import { themeStyle } from '@/lib/invitations'
 import { formatMobile, isValidMobile, normalizeMobile } from '@/lib/orders'
 import { formatPeso } from '@/lib/pricing'
 import { messengerUrl } from '@/lib/site-data'
-import { dateLabel, draftKey, getTemplate, normalizeDraft, templateList, type Draft, type Template } from '@/lib/templates'
+import { dateLabel, draftKey, normalizeDraft, type Draft, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 // B12 · Custom Touch request (FR-61…FR-65): from ₱999, about 2–3 days, 2 revision rounds.
@@ -26,6 +27,7 @@ type View = 'open' | 'full' | 'sent'
 type Sent = { code: string; template: string; changes: ChangeId[]; note: string; date: string; images: number; name: string }
 
 export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
+  const { prices, templates, getTemplate, shows, kindLabel } = useCatalog()
   const [template, setTemplate] = useState<Template | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [picking, setPicking] = useState(false)
@@ -48,7 +50,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
   useEffect(() => {
     const drafts: Draft[] = []
     try {
-      for (const t of templateList) {
+      for (const t of templates) {
         const raw = localStorage.getItem(draftKey(t.slug))
         if (raw) drafts.push(normalizeDraft(t, JSON.parse(raw)))
       }
@@ -138,7 +140,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
         </h1>
         <p className="mt-4 max-w-xl text-muted-foreground md:text-lg">We personalize a design for you: family colours, extra pages, a lola’s favourite flower. Your draft comes along.</p>
         <ul className="mt-5 flex flex-wrap gap-2 text-sm font-semibold">
-          {[`from ₱${formatPeso(customTouch.from)}`, `usually ${customTouch.turnaround}`, `${customTouch.revisions} revision rounds`].map((x) => (
+          {[`from ₱${formatPeso(prices.customFrom)}`, `usually ${customTouch.turnaround}`, `${customTouch.revisions} revision rounds`].map((x) => (
             <li key={x} className="rounded-full bg-card px-3.5 py-1.5 ring-1 ring-ink/10">
               {x}
             </li>
@@ -337,7 +339,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
               before & <em className="text-primary">after.</em>
             </h2>
             <ul className="mt-6 flex flex-col gap-6">
-              {examples.map((ex) => {
+              {examples.filter((ex) => shows(ex.template)).map((ex) => {
                 const t = getTemplate(ex.template)!
                 const from = t.palettes.find((p) => p.id === ex.from) ?? t.palettes[0]
                 const to = t.palettes.find((p) => p.id === ex.to) ?? t.palettes[1]
@@ -388,7 +390,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
 
       <BottomSheet open={picking} onClose={() => setPicking(false)} title="which design?">
         <ul className="grid grid-cols-3 gap-3">
-          {templateList.map((t) => (
+          {templates.map((t) => (
             <li key={t.slug}>
               <button
                 type="button"
@@ -427,6 +429,7 @@ function FieldError({ msg, soft }: { msg?: string; soft?: boolean }) {
 }
 
 function Confirmation({ sent }: { sent: Sent }) {
+  const { getTemplate } = useCatalog()
   const t = getTemplate(sent.template)
   const what = sent.changes.map((c) => changeOptions.find((o) => o.id === c)?.label).filter(Boolean).join(', ')
   const msg = [

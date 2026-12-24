@@ -2,12 +2,12 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { ArrowRight, Eye, FileText, Film, Image as ImageIcon, MessageCircle, Music, QrCode as QrIcon, Smartphone, Sparkles } from 'lucide-react'
+import { useCatalog } from '@/components/catalog'
 import { Preview, previewTabs, type PreviewTab } from '@/components/editor/preview'
 import { Sparkle } from '@/components/motifs'
-import { TemplateCard, kindLabel, occasionName, previewHref } from '@/components/template-card'
-import { completeSaving, completeSeparately, prices } from '@/lib/pricing'
+import { TemplateCard, previewHref } from '@/components/template-card'
 import { messengerUrl } from '@/lib/site-data'
-import { newDraft, templateList, type Template } from '@/lib/templates'
+import { newDraft, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
 // B8 · a design's detail page (FR-06). Phones: a swipeable media carousel (Live Invitation, reel,
@@ -27,6 +27,7 @@ const letteringText: Record<Template['look']['name'], string> = {
 }
 
 export function TemplateDetail({ template: t }: { template: Template }) {
+  const { prices, separately, saving, templates, kindLabel, occasionName } = useCatalog()
   const [palette, setPalette] = useState(t.palettes[0].id)
   const [tab, setTab] = useState<PreviewTab>('live')
   const draft = useMemo(() => ({ ...newDraft(t), palette }), [t, palette])
@@ -34,7 +35,7 @@ export function TemplateDetail({ template: t }: { template: Template }) {
   const [slide, setSlide] = useState(0)
   const customize = `/ph/create/${t.slug}?palette=${palette}`
   const demo = previewHref(t)
-  const similar = [...templateList.filter((x) => x.occasion === t.occasion && x.slug !== t.slug), ...templateList.filter((x) => x.occasion !== t.occasion && x.featured)].slice(0, 4)
+  const similar = [...templates.filter((x) => x.occasion === t.occasion && x.slug !== t.slug), ...templates.filter((x) => x.occasion !== t.occasion && x.featured)].slice(0, 4)
   const chat = `${messengerUrl}?text=${encodeURIComponent(`Hi Starlit Invites! I'd like a Custom Touch on the ${t.name} design.`)}`
   const tabs = previewTabs.filter((p) => p.id === 'live' || p.id === 'reel' || p.id === 'image' || p.id === 'print')
   const ordered: PreviewTab[] = ['live', 'reel', 'image', 'print']
@@ -168,7 +169,7 @@ export function TemplateDetail({ template: t }: { template: Template }) {
               <div>
                 <p className="text-sm font-semibold">complete set</p>
                 <p className="text-xs text-muted-foreground">
-                  <s>₱{completeSeparately}</s> · <span className="font-semibold text-primary">save ₱{completeSaving}</span> · launch price
+                  <s>₱{separately}</s> · <span className="font-semibold text-primary">save ₱{saving}</span> · launch price
                 </p>
               </div>
               <p className="font-serif text-5xl leading-none">

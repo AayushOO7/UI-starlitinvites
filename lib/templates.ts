@@ -846,7 +846,8 @@ export function timeLabel(hhmm: string) {
 }
 
 export function paletteOf(t: Template, d: Draft) {
-  return t.palettes.find((p) => p.id === d.palette) ?? t.palettes[0]
+  // an invitation keeps its colours even after the design stops offering them
+  return t.palettes.find((p) => p.id === d.palette) ?? paletteLibrary.find((p) => p.id === d.palette) ?? t.palettes[0]
 }
 
 /** "Kat & Jomar" → "K&J", "Bea Santos" → "B", "The Reyes Christmas Party" → "R". */
