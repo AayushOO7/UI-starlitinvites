@@ -50,8 +50,13 @@ import {
   upgradePrice,
   saveOrder,
   siteHost,
+  payPath,
+  productName,
   type Order,
+  type RealOrder,
 } from '@/lib/orders'
+import { askOrder, bringDraft } from '@/lib/shop-api'
+import { ShapedPhoto } from '@/components/editor/photo-frame'
 import { messengerUrl } from '@/lib/site-data'
 import { eventWords } from '@/lib/event'
 import { dateLabel, draftKey, hostNames, secondStop, timeRange, initialsOf, newDraft, normalizeDraft, paletteOf, titleOf, type Draft, type Template } from '@/lib/templates'
@@ -64,7 +69,7 @@ import { cn } from '@/lib/utils'
 
 type View = 'rendering' | 'slow' | 'delivered' | 'unpaid'
 
-export function OrderPage({ link }: { link: string }) {
+export function OrderPage({ link, real }: { link: string; real?: RealOrder }) {
   const { prices, getTemplate } = useCatalog()
   const [order, setOrder] = useState<Order | null>(null)
   const [template, setTemplate] = useState<Template | null>(null)
@@ -80,6 +85,16 @@ export function OrderPage({ link }: { link: string }) {
   }, [])
 
   useEffect(() => {
+    setInApp(/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\//i.test(navigator.userAgent))
+    if (real) {
+      const t = getTemplate(real.order.template) ?? getTemplate('capiz-at-dusk')!
+      setOrder(real.order)
+      setTemplate(t)
+      setDraft(normalizeDraft(t, real.draft))
+      setView(orderView(real.order))
+      bringDraft(real)
+      return
+    }
     let o = findOrderByLink(link)
     if (!o) {
       // A device that never checked out (e.g. the founder opening the sample link): a delivered sample.
@@ -96,8 +111,25 @@ export function OrderPage({ link }: { link: string }) {
     setTemplate(t)
     setDraft(d)
     setView(orderView(o))
-    setInApp(/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\//i.test(navigator.userAgent))
-  }, [link, prices, getTemplate])
+  }, [link, prices, getTemplate, real])
+
+  // A real order: this page changes by itself when the payment is confirmed or the files are ready.
+  useEffect(() => {
+    if (!real) return
+    const look = async () => {
+      if (document.hidden) return
+      const res = await askOrder(link)
+      if (!res.ok) return
+      setOrder(res.data.order)
+      setView(orderView(res.data.order))
+    }
+    const t = setInterval(look, 30_000)
+    document.addEventListener('visibilitychange', look)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', look)
+    }
+  }, [real, link])
 
   const update = useCallback((patch: Partial<Order>) => {
     setOrder((o) => {
@@ -136,8 +168,8 @@ export function OrderPage({ link }: { link: string }) {
       <FlowHeader step={view === 'unpaid' ? 'pay' : 'done'} />
       {inApp && view !== 'unpaid' && <InAppHint onCopy={() => copy(orderUrl(order), 'link copied. Paste it in Chrome or Safari')} />}
 
-      {view === 'unpaid' && <Unpaid order={order} />}
-      {(view === 'rendering' || view === 'slow') && <Rendering order={order} slow={view === 'slow'} onDone={finishRendering} copy={copy} />}
+      {view === 'unpaid' && <Unpaid order={order} template={template} draft={draft} theme={theme} />}
+      {(view === 'rendering' || view === 'slow') && <Rendering order={order} slow={view === 'slow'} real={!!real} onDone={finishRendering} copy={copy} />}
       {view === 'delivered' && (
         <Delivered order={order} template={template} draft={draft} theme={theme} burst={burst} copy={copy} flash={flash} />
       )}
@@ -155,7 +187,7 @@ export function OrderPage({ link }: { link: string }) {
         {toast}
       </div>
 
-      <DevSwitcher
+      {!real && <DevSwitcher
         onState={(s) => {
           if (s === 'rendering') {
             update({ status: 'rendering' })
@@ -170,7 +202,7 @@ export function OrderPage({ link }: { link: string }) {
           if (s === 'inapp') setInApp((v) => !v)
           window.scrollTo({ top: 0 })
         }}
-      />
+      />}
     </div>
   )
 }
@@ -714,11 +746,14 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
 function Rendering({
   order,
   slow,
+  real,
   onDone,
   copy,
 }: {
   order: Order
   slow: boolean
+  /** A real order waits for the server; only the sample pretends. */
+  real: boolean
   onDone: () => void
   copy: (text: string, msg: string) => void
 }) {
@@ -732,13 +767,13 @@ function Rendering({
 
   // Prototype pacing: each piece takes ~2 s (the real render takes about 3 minutes).
   useEffect(() => {
-    if (slow) return
+    if (slow || real) return
     const t = setInterval(() => setProgress((p) => p + 0.05), 100)
     return () => clearInterval(t)
-  }, [slow])
+  }, [slow, real])
   useEffect(() => {
-    if (!slow && progress >= steps.length + 0.4) onDone()
-  }, [progress, slow, steps.length, onDone])
+    if (!slow && !real && progress >= steps.length + 0.4) onDone()
+  }, [progress, slow, real, steps.length, onDone])
 
   return (
     <main className="mx-auto max-w-xl px-5 pt-10 md:pt-16">
@@ -773,7 +808,7 @@ function Rendering({
                   {done ? <Check className="size-5" aria-hidden="true" /> : <s.icon className="size-5" aria-hidden="true" />}
                 </span>
                 <span className="flex-1 text-sm font-semibold">{s.label}</span>
-                <span className="text-xs text-muted-foreground">{done ? 'ready' : p > 0 ? (slow ? 'still working' : 'making') : 'waiting'}</span>
+                <span className="text-xs text-muted-foreground">{done ? 'ready' : p > 0 || (real && i === 0) ? (slow ? 'still working' : 'making') : 'waiting'}</span>
               </div>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                 <span className={cn('block h-full origin-left rounded-full transition-transform duration-200', done ? 'bg-leaf' : 'bg-foil')} style={{ transform: `scaleX(${p})` }} />
@@ -798,8 +833,8 @@ function Rendering({
       ) : null}
 
       <div className="mt-6 flex items-center gap-2 rounded-full bg-card p-1.5 pl-4 text-sm ring-1 ring-ink/10">
-        <span className="min-w-0 flex-1 truncate">
-          <span className="font-semibold">bookmark this page</span> <span className="text-muted-foreground">· it’s your order link</span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="font-semibold">bookmark this page</span> <span className="block text-xs text-muted-foreground sm:inline sm:text-sm">it’s your order link</span>
         </span>
         <button type="button" onClick={() => copy(orderUrl(order), 'order link copied')} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 font-semibold text-paper">
           <Copy className="size-4" aria-hidden="true" /> copy link
@@ -809,7 +844,7 @@ function Rendering({
   )
 }
 
-function Unpaid({ order }: { order: Order }) {
+function Unpaid({ order, template, draft, theme }: { order: Order; template: Template; draft: Draft; theme: ReturnType<typeof paletteOf>['theme'] }) {
   return (
     <main className="mx-auto max-w-xl px-5 pt-12 text-center md:pt-20">
       <span className="mx-auto grid size-16 place-items-center rounded-full bg-kraft">
@@ -835,7 +870,22 @@ function Unpaid({ order }: { order: Order }) {
           ? 'Your design is saved. Start the payment again whenever you’re ready.'
           : 'Your files and your invitation link show up here as soon as your GCash payment is confirmed.'}
       </p>
-      <a href={`/ph/pay/${order.code}`} className="mt-6 inline-flex min-h-13 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
+      {/* on another phone, this is how they see it's really theirs */}
+      <div className="mx-auto mt-6 flex max-w-sm items-center gap-4 rounded-[1.5rem] border border-ink/10 bg-card p-4 text-left">
+        <div style={themeStyle(theme)} className="relative w-16 shrink-0 rounded-xl bg-paper p-1.5 ring-1 ring-ink/10">
+          <ShapedPhoto shape="arch" photo={draft.photos.hero} initial={initialsOf(draft.fields.name)} className="w-full" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-2xl leading-tight">
+            <NameText name={draft.fields.name.trim() || 'Your Name'} style={template.look.name} />
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {productName[order.product]} · ₱{order.total}
+            <span className="block text-xs">order {order.code}</span>
+          </p>
+        </div>
+      </div>
+      <a href={payPath(order)} className="mt-6 inline-flex min-h-13 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
         go to the payment page <ArrowRight className="size-5" aria-hidden="true" />
       </a>
     </main>

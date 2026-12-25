@@ -1,9 +1,10 @@
 import { isReservedSlug } from '@/lib/invitations'
 import { launchPrices, upgradeDifference, type Prices, type ProductKey } from '@/lib/pricing'
-import type { Occasion, Template } from '@/lib/templates'
+import type { Draft, Occasion, Template } from '@/lib/templates'
 
-// Orders (B4 checkout → B5 pay → B6 order page). Mock only: the order is kept on this device
-// (localStorage) until the real backend exists. Order codes are matched against the GCash message
+// Orders (B4 checkout → B5 pay → B6 order page). Real orders live on the server (cms/till.ts). The
+// sample order, and every order when there is no database, stays on this device (localStorage).
+// Order codes are matched against the GCash message
 // and the Messenger screenshot (FR-24), so they are short, uppercase and unambiguous.
 
 export type { ProductKey }
@@ -45,7 +46,13 @@ export type Order = {
   deliveredAt?: string
   /** Free fixes used so far (2 within 48 h, then ₱49 each). */
   fixesUsed?: number
+  /** Real orders only: when it expires if nothing happens, and where the site runs. */
+  expiresAt?: string | null
+  origin?: string
 }
+
+/** An order from the server with the invitation it was made with. */
+export type RealOrder = { order: Order; draft: Draft }
 
 export type OrderStatus = 'awaiting-payment' | 'awaiting-verification' | 'rejected' | 'expired' | 'rendering' | 'delivered'
 
@@ -127,12 +134,21 @@ export function withSuffix(slug: string, seed = Math.random()) {
   return `${slug}-${a}${b}`
 }
 
-/** The mock availability check (the real one asks the server). */
-export function checkSlug(slug: string): Exclude<SlugState, { kind: 'checking' }> {
+type Checked = Exclude<SlugState, { kind: 'checking' }>
+
+/** Why a link can't be used at all, whoever asks. */
+export function slugProblem(slug: string): Extract<Checked, { kind: 'invalid' | 'reserved' }> | null {
   if (slug.length < 3) return { kind: 'invalid', reason: 'at least 3 letters or numbers' }
   if (slug.length > 40) return { kind: 'invalid', reason: '40 characters at most' }
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return { kind: 'invalid', reason: 'letters, numbers and dashes only' }
   if (isReservedSlug(slug)) return { kind: 'reserved' }
+  return null
+}
+
+/** The check without a database (the real one asks the server). */
+export function checkSlug(slug: string): Checked {
+  const problem = slugProblem(slug)
+  if (problem) return problem
   if (takenSlugs.includes(slug)) return { kind: 'taken', suggestion: withSuffix(slug, 0.31) }
   return { kind: 'available' }
 }
@@ -163,7 +179,12 @@ export const siteHost = 'starlitinvites.com'
 
 /** The private order link (FR-24, FR-36): /o/<id>-<token>. */
 export const orderPath = (o: Pick<Order, 'id' | 'token'>) => `/o/${o.id}-${o.token}`
-export const orderUrl = (o: Pick<Order, 'id' | 'token'>) => `https://${siteHost}${orderPath(o)}`
+export const orderUrl = (o: Pick<Order, 'id' | 'token' | 'origin'>) => `${o.origin ?? `https://${siteHost}`}${orderPath(o)}`
+
+/** The sample order's private link: it opens on any device, for looking around and for our tests. */
+export const sampleLink = '7k3q-p9x2mf4t'
+/** The pay page: a real order is found by its private link, because a short code could be guessed. */
+export const payPath = (o: Pick<Order, 'id' | 'token' | 'code' | 'origin'>) => `/ph/pay/${o.origin ? `${o.id}-${o.token}` : o.code}`
 
 /** The pre-filled Messenger message (FR-26). */
 export function paidMessage(o: Order, amount = o.total) {
@@ -195,12 +216,15 @@ export const expiryHours = 24
 export const freeFixHours = 48
 export const freeFixes = 2
 
-type Dated = Pick<Order, 'status' | 'createdAt'>
+type Dated = Pick<Order, 'status' | 'createdAt' | 'expiresAt'>
+
+/** When an unpaid order stops being held. */
+export const heldUntil = (o: Dated) => (o.expiresAt ? new Date(o.expiresAt).getTime() : new Date(o.createdAt).getTime() + expiryHours * 36e5)
 
 /** FR-28: unpaid for more than 24 hours. Tapping "I've paid" stops the clock. */
 export function isExpired(o: Dated, now: number = Date.now()) {
   if (o.status === 'expired') return true
-  return o.status === 'awaiting-payment' && now - new Date(o.createdAt).getTime() > expiryHours * 36e5
+  return o.status === 'awaiting-payment' && now > heldUntil(o)
 }
 
 /** FR-34: two free fixes within 48 hours of delivery; after either runs out, a re-render is paid. */
@@ -251,4 +275,10 @@ export function findOrderByLink(idToken: string): Order | null {
     }
   } catch {}
   return null
+}
+
+/** An order's state, as the partner reads it. */
+export const stateWords: Record<string, string> = {
+  pending_payment: 'not paid yet', awaiting_verification: 'says it’s paid', rejected: 'waiting for the customer', expired: 'expired', paid: 'paid', rendering: 'making files',
+  render_failed: 'files failed', delivered: 'delivered', refunded: 'refunded',
 }

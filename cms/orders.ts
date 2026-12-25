@@ -1,43 +1,79 @@
-import type { CollectionConfig, Field } from 'payload'
+import type { CollectionConfig, Field, GlobalConfig } from 'payload'
 import { nobody, staff } from './access'
+import { stateWords } from '@/lib/orders'
+import { logChange, logGlobal } from './changes'
 
-// Orders, the invitations they made and the guests' replies. Section 2 only makes the place for them:
-// checkout fills it from Section 3 and guests from Section 5. Until then nothing can be written here.
+// Orders, their payments, the invitations they made, customers' photos and Custom Touch requests.
+// None of it can be changed through the admin's lists or API: orders only move through cms/till.ts,
+// which checks every step. Guests' replies stay empty until Section 5.
 
 /** docs/functional-requirements.md §7 */
 export const orderStates = ['pending_payment', 'awaiting_verification', 'rejected', 'expired', 'paid', 'rendering', 'render_failed', 'delivered', 'refunded'] as const
 
 const closed = { read: staff, create: nobody, update: nobody, delete: nobody }
 const words = (name: string) => name.replace(/([A-Z])/g, ' $1').toLowerCase()
-const f = (name: string, type: 'text' | 'number' | 'date' | 'checkbox' | 'json' | 'textarea', more: object = {}): Field => ({ name, label: words(name), type, ...more }) as Field
+const f = (name: string, type: 'text' | 'number' | 'date' | 'checkbox' | 'json' | 'textarea', more: object = {}): Field => ({ name, label: words(name), type, ...(type === 'date' && { admin: { date: { pickerAppearance: 'dayAndTime' } } }), ...more }) as Field
+/** The raw draft and price list are for the server; people read `draftLines`. */
+const raw = { admin: { disabled: true } }
+const draftLines: Field = { name: 'draft', type: 'ui', admin: { components: { Field: '/cms/admin/desk-link#DraftLines' } } }
 
 export const Orders: CollectionConfig = {
   slug: 'orders',
   labels: { singular: 'order', plural: 'orders' },
-  admin: { group: 'orders', useAsTitle: 'code', defaultColumns: ['code', 'status', 'customerName', 'total', 'createdAt'], listSearchableFields: ['code', 'customerName', 'mobile', 'gcashReference'], description: 'Orders arrive here when checkout is connected (Section 3).', hideAPIURL: true },
+  admin: {
+    group: 'orders',
+    useAsTitle: 'code',
+    defaultColumns: ['code', 'status', 'customerName', 'total', 'createdAt'],
+    listSearchableFields: ['code', 'customerName', 'mobile', 'slug'],
+    description: 'Every order, to look things up. To confirm a payment, use “payments” in the menu.',
+    hideAPIURL: true,
+  },
   defaultSort: '-createdAt',
   access: closed,
+  hooks: { afterChange: [logChange('order')] },
   fields: [
+    { name: 'desk', type: 'ui', admin: { components: { Field: '/cms/admin/desk-link#DeskLink' } } },
     f('code', 'text', { required: true, unique: true, index: true }),
     f('token', 'text', { required: true, unique: true, index: true, hidden: true }),
-    { name: 'status', type: 'select', required: true, index: true, defaultValue: 'pending_payment', options: [...orderStates] },
+    { name: 'status', type: 'select', required: true, index: true, defaultValue: 'pending_payment', options: orderStates.map((value) => ({ value, label: stateWords[value] })) },
     { name: 'design', type: 'relationship', relationTo: 'designs', required: true },
     { name: 'product', type: 'select', required: true, options: ['complete', 'live', 'image', 'reel'] },
     f('rsvpPlus', 'checkbox', { defaultValue: false }),
+    f('slug', 'text', { index: true, label: 'invitation link' }),
     f('total', 'number', { required: true, min: 0 }),
-    f('prices', 'json', { required: true, admin: { description: 'The price list on the day of the order.' } }),
+    f('received', 'number', { required: true, defaultValue: 0, min: 0, label: 'money received' }),
+    f('prices', 'json', { required: true, ...raw }), // the price list on the day of the order
     f('customerName', 'text', { required: true, index: true }),
     f('mobile', 'text', { required: true, index: true }),
     f('email', 'text'),
-    f('details', 'json', { required: true, admin: { description: 'What the customer filled in.' } }),
-    f('gcashReference', 'text', { unique: true }),
-    f('amountReceived', 'number', { min: 0 }),
-    f('rejectReason', 'textarea'),
-    f('paidTapAt', 'date'),
-    f('paidAt', 'date'),
+    draftLines,
+    f('details', 'json', { required: true, ...raw }),
+    f('rejectReason', 'textarea', { label: 'why the payment wasn’t confirmed' }),
+    f('expiresAt', 'date', { index: true }),
+    f('consentAt', 'date', { required: true, label: 'agreed to the terms at' }),
+    f('paidTapAt', 'date', { label: 'said “I’ve paid” at' }),
+    f('paidAt', 'date', { label: 'payment confirmed at' }),
     f('deliveredAt', 'date'),
     f('fixesUsed', 'number', { defaultValue: 0, min: 0 }),
     f('cameFrom', 'text', { admin: { description: 'The ad or invitation that brought them.' } }),
+  ],
+}
+
+/** One line per payment a customer said they made, or that the partner found in GCash. */
+export const Payments: CollectionConfig = {
+  slug: 'payments',
+  labels: { singular: 'payment', plural: 'GCash payments' },
+  admin: { group: 'orders', useAsTitle: 'reference', defaultColumns: ['createdAt', 'order', 'status', 'received', 'reference', 'checkedBy'], listSearchableFields: ['reference'], description: 'Every payment we checked, with its GCash reference number.', hideAPIURL: true },
+  defaultSort: '-createdAt',
+  access: closed,
+  fields: [
+    { name: 'order', type: 'relationship', relationTo: 'orders', required: true, index: true },
+    { name: 'status', type: 'select', required: true, defaultValue: 'to check', options: ['to check', 'confirmed', 'too little', 'not found', 'other problem'] },
+    f('due', 'number', { required: true, min: 0, label: 'amount to pay' }),
+    f('received', 'number', { min: 0, label: 'amount received' }),
+    f('reference', 'text', { unique: true, label: 'GCash reference number' }),
+    f('checkedAt', 'date'),
+    f('checkedBy', 'text'),
   ],
 }
 
@@ -49,7 +85,8 @@ export const Invitations: CollectionConfig = {
   fields: [
     f('slug', 'text', { required: true, unique: true, index: true }),
     { name: 'order', type: 'relationship', relationTo: 'orders', required: true, index: true },
-    f('details', 'json', { required: true }),
+    draftLines,
+    f('details', 'json', { required: true, ...raw }),
     f('published', 'checkbox', { defaultValue: false }),
     f('password', 'text', { hidden: true }),
     f('rsvpOpen', 'checkbox', { defaultValue: true }),
@@ -74,4 +111,84 @@ export const Replies: CollectionConfig = {
     f('consentAt', 'date', { required: true }),
     f('addedByHost', 'checkbox', { defaultValue: false }),
   ],
+}
+
+/**
+ * Customers' photos. Never listed for anyone but staff; a photo opens only for someone who has its
+ * exact address, which is a long random name (like the private order link).
+ */
+export const Photos: CollectionConfig = {
+  slug: 'photos',
+  labels: { singular: 'customer photo', plural: 'customer photos' },
+  admin: { group: 'orders', useAsTitle: 'filename', description: 'Private photos from customers. Unused ones are deleted after 60 days.', hideAPIURL: true },
+  defaultSort: '-createdAt',
+  access: { ...closed, read: (args) => !!args.isReadingStaticFile || staff(args) },
+  upload: {
+    staticDir: process.env.PHOTOS_DIR ?? '.data/photos',
+    mimeTypes: ['image/jpeg'],
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Cache-Control', 'private, max-age=31536000, immutable')
+      headers.set('X-Robots-Tag', 'noindex')
+      return headers
+    },
+  },
+  fields: [f('inUse', 'checkbox', { defaultValue: false, index: true, label: 'belongs to an order or a request' })],
+}
+
+/** A draft a customer copied a link to, to go on with it on another phone. */
+export const Drafts: CollectionConfig = {
+  slug: 'drafts',
+  admin: { hidden: true },
+  access: { read: nobody, create: nobody, update: nobody, delete: nobody },
+  fields: [f('key', 'text', { required: true, unique: true, index: true }), f('design', 'text', { required: true }), f('details', 'json', { required: true })],
+}
+
+const customer = { admin: { readOnly: true } }
+export const Requests: CollectionConfig = {
+  slug: 'requests',
+  labels: { singular: 'Custom Touch request', plural: 'Custom Touch requests' },
+  admin: {
+    group: 'orders',
+    useAsTitle: 'code',
+    defaultColumns: ['code', 'status', 'customerName', 'eventDate', 'createdAt'],
+    listSearchableFields: ['code', 'customerName', 'mobile'],
+    description: 'Reply on Messenger within 1 business day with a price and a date, then set the status here.',
+    hideAPIURL: true,
+  },
+  defaultSort: '-createdAt',
+  access: { read: staff, create: nobody, update: staff, delete: nobody },
+  hooks: { afterChange: [logChange('Custom Touch request')] },
+  fields: [
+    { name: 'status', type: 'select', required: true, defaultValue: 'new', index: true, options: ['new', 'quoted', 'accepted', 'done', 'declined'] },
+    f('ourNotes', 'textarea', { label: 'our notes (price, date, what we agreed)' }),
+    f('code', 'text', { required: true, unique: true, index: true, ...customer }),
+    f('customerName', 'text', { required: true, ...customer }),
+    f('mobile', 'text', { required: true, ...customer }),
+    { name: 'design', type: 'relationship', relationTo: 'designs', required: true, ...customer },
+    f('eventDate', 'text', { required: true, ...customer }),
+    f('changes', 'text', { label: 'wants to change', ...customer }),
+    f('note', 'textarea', { label: 'in their words', ...customer }),
+    { name: 'pictures', type: 'upload', relationTo: 'photos', hasMany: true, ...customer },
+    draftLines,
+    f('details', 'json', raw),
+    f('cameFrom', 'text', customer),
+  ],
+}
+
+/** How often something was tried lately (guessing codes, sending forms). Keys are scrambled. */
+export const Tries: CollectionConfig = {
+  slug: 'tries',
+  admin: { hidden: true },
+  access: { read: nobody, create: nobody, update: nobody, delete: nobody },
+  timestamps: false,
+  fields: [f('key', 'text', { required: true, unique: true, index: true }), f('count', 'number', { required: true }), f('until', 'date', { required: true, index: true })],
+}
+
+export const CustomTouch: GlobalConfig = {
+  slug: 'custom-touch',
+  label: 'Custom Touch',
+  admin: { group: 'orders', hideAPIURL: true },
+  access: { read: staff, update: staff },
+  fields: [f('perWeek', 'number', { required: true, defaultValue: 6, min: 0, max: 100, label: 'requests we take per week', admin: { description: 'When a week is full, the form shows the next free date instead. 0 = full until you change it.' } })],
+  hooks: { afterChange: [logGlobal('Custom Touch')] },
 }

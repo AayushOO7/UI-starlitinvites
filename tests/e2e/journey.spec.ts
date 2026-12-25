@@ -1,4 +1,4 @@
-import { designs, expect, keepSamples, noSidewaysScroll, savedOrder, tapPaid, test } from './helpers'
+import { designs, expect, keepSamples, noSidewaysScroll, orderUrl, placedOrder, real, seedOrder, tapPaid, test } from './helpers'
 
 // The whole customer journey, for each of the 9 designs, saying our sample words are right:
 // home → occasion → design → editor → checkout → pay → order page → dashboard.
@@ -28,10 +28,10 @@ for (const design of designs) {
     await page.locator('label:has(#co-consent)').click({ position: { x: 8, y: 8 } })
     await page.getByRole('button', { name: /continue to GCash/ }).last().click()
 
-    await expect(page).toHaveURL('/ph/pay/INV-7K3Q')
-    expect(await savedOrder(page)).toMatchObject({ template: design, product: 'complete', total: 499, mobile: '9171234567', status: 'awaiting-payment' })
+    const order = await placedOrder(page)
+    expect(order).toMatchObject({ template: design, product: 'complete', total: 499, name: 'Grace Santos', status: 'awaiting-payment' })
     const message = await tapPaid(page)
-    expect(message).toContain('INV-7K3Q')
+    expect(message).toContain(order.code)
     expect(message).toContain('₱499')
     await expect(page.locator('h1')).toContainText(/confirming|got it|after 8am/i)
 
@@ -40,12 +40,18 @@ for (const design of designs) {
     await expect(page.locator('h1')).toContainText('confirming your payment')
     await expect(page.getByRole('button', { name: /download/i })).toHaveCount(0)
 
-    // the partner approves it
-    await page.evaluate(() => {
-      const o = JSON.parse(localStorage.getItem('starlit:order:INV-7K3Q')!)
-      localStorage.setItem('starlit:order:INV-7K3Q', JSON.stringify({ ...o, status: 'rendering' }))
-    })
-    await page.reload()
+    // The partner approves it (for real in tests/admin/orders.spec.ts). Files and guest list are
+    // still the sample's until Sections 4 and 5.
+    if (real) {
+      await seedOrder(page, { template: design, status: 'rendering' })
+      await page.goto(orderUrl)
+    } else {
+      await page.evaluate(() => {
+        const o = JSON.parse(localStorage.getItem('starlit:order:INV-7K3Q')!)
+        localStorage.setItem('starlit:order:INV-7K3Q', JSON.stringify({ ...o, status: 'rendering' }))
+      })
+      await page.reload()
+    }
     await expect(page.locator('h1')).toContainText('your set is ready', { timeout: 20_000 })
     await noSidewaysScroll(page)
     await page.getByRole('link', { name: /track your RSVPs/ }).click()

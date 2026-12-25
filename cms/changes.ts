@@ -24,7 +24,7 @@ export const Changes: CollectionConfig = {
   ],
 }
 
-const quiet = new Set(['id', 'updatedAt', 'createdAt', 'globalType', '_status', 'sessions', 'loginAttempts', 'lockUntil', 'collection', 'resetPasswordToken', 'resetPasswordExpiration', 'hash', 'salt', '_verified', 'password'])
+const quiet = new Set(['id', 'updatedAt', 'createdAt', 'globalType', '_status', 'sessions', 'loginAttempts', 'lockUntil', 'collection', 'resetPasswordToken', 'resetPasswordExpiration', 'hash', 'salt', '_verified', 'password', 'token', 'details', 'prices', 'expiresAt'])
 
 type Doc = Record<string, unknown>
 const isDoc = (v: unknown): v is Doc => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -56,7 +56,7 @@ async function write(req: PayloadRequest, what: string, where: string, lines: st
   const user = req.user as unknown as { name?: string; email?: string } | null
   await req.payload.create({
     collection: 'changes',
-    data: { who: user?.name || user?.email || 'the system', what, where, details: lines.join('\n') },
+    data: { who: user?.name || user?.email || String(req.context.who ?? 'the system'), what, where, details: lines.join('\n') },
     overrideAccess: true,
     req, // same transaction: no change without its line, no line without its change
   })

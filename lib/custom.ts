@@ -1,13 +1,10 @@
-// B12 · Custom Touch (FR-61…FR-65): the premium, manual workflow. Mock only: requests are kept on
-// this device; the partner replies on Messenger with a quote.
+// B12 · Custom Touch (FR-61…FR-65): the premium, manual workflow. Requests go to the admin
+// (cms/shop-api.ts); without a database they stay on this device. The partner replies on Messenger with a quote.
 
 export const customTouch = {
   turnaround: '2–3 days',
   revisions: 2,
-  /** FR-65: weekly slot cap set by the admin (mock). */
-  slotsPerWeek: 6,
-  slotsTaken: 4,
-}
+  }
 
 export const changeOptions = [
   { id: 'colours', label: 'colours', hint: 'e.g. the family’s motif colours' },

@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test'
-import { expect, hoursAgo, noSidewaysScroll, orderUrl, savedOrder, seedDraft, seedOrder, test } from './helpers'
+import { expect, hoursAgo, noSidewaysScroll, orderUrl, orderedAnything, seedDraft, seedOrder, test } from './helpers'
 
 // The people in docs/users.md. Each test is something one of them came to do, or was let down by.
 
@@ -183,7 +183,7 @@ test('a direct link to checkout can’t skip the check', async ({ page }) => {
   await expect(page.getByText('still our samples')).toBeVisible()
   await page.getByRole('button', { name: /continue to GCash/ }).last().click()
   await expect(page).toHaveURL(/checkout/)
-  expect(await savedOrder(page)).toBeNull()
+  expect(await orderedAnything(page)).toBe(false)
   await page.getByRole('link', { name: 'check them first' }).click()
   await expect(page.locator('dialog[open]')).toContainText('are these really yours?')
 })

@@ -14,6 +14,7 @@ const env = {
   PAYLOAD_SECRET: 'only-for-the-practice-database-never-for-real',
   SITE_URL: 'http://localhost:3100',
   PICTURES_DIR: '.data/test-pictures',
+  PHOTOS_DIR: '.data/test-photos',
   R2_BUCKET: '',
   SEASONS: 'off', // every design on sale, so the checks pass in any month
 }

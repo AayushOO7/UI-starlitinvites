@@ -71,11 +71,16 @@ export interface Config {
     occasions: Occasion;
     pictures: Picture;
     orders: Order;
+    payments: Payment;
+    requests: Request;
     invitations: Invitation;
     replies: Reply;
+    photos: Photo;
+    drafts: Draft;
     staff: Staff;
     changes: Change;
     'login-checks': LoginCheck;
+    tries: Try;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -87,11 +92,16 @@ export interface Config {
     occasions: OccasionsSelect<false> | OccasionsSelect<true>;
     pictures: PicturesSelect<false> | PicturesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    requests: RequestsSelect<false> | RequestsSelect<true>;
     invitations: InvitationsSelect<false> | InvitationsSelect<true>;
     replies: RepliesSelect<false> | RepliesSelect<true>;
+    photos: PhotosSelect<false> | PhotosSelect<true>;
+    drafts: DraftsSelect<false> | DraftsSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
     changes: ChangesSelect<false> | ChangesSelect<true>;
     'login-checks': LoginChecksSelect<false> | LoginChecksSelect<true>;
+    tries: TriesSelect<false> | TriesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -103,9 +113,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     prices: Price;
+    'custom-touch': CustomTouch;
   };
   globalsSelect: {
     prices: PricesSelect<false> | PricesSelect<true>;
+    'custom-touch': CustomTouchSelect<false> | CustomTouchSelect<true>;
   };
   locale: null;
   widgets: {
@@ -275,7 +287,7 @@ export interface Picture {
   focalY?: number | null;
 }
 /**
- * Orders arrive here when checkout is connected (Section 3).
+ * Every order, to look things up. To confirm a payment, use “payments” in the menu.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
@@ -297,10 +309,9 @@ export interface Order {
   design: number | Design;
   product: 'complete' | 'live' | 'image' | 'reel';
   rsvpPlus?: boolean | null;
+  slug?: string | null;
   total: number;
-  /**
-   * The price list on the day of the order.
-   */
+  received: number;
   prices:
     | {
         [k: string]: unknown;
@@ -313,9 +324,6 @@ export interface Order {
   customerName: string;
   mobile: string;
   email?: string | null;
-  /**
-   * What the customer filled in.
-   */
   details:
     | {
         [k: string]: unknown;
@@ -325,9 +333,9 @@ export interface Order {
     | number
     | boolean
     | null;
-  gcashReference?: string | null;
-  amountReceived?: number | null;
   rejectReason?: string | null;
+  expiresAt?: string | null;
+  consentAt: string;
   paidTapAt?: string | null;
   paidAt?: string | null;
   deliveredAt?: string | null;
@@ -338,6 +346,78 @@ export interface Order {
   cameFrom?: string | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Every payment we checked, with its GCash reference number.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  order: number | Order;
+  status: 'to check' | 'confirmed' | 'too little' | 'not found' | 'other problem';
+  due: number;
+  received?: number | null;
+  reference?: string | null;
+  checkedAt?: string | null;
+  checkedBy?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Reply on Messenger within 1 business day with a price and a date, then set the status here.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "requests".
+ */
+export interface Request {
+  id: number;
+  status: 'new' | 'quoted' | 'accepted' | 'done' | 'declined';
+  ourNotes?: string | null;
+  code: string;
+  customerName: string;
+  mobile: string;
+  design: number | Design;
+  eventDate: string;
+  changes?: string | null;
+  note?: string | null;
+  pictures?: (number | Photo)[] | null;
+  details?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  cameFrom?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Private photos from customers. Unused ones are deleted after 60 days.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photos".
+ */
+export interface Photo {
+  id: number;
+  inUse?: boolean | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * Live Invitations customers ordered.
@@ -382,6 +462,26 @@ export interface Reply {
   message?: string | null;
   consentAt: string;
   addedByHost?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "drafts".
+ */
+export interface Draft {
+  id: number;
+  key: string;
+  design: string;
+  details:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -458,6 +558,16 @@ export interface LoginCheck {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tries".
+ */
+export interface Try {
+  id: number;
+  key: string;
+  count: number;
+  until: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -497,12 +607,28 @@ export interface PayloadLockedDocument {
         value: number | Order;
       } | null)
     | ({
+        relationTo: 'payments';
+        value: number | Payment;
+      } | null)
+    | ({
+        relationTo: 'requests';
+        value: number | Request;
+      } | null)
+    | ({
         relationTo: 'invitations';
         value: number | Invitation;
       } | null)
     | ({
         relationTo: 'replies';
         value: number | Reply;
+      } | null)
+    | ({
+        relationTo: 'photos';
+        value: number | Photo;
+      } | null)
+    | ({
+        relationTo: 'drafts';
+        value: number | Draft;
       } | null)
     | ({
         relationTo: 'staff';
@@ -515,6 +641,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'login-checks';
         value: number | LoginCheck;
+      } | null)
+    | ({
+        relationTo: 'tries';
+        value: number | Try;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -653,19 +783,56 @@ export interface OrdersSelect<T extends boolean = true> {
   design?: T;
   product?: T;
   rsvpPlus?: T;
+  slug?: T;
   total?: T;
+  received?: T;
   prices?: T;
   customerName?: T;
   mobile?: T;
   email?: T;
   details?: T;
-  gcashReference?: T;
-  amountReceived?: T;
   rejectReason?: T;
+  expiresAt?: T;
+  consentAt?: T;
   paidTapAt?: T;
   paidAt?: T;
   deliveredAt?: T;
   fixesUsed?: T;
+  cameFrom?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  order?: T;
+  status?: T;
+  due?: T;
+  received?: T;
+  reference?: T;
+  checkedAt?: T;
+  checkedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "requests_select".
+ */
+export interface RequestsSelect<T extends boolean = true> {
+  status?: T;
+  ourNotes?: T;
+  code?: T;
+  customerName?: T;
+  mobile?: T;
+  design?: T;
+  eventDate?: T;
+  changes?: T;
+  note?: T;
+  pictures?: T;
+  details?: T;
   cameFrom?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -699,6 +866,37 @@ export interface RepliesSelect<T extends boolean = true> {
   message?: T;
   consentAt?: T;
   addedByHost?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "photos_select".
+ */
+export interface PhotosSelect<T extends boolean = true> {
+  inUse?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "drafts_select".
+ */
+export interface DraftsSelect<T extends boolean = true> {
+  key?: T;
+  design?: T;
+  details?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -752,6 +950,15 @@ export interface LoginChecksSelect<T extends boolean = true> {
   lastStep?: T;
   tries?: T;
   lastTry?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tries_select".
+ */
+export interface TriesSelect<T extends boolean = true> {
+  key?: T;
+  count?: T;
+  until?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -820,6 +1027,19 @@ export interface Price {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "custom-touch".
+ */
+export interface CustomTouch {
+  id: number;
+  /**
+   * When a week is full, the form shows the next free date instead. 0 = full until you change it.
+   */
+  perWeek: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "prices_select".
  */
 export interface PricesSelect<T extends boolean = true> {
@@ -831,6 +1051,16 @@ export interface PricesSelect<T extends boolean = true> {
   rsvpPlusLater?: T;
   customFrom?: T;
   rerender?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "custom-touch_select".
+ */
+export interface CustomTouchSelect<T extends boolean = true> {
+  perWeek?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

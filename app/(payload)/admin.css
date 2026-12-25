@@ -7,3 +7,14 @@
 
 /* The people lists belong to the design: their words can change, the lists themselves can't. */
 #field-lists .array-field__add-row, #field-lists .array-actions { display: none; }
+
+/* on an order: to the screen where its payment is confirmed */
+.desk-open { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 1rem; padding: 0 1.25rem; border-radius: 999px; background: #3f6b45; color: #fff; font-weight: 600; text-decoration: none; }
+
+.desk-draft { margin-bottom: 1.5rem; padding: 1rem 1.25rem; border: 1px solid rgb(41 24 23 / 0.15); border-radius: 1rem; }
+.desk-draft h2 { margin: 0 0 0.5rem; font-size: 1rem; }
+.desk-draft dl { margin: 0; }
+.desk-draft dl div { display: grid; grid-template-columns: 6rem 1fr; gap: 0.5rem; padding: 0.15rem 0; }
+.desk-draft dt { opacity: 0.65; }
+.desk-draft dd { margin: 0; overflow-wrap: anywhere; }
+.desk-draft img { width: 6rem; height: 7.5rem; margin: 0.75rem 0.5rem 0 0; object-fit: cover; border-radius: 0.5rem; }

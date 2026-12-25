@@ -70,7 +70,7 @@ test('a password alone opens nothing', async () => {
   const api = contexts.owner.request
   expect((await send(api, 'POST', '/staff/login', login('owner'))).status()).toBe(200)
   expect((await (await get(api, '/api/staff/two-step')).json()).state).toBe('setup')
-  for (const c of ['designs', 'occasions', 'orders', 'invitations', 'replies', 'staff', 'changes', 'login-checks', 'globals/prices']) expect((await get(api, `/api/${c}`)).status(), c).toBe(403)
+  for (const c of ['designs', 'occasions', 'orders', 'payments', 'requests', 'photos', 'drafts', 'tries', 'invitations', 'replies', 'globals/custom-touch', 'staff', 'changes', 'login-checks', 'globals/prices']) expect((await get(api, `/api/${c}`)).status(), c).toBe(403)
   expect((await send(api, 'POST', '/globals/prices', { complete: 1 })).status()).toBe(403)
   await send(api, 'POST', '/staff/logout')
 })
@@ -180,7 +180,7 @@ test('words that would break an invitation are refused', async () => {
 test('an admin can’t do what only an owner may', async () => {
   const api = contexts.admin.request
   const { docs } = await (await get(contexts.owner.request, '/api/staff')).json()
-  const [me, boss] = ['admin', 'owner'].map((r) => docs.find((d: { role: string }) => d.role === r).id)
+  const [me, boss] = ['admin', 'owner'].map((r) => docs.find((d: { email: string }) => d.email === login(r as Role).email).id)
   expect((await (await get(api, '/api/staff')).json()).docs.map((d: { role: string }) => d.role)).toEqual(['admin'])
   expect((await send(api, 'POST', '/staff', { email: 'x@test.invalid', password: 'a long enough password', name: 'X', role: 'owner' })).status()).toBe(403)
   expect([403, 404]).toContain((await send(api, 'PATCH', `/staff/${boss}`, { name: 'Hacked' })).status())
@@ -220,7 +220,7 @@ test('the log says who changed what', async () => {
 })
 
 test('a lost phone: the owner lets them set it up again', async () => {
-  const { docs } = await (await get(contexts.owner.request, '/api/staff?where[role][equals]=admin')).json()
+  const { docs } = await (await get(contexts.owner.request, `/api/staff?where[email][equals]=${login('admin').email}`)).json()
   expect((await send(contexts.owner.request, 'PATCH', `/staff/${docs[0].id}`, { newPhone: true })).status()).toBe(200)
   expect((await get(contexts.admin.request, '/api/designs')).status()).toBe(403)
   expect((await (await get(contexts.admin.request, '/api/staff/two-step')).json()).state).toBe('setup')

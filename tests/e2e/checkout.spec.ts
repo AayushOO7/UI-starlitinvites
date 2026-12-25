@@ -1,4 +1,4 @@
-import { expect, savedOrder, seedDraft, test } from './helpers'
+import { expect, orderedAnything, placedOrder, seedDraft, test } from './helpers'
 
 const url = '/ph/checkout?template=capiz-at-dusk'
 const go = /continue to GCash/
@@ -25,7 +25,7 @@ test('an empty form says what is missing and goes nowhere', async ({ page }) => 
   await page.locator('#co-email').fill('grace@')
   await expect(page.getByText('check the email, or leave it empty')).toBeVisible()
   await expect(page).toHaveURL(url)
-  expect(await savedOrder(page)).toBeNull()
+  expect(await orderedAnything(page)).toBe(false)
 })
 
 test('the link field handles taken, reserved and too short links', async ({ page }) => {
@@ -67,8 +67,7 @@ test('an image only: no link, no RSVP Plus, ₱49', async ({ page }) => {
   await page.locator('#co-mobile').fill('9171234567')
   await page.locator('label:has(#co-consent)').click({ position: { x: 8, y: 8 } })
   await page.getByRole('button', { name: go }).last().click()
-  await expect(page).toHaveURL('/ph/pay/INV-7K3Q')
-  expect(await savedOrder(page)).toMatchObject({ product: 'image', total: 49, slug: null, rsvpPlus: false })
+  expect(await placedOrder(page)).toMatchObject({ product: 'image', total: 49, slug: null, rsvpPlus: false })
 })
 
 test('RSVP Plus adds ₱99', async ({ page }) => {
@@ -79,8 +78,7 @@ test('RSVP Plus adds ₱99', async ({ page }) => {
   await page.locator('#co-mobile').fill('9171234567')
   await page.locator('label:has(#co-consent)').click({ position: { x: 8, y: 8 } })
   await page.getByRole('button', { name: go }).last().click()
-  await expect(page).toHaveURL('/ph/pay/INV-7K3Q')
-  expect(await savedOrder(page)).toMatchObject({ total: 598, rsvpPlus: true })
+  expect(await placedOrder(page)).toMatchObject({ total: 598, rsvpPlus: true })
   await expect(page.locator('main')).toContainText('₱598')
 })
 

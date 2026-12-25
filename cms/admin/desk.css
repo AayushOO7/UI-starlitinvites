@@ -1,0 +1,51 @@
+/* "payments": big, calm and thumb-sized, because it is used on a phone next to the GCash app. */
+.desk { max-width: 68rem; margin: 0 auto; padding: 1.5rem var(--gutter-h, 1.25rem) 6rem; color: #291817; font-size: 1rem; line-height: 1.5; }
+.desk h1 { margin: 0 0 1rem; font: italic 2.4rem/1.1 Georgia, serif; }
+.desk p { margin: 0; }
+.desk a { color: inherit; }
+.desk button, .desk input, .desk textarea { font: inherit; color: inherit; }
+.desk :focus-visible { outline: 3px solid #b3854a; outline-offset: 2px; }
+.desk-search label, .desk-form > label { display: block; font-weight: 600; }
+.desk-search div { display: flex; gap: 0.5rem; margin-top: 0.35rem; }
+.desk input:not([type='radio'], [type='checkbox']), .desk textarea { box-sizing: border-box; width: 100%; min-height: 3rem; padding: 0.6rem 0.9rem; border: 1px solid #29181750; border-radius: 0.75rem; background: #fff; font-size: 1.05rem; }
+.desk input[aria-invalid='true'] { border-color: #a33420; border-width: 2px; }
+.desk-search button { min-height: 3rem; padding: 0 1.25rem; border: 0; border-radius: 0.75rem; background: #291817; color: #fff; font-weight: 600; cursor: pointer; }
+.desk-tabs { display: flex; gap: 0.25rem; margin: 1.25rem 0; border-bottom: 1px solid #29181725; }
+.desk-tabs a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 0.75rem; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+.desk-tabs a[aria-current] { border-color: #b1492f; font-weight: 700; }
+.desk-tabs b, .desk-nav b { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 0.35rem; border-radius: 999px; background: #b1492f; color: #fff; font-size: 0.85rem; }
+.desk-found { margin: 1.25rem 0 !important; }
+.desk-found a { display: inline-flex; align-items: center; min-height: 44px; }
+.desk-empty { padding: 2.5rem 1.25rem; border: 1px dashed #29181740; border-radius: 1.25rem; text-align: center; }
+.desk-tip { margin-top: 1.5rem !important; font-size: 0.9rem; opacity: 0.8; }
+.desk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); align-items: start; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.desk-card { display: flex; flex-direction: column; gap: 0.85rem; padding: 1.25rem; background: #fffdf8; border: 1px solid #29181720; border-radius: 1.25rem; }
+.desk-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.desk-top h2 { margin: 0; font: 700 1.25rem/1.2 ui-monospace, monospace; letter-spacing: 0.04em; }
+.desk-wait, .desk-status { padding: 0.25rem 0.75rem; border-radius: 999px; background: #f1e4cc; font-size: 0.9rem; font-weight: 600; white-space: nowrap; }
+.desk-wait[data-long] { background: #a33420; color: #fff; }
+.desk-due strong { font: 2.4rem/1 Georgia, serif; }
+.desk-due span { opacity: 0.8; }
+.desk-card dl { display: grid; gap: 0.35rem; margin: 0; padding-top: 0.75rem; border-top: 1px solid #29181715; font-size: 0.95rem; }
+.desk-card dl div { display: grid; grid-template-columns: 6rem 1fr; gap: 0.5rem; }
+.desk-card dt { opacity: 0.7; }
+.desk-card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.desk-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.desk-buttons button { flex: 1 1 auto; white-space: nowrap; min-height: 3.1rem; padding: 0 1rem; border-radius: 999px; font-weight: 600; cursor: pointer; }
+.desk-yes { border: 0; background: #3f6b45; color: #fff !important; }
+.desk-no { border: 1.5px solid #29181760; background: transparent; }
+.desk button:disabled { opacity: 0.45; cursor: default; }
+.desk-form { display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem; border-radius: 1rem; background: #f6f0e6; }
+.desk-form fieldset { margin: 0; padding: 0; border: 0; }
+.desk-form legend { font-weight: 600; }
+.desk-form fieldset label, .desk-more { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; cursor: pointer; }
+.desk-form input[type='radio'], .desk-form input[type='checkbox'] { width: 1.25rem; height: 1.25rem; accent-color: #b1492f; flex: none; }
+.desk-problem { color: #a33420; font-weight: 600; }
+.desk-problem:empty { display: none; }
+.desk-done { font-weight: 700; color: #2f5636; }
+.desk-reply { display: grid; gap: 0.5rem; }
+.desk-reply p { padding: 0.75rem 1rem; border-radius: 1rem; background: #f6f0e6; overflow-wrap: anywhere; }
+.desk-reply button, .desk-link { min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; font-weight: 600; cursor: pointer; }
+.desk-nav { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-bottom: 0.75rem; font-weight: 700; color: inherit; }
+.desk-home { display: flex; flex-direction: column; gap: 0.15rem; margin-bottom: 2rem; padding: 1.25rem 1.5rem; border-radius: 1.25rem; background: #291817; color: #f6f0e6; text-decoration: none; }
+.desk-home strong { font: italic 1.6rem/1.2 Georgia, serif; }

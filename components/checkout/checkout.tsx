@@ -1,10 +1,10 @@
 'use client'
 
-import { useCatalog } from '@/components/catalog'
+import { useCatalog, useOrdering } from '@/components/catalog'
 import { useDevTools } from '@/lib/dev'
 import { MiniFooter } from '@/components/mini-footer'
 import { NameText } from '@/components/look'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowRight, Check, Copy, Loader2, Sparkles } from 'lucide-react'
 import { Art } from '@/components/art'
@@ -20,17 +20,21 @@ import {
   isValidMobile,
   normalizeMobile,
   orderTotal,
+  payPath,
   productName,
   sampleOrderCode,
   saveOrder,
   suggestSlug,
   takenSlugs,
   withSuffix,
+  type Order,
   type ProductKey,
   type SlugState,
 } from '@/lib/orders'
 import { singlePieces, upgradeDifference } from '@/lib/pricing'
+import { cameFrom } from '@/lib/came-from'
 import { sampleLeft } from '@/lib/samples'
+import { ask, askLink, myOrder, rememberOrder, sendPhotos } from '@/lib/shop-api'
 import { dateLabel, draftKey, initialsOf, newDraft, normalizeDraft, paletteOf, type Draft, type Template } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 
@@ -47,6 +51,7 @@ const fieldId: Record<ErrorKey, string> = { slug: 'co-slug', name: 'co-name', mo
 
 export function Checkout({ template }: { template: Template }) {
   const { prices } = useCatalog()
+  const ordering = useOrdering()
   const router = useRouter()
   const [draft, setDraft] = useState<Draft>(() => newDraft(template))
   const [form, setForm] = useState<Form>({ product: 'complete', rsvpPlus: false, slug: '', name: '', mobile: '', email: '', consent: false })
@@ -54,6 +59,9 @@ export function Checkout({ template }: { template: Template }) {
   const [showErrors, setShowErrors] = useState(false)
   const [busy, setBusy] = useState(false)
   const [ready, setReady] = useState(false)
+  const [refused, setRefused] = useState<{ message: string; design?: boolean } | null>(null)
+  /** The link we suggested ourselves: if somebody has it, we quietly suggest the next one (FR-23). */
+  const suggested = useRef('')
 
   // Load this device's draft (for the thumbnail and the suggested link) and any details typed before.
   useEffect(() => {
@@ -69,10 +77,11 @@ export function Checkout({ template }: { template: Template }) {
     } catch {}
     // FR-23: suggest a short link; if it's taken, add a short suffix straight away.
     let slug = suggestSlug(template, d.fields.name, d.fields.date)
-    if (takenSlugs.includes(slug)) slug = withSuffix(slug, 0.31)
+    if (!ordering && takenSlugs.includes(slug)) slug = withSuffix(slug, 0.31)
+    suggested.current = slug
     setForm((f) => ({ ...f, name: saved.name ?? '', mobile: saved.mobile ?? '', email: saved.email ?? '', slug }))
     setReady(true)
-  }, [template])
+  }, [template, ordering])
 
   // Keep the contact details on this device (never the consent: that's asked each time).
   useEffect(() => {
@@ -82,13 +91,25 @@ export function Checkout({ template }: { template: Template }) {
     } catch {}
   }, [form.name, form.mobile, form.email, ready])
 
-  // The mock availability check, debounced like a real network call.
+  // Is the link free? Asked a moment after typing stops.
   useEffect(() => {
     if (!ready) return
     setSlugState({ kind: 'checking' })
-    const t = setTimeout(() => setSlugState(checkSlug(form.slug)), 450)
-    return () => clearTimeout(t)
-  }, [form.slug, ready])
+    let current = true
+    const t = setTimeout(async () => {
+      const local = checkSlug(form.slug)
+      const state = !ordering || local.kind === 'invalid' || local.kind === 'reserved' ? local : await askLink(form.slug, myOrder(template.slug))
+      if (!current) return
+      if (state.kind === 'taken' && suggested.current === form.slug) {
+        suggested.current = state.suggestion
+        setForm((f) => ({ ...f, slug: state.suggestion }))
+      } else setSlugState(state)
+    }, 450)
+    return () => {
+      current = false
+      clearTimeout(t)
+    }
+  }, [form.slug, ready, ordering, template.slug])
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
   const live = hasLiveInvitation(form.product)
@@ -112,7 +133,30 @@ export function Checkout({ template }: { template: Template }) {
 
   const order: ErrorKey[] = ['slug', 'name', 'mobile', 'email', 'consent']
 
-  function submit() {
+  async function place() {
+    const link = myOrder(template.slug)
+    let sent: Draft
+    try {
+      sent = await sendPhotos(draft)
+    } catch (e) {
+      return setRefused({ message: e instanceof Error ? e.message : 'Your photos didn’t arrive. Please try again.' })
+    }
+    const res = await ask<{ order: Order }>('orders', {
+      design: template.slug, draft: sent, product: form.product, rsvpPlus: live && form.rsvpPlus, slug: live ? form.slug : null,
+      name: form.name, mobile: mobileDigits, email: form.email, consent: form.consent, seen: total, from: cameFrom(), ...(link && { replaces: link }),
+    })
+    if (res.ok) {
+      rememberOrder(template.slug, res.data.order)
+      router.push(payPath(res.data.order))
+      return true
+    }
+    if (typeof res.more.slug === 'string') setSlugState({ kind: 'taken', suggestion: res.more.slug })
+    setRefused({ message: res.message, design: !!res.more.design })
+    if (res.more.total) router.refresh()
+  }
+
+  async function submit() {
+    setRefused(null)
     if (ours.length) {
       document.getElementById('co-words')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       document.getElementById('co-words')?.focus({ preventScroll: true })
@@ -127,6 +171,11 @@ export function Checkout({ template }: { template: Template }) {
       return
     }
     setBusy(true)
+    if (ordering) {
+      // on success we stay busy until the pay page is there, so a second tap can't happen
+      if (!(await place())) setBusy(false)
+      return
+    }
     saveOrder({
       code: sampleOrderCode,
       id: '7k3q',
@@ -358,6 +407,8 @@ export function Checkout({ template }: { template: Template }) {
             total={total}
             busy={busy}
             onContinue={submit}
+            code={ordering ? null : sampleOrderCode}
+            refused={refused && <Refused {...refused} design={refused.design ? template.slug : undefined} />}
           />
         </aside>
       </main>
@@ -366,6 +417,7 @@ export function Checkout({ template }: { template: Template }) {
 
       {/* phones: the total and the button, always in reach */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-paper/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md lg:hidden">
+        {refused && <Refused {...refused} design={refused.design ? template.slug : undefined} />}
         <div className="mx-auto flex max-w-xl items-center gap-4">
           <div className="w-[5.5rem] shrink-0 leading-tight">
             <p className="font-serif text-2xl tabular-nums">
@@ -574,6 +626,23 @@ function Field({
   )
 }
 
+/** Why the server didn't take the order, in words. */
+function Refused({ message, design }: { message: string; design?: string }) {
+  return (
+    <p role="alert" className="mx-auto mb-3 flex max-w-xl items-start gap-2 text-sm font-semibold text-primary">
+      <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>
+        {message}{' '}
+        {design && (
+          <a href={`/ph/create/${design}?check=1`} className="underline underline-offset-4">
+            edit my invitation
+          </a>
+        )}
+      </span>
+    </p>
+  )
+}
+
 function ContinueButton({ busy, onClick, className }: { busy: boolean; onClick: () => void; className?: string }) {
   return (
     <button
@@ -602,6 +671,8 @@ function Summary({
   total,
   busy,
   onContinue,
+  code,
+  refused,
 }: {
   template: Template
   draft: Draft
@@ -612,6 +683,9 @@ function Summary({
   total: number
   busy: boolean
   onContinue: () => void
+  /** The order's code; a real one comes with the order itself. */
+  code: string | null
+  refused: React.ReactNode
 }) {
   const { prices } = useCatalog()
   const [copied, setCopied] = useState(false)
@@ -622,19 +696,21 @@ function Summary({
         <h2 id="co-summary" className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-primary">
           <Sparkle /> order summary
         </h2>
+        {code && (
         <button
           type="button"
           onClick={() => {
-            navigator.clipboard?.writeText(sampleOrderCode).catch(() => {})
+            navigator.clipboard?.writeText(code).catch(() => {})
             setCopied(true)
             setTimeout(() => setCopied(false), 1800)
           }}
           className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ink/15 bg-paper px-3 font-mono text-xs font-semibold tracking-wider"
-          aria-label={`Order code ${sampleOrderCode}, copy`}
+          aria-label={`Order code ${code}, copy`}
         >
-          {sampleOrderCode}
+          {code}
           {copied ? <Check className="size-3.5 text-leaf" aria-hidden="true" /> : <Copy className="size-3.5 opacity-60" aria-hidden="true" />}
         </button>
+        )}
       </div>
 
       <div className="mt-4 flex items-center gap-4">
@@ -689,6 +765,7 @@ function Summary({
         </p>
       </div>
 
+      {refused && <div className="mt-5 hidden lg:block">{refused}</div>}
       <ContinueButton busy={busy} onClick={onContinue} className="mt-5 hidden w-full lg:inline-flex" />
 
       <ul className="mt-5 flex flex-col gap-2 text-xs text-muted-foreground">

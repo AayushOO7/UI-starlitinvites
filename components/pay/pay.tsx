@@ -12,6 +12,7 @@ import { QrCode } from '@/components/qr-code'
 import {
   confirmHours,
   expiryHours,
+  heldUntil,
   hasLiveInvitation,
   isExpired,
   isWithinHours,
@@ -25,8 +26,10 @@ import {
   saveOrder,
   stillToPay,
   type Order,
+  type RealOrder,
 } from '@/lib/orders'
 import { gcashAccountName, messengerUrl, viberLabel, viberNumber } from '@/lib/site-data'
+import { ask, askOrder, bringDraft } from '@/lib/shop-api'
 import { cn } from '@/lib/utils'
 
 // B5 · pay with GCash + Messenger (FR-25…FR-29). Manual payments, made to feel simple and safe:
@@ -35,11 +38,14 @@ import { cn } from '@/lib/utils'
 // order to "awaiting verification". States: pay · waiting (in hours / outside hours) · rejected · expired.
 
 type View = 'pay' | 'waiting' | 'rejected' | 'expired'
+const viewOf = (o: Order): View => (o.status === 'awaiting-verification' ? 'waiting' : o.status === 'rejected' ? 'rejected' : isExpired(o) ? 'expired' : 'pay')
+/** Seconds between two looks at a payment that is being checked. */
+const lookEvery = 30
 
-export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean; addon?: 'rsvp-plus' }) {
+export function Pay({ code, upgrade, addon, real }: { code: string; upgrade?: boolean; addon?: 'rsvp-plus'; real?: RealOrder }) {
   const { prices } = useCatalog()
-  const [order, setOrder] = useState<Order | null>(null)
-  const [view, setView] = useState<View>('pay')
+  const [order, setOrder] = useState<Order | null>(real?.order ?? null)
+  const [view, setView] = useState<View>(real ? viewOf(real.order) : 'pay')
   const [forceOutside, setForceOutside] = useState<boolean | null>(null)
   const [due, setDue] = useState<{ amount: number; note?: string; addon?: boolean } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -49,31 +55,62 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
     setTimeout(() => setToast((t) => (t === msg ? null : t)), 2600)
   }, [])
 
+  // Opened on another phone: the design comes along, so "edit my design" shows it there too.
   useEffect(() => {
+    if (real) bringDraft(real)
+  }, [real])
+
+  useEffect(() => {
+    if (real) return
     const o = loadOrder(code) ?? { ...sampleOrder(prices), code }
     setOrder(o)
-    if (o.status === 'awaiting-verification') setView('waiting')
-    else if (o.status === 'rejected') setView('rejected')
-    else if (isExpired(o)) setView('expired')
+    setView(viewOf(o))
     if (upgrade && o.product !== 'complete') setDue({ amount: upgradePrice(o, prices), note: 'upgrade to the complete set: you only pay the difference' })
     // RSVP Plus bought later from the dashboard (FR-46): a small payment of its own; the order stays as it is.
     if (addon === 'rsvp-plus') {
       setDue({ amount: prices.rsvpPlusLater, note: 'adding RSVP Plus to your invitation', addon: true })
       setView('pay')
     }
-  }, [code, upgrade, addon, prices])
+  }, [code, upgrade, addon, prices, real])
 
   const update = (patch: Partial<Order>) =>
     setOrder((o) => {
       if (!o) return o
       const next = { ...o, ...patch }
-      saveOrder(next)
+      if (!real) saveOrder(next)
       return next
     })
 
+  const link = real && `${real.order.id}-${real.order.token}`
+
+  /** Asks the server how the order is doing. A tap on "I've paid" that got lost on the way is sent again. */
+  const look = useCallback(async () => {
+    if (!link) return
+    const res = await askOrder(link)
+    if (!res.ok) return
+    const said = res.data.order.status === 'awaiting-payment' || res.data.order.status === 'expired' ? await ask<{ order: Order }>(`orders/${link}/paid`, {}) : res
+    if (!said.ok) return
+    const o = said.data.order
+    setOrder(o)
+    if (o.status === 'rejected') setView('rejected')
+    if (o.status === 'rendering' || o.status === 'delivered') window.location.assign(orderPath(o))
+  }, [link])
+
+  // Still on the pay page, but we already found the money (or it expired): show that on return.
+  useEffect(() => {
+    if (!link || view !== 'pay') return
+    const back = async () => {
+      if (document.hidden) return
+      const res = await askOrder(link)
+      if (res.ok && (res.data.order.status === 'rendering' || res.data.order.status === 'delivered')) window.location.assign(orderPath(res.data.order))
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [link, view])
+
   if (!order) return <div className="min-h-dvh" />
 
-  const amount = due?.amount ?? order.total
+  const amount = due?.amount ?? stillToPay(order) ?? order.total
   const message = paidMessage(order, amount) + (due?.note ? `\n(${due.note})` : '')
   const outside = forceOutside ?? !isWithinHours()
 
@@ -87,7 +124,10 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
   const paid = () => {
     // FR-26: copy the message first, in case the pre-fill doesn't show up in Messenger.
     navigator.clipboard?.writeText(message).catch(() => {})
-    if (!due?.addon) update({ status: 'awaiting-verification', paidTapAt: new Date().toISOString() })
+    if (link) {
+      // keepalive: Messenger opens over this page the same moment
+      void ask<{ order: Order }>(`orders/${link}/paid`, {}, { keepalive: true }).then((res) => res.ok && setOrder(res.data.order))
+    } else if (!due?.addon) update({ status: 'awaiting-verification', paidTapAt: new Date().toISOString() })
     setTimeout(() => {
       setView('waiting')
       window.scrollTo({ top: 0 })
@@ -106,6 +146,7 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
           message={message}
           copy={copy}
           onResend={() => navigator.clipboard?.writeText(message).catch(() => {})}
+          look={link ? look : undefined}
         />
       )}
       {view === 'rejected' && (
@@ -113,7 +154,7 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
           order={order}
           onPayDifference={(diff) => {
             setDue({ amount: diff, note: `the remaining ₱${diff} for ${order.code}` })
-            update({ status: 'awaiting-payment' })
+            if (!link) update({ status: 'awaiting-payment' })
             setView('pay')
             window.scrollTo({ top: 0 })
           }}
@@ -122,8 +163,13 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
       {view === 'expired' && (
         <ExpiredView
           order={order}
-          onRestart={() => {
-            update({ status: 'awaiting-payment', createdAt: new Date().toISOString() })
+          onRestart={async () => {
+            if (link) {
+              const res = await ask<{ order: Order }>(`orders/${link}/again`, {})
+              if (!res.ok) return flash(res.message)
+              setOrder(res.data.order)
+              if (res.data.order.slug !== order.slug) flash(`someone took your link, so yours is now /${res.data.order.slug}`)
+            } else update({ status: 'awaiting-payment', createdAt: new Date().toISOString() })
             setView('pay')
             window.scrollTo({ top: 0 })
           }}
@@ -143,7 +189,7 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
         {toast}
       </div>
 
-      <DevSwitcher
+      {!real && <DevSwitcher
         onState={(s) => {
           if (s === 'pay') {
             setDue(null)
@@ -169,7 +215,7 @@ export function Pay({ code, upgrade, addon }: { code: string; upgrade?: boolean;
           }
           window.scrollTo({ top: 0 })
         }}
-      />
+      />}
     </div>
   )
 }
@@ -192,7 +238,7 @@ function PayView({
   onPaid: () => void
 }) {
   const qrRef = useRef<HTMLDivElement>(null)
-  const hoursLeft = Math.max(1, Math.ceil(expiryHours - (Date.now() - new Date(order.createdAt).getTime()) / 36e5))
+  const hoursLeft = Math.max(1, Math.ceil((heldUntil(order) - Date.now()) / 36e5))
 
   const downloadQr = () => {
     const svg = qrRef.current?.querySelector('svg')
@@ -380,18 +426,31 @@ function WaitingView({
   message,
   copy,
   onResend,
+  look,
 }: {
   order: Order
   outside: boolean
   message: string
   copy: (text: string, msg: string) => void
   onResend: () => void
+  look?: () => void
 }) {
-  const [next, setNext] = useState(30)
+  const [next, setNext] = useState(lookEvery)
   useEffect(() => {
-    const t = setInterval(() => setNext((s) => (s <= 1 ? 30 : s - 1)), 1000)
-    return () => clearInterval(t)
-  }, [])
+    let left = lookEvery
+    const t = setInterval(() => {
+      left = left <= 1 ? lookEvery : left - 1
+      setNext(left)
+      if (left === lookEvery) look?.()
+    }, 1000)
+    // back from Messenger: look straight away
+    const back = () => !document.hidden && look?.()
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', back)
+    }
+  }, [look])
 
   return (
     <main className="mx-auto max-w-2xl px-5 pt-10 text-center md:pt-16">
@@ -544,7 +603,7 @@ function RejectedView({ order, onPayDifference }: { order: Order; onPayDifferenc
   )
 }
 
-function ExpiredView({ order, onRestart }: { order: Order; onRestart: () => void }) {
+function ExpiredView({ order, onRestart }: { order: Order; onRestart: () => void | Promise<void> }) {
   return (
     <main className="mx-auto max-w-xl px-5 pt-10 text-center md:pt-16">
       <span className="mx-auto grid size-16 place-items-center rounded-full bg-kraft">
@@ -568,7 +627,7 @@ function ExpiredView({ order, onRestart }: { order: Order; onRestart: () => void
           edit my design first
         </a>
       </div>
-      {order.slug && <p className="mt-6 text-xs text-muted-foreground">Your link starlitinvites.com/{order.slug} is free again, so you may need to pick it again.</p>}
+      {order.slug && <p className="mt-6 text-xs text-muted-foreground">Your link starlitinvites.com/{order.slug} is open to others again. If someone takes it first, we give you one close to it.</p>}
     </main>
   )
 }

@@ -1,6 +1,8 @@
 'use client'
 
-import { useCatalog } from '@/components/catalog'
+import { useCatalog, useOrdering } from '@/components/catalog'
+import { cameFrom } from '@/lib/came-from'
+import { ask, sendPhoto, sendPhotos } from '@/lib/shop-api'
 import { useDevTools } from '@/lib/dev'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, ArrowRight, Check, ImagePlus, Loader2, MessageCircle, Sparkles, X } from 'lucide-react'
@@ -26,7 +28,9 @@ import { cn } from '@/lib/utils'
 type View = 'open' | 'full' | 'sent'
 type Sent = { code: string; template: string; changes: ChangeId[]; note: string; date: string; images: number; name: string }
 
-export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
+export function CustomTouch({ initialTemplate, full = false }: { initialTemplate?: string; full?: boolean }) {
+  const ordering = useOrdering()
+  const [refused, setRefused] = useState('')
   const { prices, templates, getTemplate, shows, kindLabel } = useCatalog()
   const [template, setTemplate] = useState<Template | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -40,7 +44,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
   const [name, setName] = useState('')
   const [mobile, setMobile] = useState('')
   const [showErrors, setShowErrors] = useState(false)
-  const [view, setView] = useState<View>(customTouch.slotsTaken >= customTouch.slotsPerWeek ? 'full' : 'open')
+  const [view, setView] = useState<View>(full ? 'full' : 'open')
   const [sent, setSent] = useState<Sent | null>(null)
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -105,7 +109,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
     setImgBusy(false)
   }
 
-  const submit = () => {
+  const submit = async () => {
     const first = Object.keys(errors)[0]
     if (first) {
       setShowErrors(true)
@@ -113,6 +117,23 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
       return
     }
     setBusy(true)
+    setRefused('')
+    if (ordering) {
+      const s = { template: template!.slug, changes, note: note.trim(), date, images: images.length, name: name.trim() }
+      try {
+        const [pictures, own] = await Promise.all([Promise.all(images.map(sendPhoto)), draft && sendPhotos(draft)])
+        const res = await ask<{ code: string }>('requests', { design: s.template, draft: own, changes, note: s.note, date, pictures, name: s.name, mobile: digits, from: cameFrom() })
+        if (res.ok) {
+          setSent({ ...s, code: res.data.code })
+          setView('sent')
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        } else setRefused(res.message)
+      } catch (e) {
+        setRefused(e instanceof Error ? e.message : 'Your pictures didn’t arrive. Please try again.')
+      }
+      setBusy(false)
+      return
+    }
     setTimeout(() => {
       const s: Sent = { code: 'CT-4F2K', template: template!.slug, changes, note: note.trim(), date, images: images.length, name: name.trim() }
       try {
@@ -317,6 +338,7 @@ export function CustomTouch({ initialTemplate }: { initialTemplate?: string }) {
                 </div>
               </div>
 
+              <FieldError msg={refused} />
               <button
                 type="button"
                 onClick={submit}
@@ -429,6 +451,7 @@ function FieldError({ msg, soft }: { msg?: string; soft?: boolean }) {
 }
 
 function Confirmation({ sent }: { sent: Sent }) {
+  const ordering = useOrdering() // then we already have their pictures
   const { getTemplate } = useCatalog()
   const t = getTemplate(sent.template)
   const what = sent.changes.map((c) => changeOptions.find((o) => o.id === c)?.label).filter(Boolean).join(', ')
@@ -438,7 +461,7 @@ function Confirmation({ sent }: { sent: Sent }) {
     what && `Changes: ${what}`,
     sent.note && `Details: ${sent.note}`,
     `Event date: ${dateLabel(sent.date).replace(' · ', ', ')}`,
-    sent.images ? `I have ${sent.images} reference picture${sent.images > 1 ? 's' : ''} to send here.` : '',
+    sent.images && !ordering ? `I have ${sent.images} reference picture${sent.images > 1 ? 's' : ''} to send here.` : '',
   ]
     .filter(Boolean)
     .join('\n')
@@ -472,7 +495,7 @@ function Confirmation({ sent }: { sent: Sent }) {
         {sent.images > 0 && (
           <>
             <dt className="text-paper/60">pictures</dt>
-            <dd>{sent.images} · send them in the chat too</dd>
+            <dd>{sent.images}{ordering ? ' · we have them' : ' · send them in the chat too'}</dd>
           </>
         )}
       </dl>

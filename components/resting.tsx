@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Sparkle } from '@/components/motifs'
+import { myOrder } from '@/lib/shop-api'
 import { draftKey } from '@/lib/templates'
 
 /**
@@ -15,7 +16,7 @@ export function Resting({ slug, children }: { slug: string; children: React.Reac
   useEffect(() => {
     let started = new URLSearchParams(window.location.search).has('draft')
     try {
-      started ||= !!localStorage.getItem(draftKey(slug))
+      started ||= !!localStorage.getItem(draftKey(slug)) || !!myOrder(slug)
       for (let i = 0; i < localStorage.length && !started; i++) {
         const key = localStorage.key(i)
         if (key?.startsWith('starlit:order:')) started = JSON.parse(localStorage.getItem(key) || '{}').template === slug

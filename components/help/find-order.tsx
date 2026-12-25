@@ -3,15 +3,16 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, ArrowRight, Loader2, MessageCircle } from 'lucide-react'
-import { useCatalog } from '@/components/catalog'
+import { useCatalog, useOrdering } from '@/components/catalog'
 import { HelpTitle } from '@/components/help/help-shell'
-import { formatMobile, isValidMobile, normalizeMobile, orderPath, sampleOrder, type Order } from '@/lib/orders'
+import { formatMobile, isValidMobile, normalizeMobile, orderPath, sampleOrder, sampleOrderCode, type Order } from '@/lib/orders'
+import { ask } from '@/lib/shop-api'
 import { messengerUrl } from '@/lib/site-data'
 import { cn } from '@/lib/utils'
 
 // B11 · find my order (FR-39): order code + mobile number → the private order page. No account.
 
-/** Orders saved on this device, plus the prototype's sample order (INV-7K3Q · 0917 123 4567). */
+/** Without a database: orders saved on this device, plus the sample order (INV-7K3Q · 0917 123 4567). */
 function lookup(code: string, mobile: string): Order | null {
   const all: Order[] = [sampleOrder()]
   try {
@@ -32,6 +33,8 @@ const tidyCode = (v: string) => {
 
 export function FindOrder() {
   const { prices } = useCatalog()
+  const ordering = useOrdering()
+  const [tooMany, setTooMany] = useState('')
   const router = useRouter()
   const [code, setCode] = useState('')
   const [mobile, setMobile] = useState('')
@@ -42,11 +45,18 @@ export function FindOrder() {
   const codeOk = /^INV-[A-Z0-9]{4}$/.test(tidy)
   const mobileOk = isValidMobile(digits)
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setTouched(true)
     if (!codeOk || !mobileOk) return
     setState('checking')
+    setTooMany('')
+    if (ordering && tidy !== sampleOrderCode) {
+      const res = await ask<{ path: string }>('find', { code: tidy, mobile: digits })
+      if (res.ok) return router.push(res.data.path)
+      if (res.status !== 404) setTooMany(res.message)
+      return setState(res.status === 404 ? 'notfound' : 'idle')
+    }
     setTimeout(() => {
       const o = lookup(tidy, digits)
       if (o) router.push(orderPath(o))
@@ -120,6 +130,12 @@ export function FindOrder() {
                 <MessageCircle className="size-4" aria-hidden="true" /> message us on Messenger
               </a>
             </div>
+          )}
+
+          {tooMany && (
+            <p role="alert" className="mt-5 flex items-start gap-2 text-sm font-semibold text-primary">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {tooMany}
+            </p>
           )}
 
           <button

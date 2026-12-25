@@ -13,7 +13,7 @@ Update this table at the end of every task. It is the one place to look.
 | 0b | The eight users | See the site through the people who'll use it, and fix what lets them down | before Section 1 | **Done** 2026-12-24, except the partner's corrections |
 | 1 | Prove the files | Download a real image, reel and PDF of one design | 7 Jan | **Built** 2026-12-24. Waiting for the phone test (founder) and the print test (partner) |
 | 2 | Database and admin | Log in and change a price or hide a design without code | 17 Jan | **Built** 2026-12-24, on our own machine. It goes online when the founder has chosen where the test site lives |
-| 3 | Orders and payment | Place a real order and approve it from the admin | 31 Jan | Not started |
+| 3 | Orders and payment | Place a real order and approve it from the admin | 31 Jan | **Built** 2026-12-25, on our own machine. Waiting for the partner's one-hour trial and the real GCash QR |
 | 4 | Files for every design | Approve an order and get its files within 3 minutes | 14 Feb | Not started |
 | 5 | Live Invitations and replies | Send a real link, get real replies in the dashboard | 28 Feb | Not started |
 | 6 | Ready for strangers | Run on our own server, tested on real phones | 7 Mar | Not started |
@@ -33,10 +33,11 @@ Update this table at the end of every task. It is the one place to look.
 | Area | State |
 |---|---|
 | Screens | All customer pages built and checked at 390 px and 1440 px |
-| Data | Designs, occasions and prices come from the database (when one is connected). Orders, invitations and replies are still only in the visitor's browser |
-| Payment, files, links, replies | Pretend. Downloads show a message instead of a file |
-| Admin | `/admin`: designs, occasions, prices, pictures, people, change log. Orders show there from Section 3 |
-| Automated tests | 246 rule tests, 358 browser tests and 17 admin tests, on GitHub at every push. Type errors stop a build |
+| Data | Designs, occasions, prices, orders, payments, photos, draft links and Custom Touch requests are in the database (when one is connected). Published invitations and replies are still only a sample in the browser |
+| Payment | Real, checked by hand in `/admin/payments`. The GCash QR, account name and Viber number are placeholders |
+| Files, published links, replies | Pretend, on the sample order. A real order stops at “making your files” until Section 4 |
+| Admin | `/admin`: designs, occasions, prices, pictures, people, change log, payments, orders, Custom Touch requests |
+| Automated tests | 254 rule tests, 358 browser tests and 34 admin tests (orders and payments included), on GitHub at every push. Type errors stop a build |
 | Dashboard settings | Password, "RSVPs off", deadline, party limit and custom questions don't reach the guest page yet |
 | Real phones | Not tested. All checks so far were in a desktop browser at phone size |
 
@@ -139,6 +140,8 @@ Each of these is a permanent test (`tests/admin/admin.spec.ts`).
 
 ## Section 3: Orders and payment
 
+**Built 2026-12-25.** Every box below is an automatic test (`tests/admin/orders.spec.ts`), except the last one: that needs the partner herself.
+
 - Save drafts and photos on the server. Draft links then work on another phone, photos included.
 - Real order codes, private links and link-name checks.
 - The order follows the states in the FR doc §7. Every change is logged.
@@ -147,12 +150,23 @@ Each of these is a permanent test (`tests/admin/admin.spec.ts`).
 - Remember which ad or invitation the customer came from.
 
 **Done when**
-- [ ] An order placed on one phone opens on another through its private link
-- [ ] The total comes from the server; changing it in the browser does nothing
-- [ ] The same GCash reference can't be used twice, and approving twice does nothing extra
-- [ ] A wrong amount can't be approved by accident
-- [ ] Nobody can guess an order link, or try many codes in "find my order"
-- [ ] The partner approves an order on her phone without help
+- [x] An order placed on one phone opens on another through its private link
+- [x] The total comes from the server; changing it in the browser does nothing
+- [x] The same GCash reference can't be used twice, and approving twice does nothing extra
+- [x] A wrong amount can't be approved by accident
+- [x] Nobody can guess an order link, or try many codes in "find my order"
+- [ ] The partner approves an order on her phone without help (a test does it at phone size; the partner's own trial is parked)
+
+**How it works**
+- An order's address is its private link (4 letters of the code + 16 random ones), for paying too. The code alone opens nothing.
+- “I've paid” stops the 24-hour clock. A payment that was refused with no money received gets a new 24 hours. Money that arrives after an order expired can still be confirmed.
+- Going back to checkout updates the same unpaid order instead of making a second one.
+- Too little money: the partner records what arrived, the customer pays the rest. Too much: the partner has to say so on purpose.
+- Limits per hour: 5 tries per code and per mobile number in “find my order”, and a limit per visitor on every form.
+- Customers' photos and draft links that no order uses are deleted after 60 days.
+- Custom Touch: 6 requests a week, then the page offers the next free week. The number is in the admin.
+
+**Left for later sections:** the sample order (`INV-7K3Q`) still works for looking around and for tests; **close it at launch (Section 7)**. Upgrades, RSVP Plus bought later and re-renders of real orders come with Sections 4 and 5; the dashboard link of a real order leads to its order page until Section 5.
 
 **Needs from the founder:** GCash QR and account name, Viber number, and the partner for a one-hour trial.
 
@@ -191,7 +205,7 @@ Each of these is a permanent test (`tests/admin/admin.spec.ts`).
 
 - Our own server, automatic publishing (only after the GitHub checks are green; a red check must stop it), nightly backups, and an alert when the site is down.
 - Test on a cheap Android and an iPhone, inside Messenger's browser.
-- Security check of private links, uploads and the admin.
+- Security check of private links, uploads and the admin. Only Cloudflare may reach the server directly: our limits per visitor trust the address it passes on.
 - Real legal text and content. Remove made-up reviews.
 - Visitor statistics and ad tracking.
 
@@ -205,6 +219,8 @@ Each of these is a permanent test (`tests/admin/admin.spec.ts`).
 **Needs from the founder:** domain, server, legal wording, privacy contact, real reviews or none, music rights.
 
 ## Section 7: Launch
+
+Before the first real order: close the sample order pages (`INV-7K3Q`).
 
 1. **Friends and family:** about 10 real orders at full price or free. The partner approves each one. Fix what they trip over.
 2. **Ad test:** two weeks, ₱5,000–10,000, one landing page per occasion.

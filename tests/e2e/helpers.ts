@@ -9,6 +9,8 @@ export const test = base.extend<{ problems: string[] }>({
   problems: [
     async ({ context, page }, use) => {
       const problems: string[] = []
+      // every test is its own visitor, so the server's limits per visitor don't add up over a run
+      await context.setExtraHTTPHeaders({ 'cf-connecting-ip': `test-${Math.random()}` })
       // Messenger, maps, calendars: never really contacted.
       await context.route((url) => url.hostname !== 'localhost', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>outside</p>' }))
       await context.route('**/_vercel/**', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }))
@@ -17,6 +19,8 @@ export const test = base.extend<{ problems: string[] }>({
         if (m.type() !== 'error') return
         // a page that is meant to be a 404 logs its own 404
         if (/status of 404/.test(m.text()) && m.location().url === page.url()) return
+        // our server saying "not found" or "taken" is an answer, not a fault
+        if (/status of 4\d\d/.test(m.text()) && new URL(m.location().url).pathname.startsWith('/api/shop/')) return
         problems.push(`console: ${m.text()} ${m.location().url}`)
       })
       await use(problems)
@@ -49,6 +53,20 @@ export async function seedOrder(page: Page, patch: SavedOrder = {}) {
 }
 
 export const savedOrder = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('starlit:order:INV-7K3Q') ?? 'null'))
+/** With a database the server keeps the orders; without one they stay on the device, always as INV-7K3Q. */
+export const real = !!process.env.DATABASE_URL
+export const anyPayUrl = real ? /\/ph\/pay\/[a-z0-9]{4}-[a-z0-9]{16}$/ : /\/ph\/pay\/INV-7K3Q$/
+
+/** The order just placed at checkout, once the pay page is open. */
+export async function placedOrder(page: Page): Promise<SavedOrder & { code: string }> {
+  await expect(page).toHaveURL(anyPayUrl)
+  if (!real) return savedOrder(page)
+  const res = await page.request.get(`/api/shop/orders/${page.url().split('/').pop()}`)
+  expect(res.status()).toBe(200)
+  return (await res.json()).order
+}
+/** Did this device order anything? */
+export const orderedAnything = (page: Page) => page.evaluate(() => Object.keys(localStorage).some((k) => /^starlit:(order|mine):/.test(k)))
 export const payUrl = '/ph/pay/INV-7K3Q'
 export const orderUrl = '/o/7k3q-p9x2mf4t'
 

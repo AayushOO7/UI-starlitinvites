@@ -1,6 +1,7 @@
 'use client'
 
-import { useCatalog } from '@/components/catalog'
+import { useCatalog, useOrdering } from '@/components/catalog'
+import { ask, sendPhotos } from '@/lib/shop-api'
 import { phToday } from '@/lib/dates'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Link2, Loader2, MessageCircle, RotateCcw, Sparkles } from 'lucide-react'
@@ -24,6 +25,9 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'saved-no-photos'
 
 export function Editor({ template }: { template: Template }) {
   const { prices } = useCatalog()
+  const ordering = useOrdering()
+  const [copying, setCopying] = useState(false)
+  const [opening, setOpening] = useState(false) // a draft link is on its way: typing now would be lost
   const [draft, setDraft] = useState<Draft>(() => newDraft(template))
   const [loaded, setLoaded] = useState(false)
   const [step, setStep] = useState<EditorStep>('details')
@@ -45,6 +49,32 @@ export function Editor({ template }: { template: Template }) {
   // Load: a shared draft link wins, then this device's draft, then the template's sample.
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('draft')
+    // A link to a draft we keep ("d_…"): words and photos come from the server.
+    if (code?.startsWith('d_')) {
+      let current = true
+      setOpening(true)
+      flash('Opening your draft…')
+      void ask<{ design: string; draft: Partial<Draft> }>(`drafts/${encodeURIComponent(code)}`).then((res) => {
+        if (!current) return
+        setOpening(false)
+        // no connection: the link stays in the address, so loading the page again tries again
+        if (res.ok || res.status === 404) window.history.replaceState(null, '', window.location.pathname)
+        if (res.ok && res.data.design === template.slug) {
+          setDraft({ ...normalizeDraft(template, res.data.draft), updatedAt: Date.now() })
+          flash('Draft opened, photos too. Changes stay on this device.')
+        } else {
+          try {
+            const raw = localStorage.getItem(draftKey(template.slug))
+            if (raw) setDraft(normalizeDraft(template, JSON.parse(raw)))
+          } catch {}
+          flash(res.ok || res.status === 404 ? 'This draft link doesn’t work anymore. Ask for a new one.' : res.message)
+        }
+        setLoaded(true)
+      })
+      return () => {
+        current = false
+      }
+    }
     let next: Draft | null = code ? decodeDraft(template, code) : null
     if (next) {
       flash('Draft opened. Add your photos again on this device.')
@@ -167,13 +197,32 @@ export function Editor({ template }: { template: Template }) {
   }
 
   const copyDraftLink = async () => {
-    const url = `${window.location.origin}/ph/create/${template.slug}?draft=${encodeDraft(draft)}`
-    try {
-      await navigator.clipboard.writeText(url)
-      flash('Draft link copied. Photos stay on this device.')
-    } catch {
-      window.prompt('Copy your draft link:', url)
+    if (copying) return
+    const base = `${window.location.origin}/ph/create/${template.slug}?draft=`
+    let withPhotos = false
+    const make = async () => {
+      if (ordering) {
+        try {
+          const res = await ask<{ key: string }>('drafts', { design: template.slug, draft: await sendPhotos(draft) })
+          if (res.ok) {
+            withPhotos = true
+            return base + res.data.key
+          }
+        } catch {}
+      }
+      return base + encodeDraft(draft) // no connection: the words still travel inside the link itself
     }
+    setCopying(true)
+    const link = make()
+    try {
+      // Safari only copies during the tap itself, so it gets the promise of a link
+      if (ordering && typeof ClipboardItem !== 'undefined') await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then((t) => new Blob([t], { type: 'text/plain' })) })])
+      else await navigator.clipboard.writeText(await link)
+      flash(withPhotos ? 'Draft link copied. It opens on any phone, photos too.' : 'Draft link copied. Photos stay on this device.')
+    } catch {
+      window.prompt('Copy your draft link:', await link)
+    }
+    setCopying(false)
   }
 
   const customTouch = `/ph/custom?template=${template.slug}`
@@ -208,6 +257,7 @@ export function Editor({ template }: { template: Template }) {
         <button
           type="button"
           onClick={copyDraftLink}
+          aria-busy={copying}
           className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-ink/15 px-3.5 text-sm font-semibold hover:border-ink/40"
         >
           <Link2 className="size-4" aria-hidden="true" />
@@ -216,7 +266,7 @@ export function Editor({ template }: { template: Template }) {
         </button>
       </header>
 
-      <div className="lg:mx-auto lg:grid lg:max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_30rem] lg:gap-10 lg:px-8">
+      <div inert={opening} className="lg:mx-auto lg:grid lg:max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_30rem] lg:gap-10 lg:px-8">
         {/* preview */}
         <div className="flex h-[calc(100dvh-3.5rem-4.75rem-150px)] min-h-[18rem] flex-col px-4 pb-3 pt-3 lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:px-0 lg:py-6">
           <div role="tablist" aria-label="Preview" className="no-scrollbar mx-auto flex max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 ring-1 ring-ink/10">

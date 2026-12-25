@@ -5,8 +5,9 @@ import { s3Storage } from '@payloadcms/storage-s3'
 import { buildConfig } from 'payload'
 import { Changes } from './cms/changes'
 import { migrations } from './cms/migrations'
-import { Invitations, Orders, Replies } from './cms/orders'
+import { CustomTouch, Drafts, Invitations, Orders, Payments, Photos, Replies, Requests, Tries } from './cms/orders'
 import { Staff } from './cms/people'
+import { deskEndpoints, shopEndpoints } from './cms/shop-api'
 import { Designs, Occasions, Pictures, PriceList } from './cms/shop'
 import { LoginChecks } from './cms/two-step'
 
@@ -29,8 +30,9 @@ export default buildConfig({
     migrationDir: path.resolve(dir, 'cms/migrations'),
     prodMigrations: migrations,
   }),
-  collections: [Designs, Occasions, Pictures, Orders, Invitations, Replies, Staff, Changes, LoginChecks],
-  globals: [PriceList],
+  collections: [Designs, Occasions, Pictures, Orders, Payments, Requests, Invitations, Replies, Photos, Drafts, Staff, Changes, LoginChecks, Tries],
+  globals: [PriceList, CustomTouch],
+  endpoints: [...shopEndpoints, ...deskEndpoints],
   graphQL: { disable: true },
   telemetry: false,
   upload: { limits: { fileSize: 10_000_000 }, abortOnLimit: true },
@@ -43,6 +45,9 @@ export default buildConfig({
     importMap: { baseDir: dir, importMapFile: path.resolve(dir, 'app/(payload)/admin/importMap.js') },
     components: {
       providers: ['/cms/admin/code-gate#CodeGate'],
+      beforeNavLinks: ['/cms/admin/desk#DeskNav'],
+      beforeDashboard: ['/cms/admin/desk#DeskCard'],
+      views: { payments: { Component: '/cms/admin/desk#Desk', path: '/payments', meta: { title: 'payments' } } },
       graphics: { Logo: '/cms/admin/brand#AdminLogo', Icon: '/cms/admin/brand#AdminIcon' },
     },
   },
@@ -51,7 +56,7 @@ export default buildConfig({
     s3Storage({
       enabled: !!r2,
       alwaysInsertFields: true,
-      collections: { pictures: true },
+      collections: { pictures: true, photos: true },
       bucket: env.R2_BUCKET ?? 'none',
       config: { endpoint: env.R2_ENDPOINT, region: 'auto', forcePathStyle: true, credentials: { accessKeyId: env.R2_ACCESS_KEY_ID ?? '', secretAccessKey: env.R2_SECRET_ACCESS_KEY ?? '' } },
     }),

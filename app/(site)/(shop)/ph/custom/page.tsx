@@ -4,6 +4,7 @@ import { CreateSheetProvider } from '@/components/create-sheet'
 import { CustomTouch } from '@/components/custom/custom-touch'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
+import { customIsFull } from '@/lib/orders-server'
 import { formatPeso } from '@/lib/pricing'
 
 // B12 · Custom Touch request at /ph/custom (?template=<slug> when coming from a design or the editor).
@@ -24,7 +25,7 @@ export default async function Page({ searchParams }: Props) {
     <CreateSheetProvider>
       <SiteHeader />
       <main>
-        <CustomTouch initialTemplate={template} />
+        <CustomTouch initialTemplate={template} full={await customIsFull()} />
       </main>
       <SiteFooter />
     </CreateSheetProvider>
