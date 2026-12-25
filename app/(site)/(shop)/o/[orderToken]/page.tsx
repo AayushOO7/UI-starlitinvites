@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 import { OrderNotFound } from '@/components/order/not-found'
 import { OrderPage } from '@/components/order/order-page'
 import { sampleLink } from '@/lib/orders'
@@ -18,5 +19,7 @@ export default async function Page({ params }: Props) {
   const link = (await params).orderToken
   if (!takesOrders() || link === sampleLink) return <OrderPage link={link} />
   const real = await getOrder(link)
+  // a re-render or upgrade is shown on the order it belongs to
+  if (real?.order.extra) redirect(['rendering', 'delivered'].includes(real.order.status!) ? `/o/${real.order.extra.link}` : `/ph/pay/${link}`)
   return real ? <OrderPage link={link} real={real} /> : <OrderNotFound />
 }

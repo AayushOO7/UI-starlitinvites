@@ -5,7 +5,7 @@ import { s3Storage } from '@payloadcms/storage-s3'
 import { buildConfig } from 'payload'
 import { Changes } from './cms/changes'
 import { migrations } from './cms/migrations'
-import { CustomTouch, Drafts, Invitations, Orders, Payments, Photos, Replies, Requests, Tries } from './cms/orders'
+import { CustomTouch, Drafts, Files, Invitations, Jobs, Orders, Payments, Photos, Replies, Requests, Tries } from './cms/orders'
 import { Staff } from './cms/people'
 import { deskEndpoints, shopEndpoints } from './cms/shop-api'
 import { Designs, Occasions, Pictures, PriceList } from './cms/shop'
@@ -30,7 +30,7 @@ export default buildConfig({
     migrationDir: path.resolve(dir, 'cms/migrations'),
     prodMigrations: migrations,
   }),
-  collections: [Designs, Occasions, Pictures, Orders, Payments, Requests, Invitations, Replies, Photos, Drafts, Staff, Changes, LoginChecks, Tries],
+  collections: [Designs, Occasions, Pictures, Orders, Payments, Requests, Invitations, Replies, Files, Jobs, Photos, Drafts, Staff, Changes, LoginChecks, Tries],
   globals: [PriceList, CustomTouch],
   endpoints: [...shopEndpoints, ...deskEndpoints],
   graphQL: { disable: true },
@@ -56,7 +56,7 @@ export default buildConfig({
     s3Storage({
       enabled: !!r2,
       alwaysInsertFields: true,
-      collections: { pictures: true, photos: true },
+      collections: { pictures: true, photos: true, files: true },
       bucket: env.R2_BUCKET ?? 'none',
       config: { endpoint: env.R2_ENDPOINT, region: 'auto', forcePathStyle: true, credentials: { accessKeyId: env.R2_ACCESS_KEY_ID ?? '', secretAccessKey: env.R2_SECRET_ACCESS_KEY ?? '' } },
     }),

@@ -14,6 +14,7 @@
     "test:admin": "playwright test --config playwright.admin.config.ts",
     "check": "node scripts/check.mjs",
     "files": "node scripts/make-files.mjs",
+    "worker": "node scripts/cms.mjs run scripts/worker.mts",
     "payload": "node scripts/cms.mjs",
     "db:setup": "node scripts/cms.mjs migrate && node scripts/cms.mjs run scripts/db-setup.mts",
     "db:tables": "node scripts/cms.mjs migrate:create",

@@ -17,6 +17,7 @@ import {
   FileText,
   Film,
   Globe,
+  Loader2,
   Image as ImageIcon,
   MessageCircle,
   Pause,
@@ -51,11 +52,15 @@ import {
   saveOrder,
   siteHost,
   payPath,
-  productName,
+  orderWhat,
+  fileKinds,
+  type FileKind,
+  type ExtraKind,
   type Order,
   type RealOrder,
 } from '@/lib/orders'
 import { askOrder, bringDraft } from '@/lib/shop-api'
+import { UpgradeSheet } from '@/components/order/upgrade-sheet'
 import { ShapedPhoto } from '@/components/editor/photo-frame'
 import { messengerUrl } from '@/lib/site-data'
 import { eventWords } from '@/lib/event'
@@ -67,7 +72,10 @@ import { cn } from '@/lib/utils'
 // dashboard shortcut and the 48 h free fixes. States: rendering · taking longer · delivered, and
 // file-only orders, which get download tips and the upgrade for the price difference.
 
-type View = 'rendering' | 'slow' | 'delivered' | 'unpaid'
+type View = 'rendering' | 'slow' | 'delivered' | 'unpaid' | 'refunded'
+
+/** A real order says itself when it takes too long. */
+const viewFor = (o: Order): View => (o.status === 'refunded' ? 'refunded' : o.status === 'rendering' && o.late ? 'slow' : orderView(o))
 
 export function OrderPage({ link, real }: { link: string; real?: RealOrder }) {
   const { prices, getTemplate } = useCatalog()
@@ -87,11 +95,11 @@ export function OrderPage({ link, real }: { link: string; real?: RealOrder }) {
   useEffect(() => {
     setInApp(/FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\//i.test(navigator.userAgent))
     if (real) {
-      const t = getTemplate(real.order.template) ?? getTemplate('capiz-at-dusk')!
+      const t = real.template
       setOrder(real.order)
       setTemplate(t)
       setDraft(normalizeDraft(t, real.draft))
-      setView(orderView(real.order))
+      setView(viewFor(real.order))
       bringDraft(real)
       return
     }
@@ -113,23 +121,28 @@ export function OrderPage({ link, real }: { link: string; real?: RealOrder }) {
     setView(orderView(o))
   }, [link, prices, getTemplate, real])
 
+  const making = !!order && (order.status === 'rendering' || !!order.remaking)
   // A real order: this page changes by itself when the payment is confirmed or the files are ready.
   useEffect(() => {
     if (!real) return
+    let wasMaking = false
     const look = async () => {
       if (document.hidden) return
       const res = await askOrder(link)
       if (!res.ok) return
+      // new files after a fix or an upgrade: a little party, as the first time
+      if (wasMaking && !res.data.order.remaking) setBurst((b) => b + 1)
+      wasMaking = !!res.data.order.remaking
       setOrder(res.data.order)
-      setView(orderView(res.data.order))
+      setView(viewFor(res.data.order))
     }
-    const t = setInterval(look, 30_000)
+    const t = setInterval(look, making ? 5_000 : 30_000) // files appear within seconds of being ready
     document.addEventListener('visibilitychange', look)
     return () => {
       clearInterval(t)
       document.removeEventListener('visibilitychange', look)
     }
-  }, [real, link])
+  }, [real, link, making])
 
   const update = useCallback((patch: Partial<Order>) => {
     setOrder((o) => {
@@ -166,12 +179,13 @@ export function OrderPage({ link, real }: { link: string; real?: RealOrder }) {
   return (
     <div className="min-h-dvh pb-20">
       <FlowHeader step={view === 'unpaid' ? 'pay' : 'done'} />
-      {inApp && view !== 'unpaid' && <InAppHint onCopy={() => copy(orderUrl(order), 'link copied. Paste it in Chrome or Safari')} />}
+      {inApp && view !== 'unpaid' && view !== 'refunded' && <InAppHint onCopy={() => copy(orderUrl(order), 'link copied. Paste it in Chrome or Safari')} />}
 
+      {view === 'refunded' && <Refunded order={order} />}
       {view === 'unpaid' && <Unpaid order={order} template={template} draft={draft} theme={theme} />}
       {(view === 'rendering' || view === 'slow') && <Rendering order={order} slow={view === 'slow'} real={!!real} onDone={finishRendering} copy={copy} />}
       {view === 'delivered' && (
-        <Delivered order={order} template={template} draft={draft} theme={theme} burst={burst} copy={copy} flash={flash} />
+        <Delivered key={order.product} real={!!real} order={order} template={template} draft={draft} theme={theme} burst={burst} copy={copy} flash={flash} />
       )}
 
       <MiniFooter />
@@ -210,6 +224,7 @@ export function OrderPage({ link, real }: { link: string; real?: RealOrder }) {
 /* ─── delivered ────────────────────────────────────────────────────────── */
 
 function Delivered({
+  real,
   order,
   template,
   draft,
@@ -218,6 +233,8 @@ function Delivered({
   copy,
   flash,
 }: {
+  /** A real order downloads real files and pays for changes; the sample only shows how it looks. */
+  real: boolean
   order: Order
   template: Template
   draft: Draft
@@ -230,7 +247,15 @@ function Delivered({
   const name = draft.fields.name.trim() || 'Your Name'
   const title = titleOf(template, name)
   const files = order.product === 'complete' ? (['image', 'reel', 'print'] as const) : order.product === 'image' ? (['image'] as const) : order.product === 'reel' ? (['reel'] as const) : ([] as const)
-  const ready = order.product === 'complete' ? 'your set is ready' : order.product === 'live' ? 'your invitation is live' : order.product === 'image' ? 'your image is ready' : 'your reel is ready'
+  const open = order.published !== false // guests can open the invitation
+  const ready = order.remaking ? 'new files are coming' : !open && live ? (files.length ? 'your files are ready' : 'your order is confirmed') : order.product === 'complete' ? 'your set is ready' : order.product === 'live' ? 'your invitation is live' : order.product === 'image' ? 'your image is ready' : 'your reel is ready'
+  const gone = order.photosGone ? (kind: FileKind) => `${fileUrl(order, kind)}?show=1` : undefined
+  const get = (kind: FileKind) => ({
+    href: real ? fileUrl(order, kind) : undefined,
+    bytes: order.files?.find((f) => f.kind === kind)?.bytes,
+    making: order.remaking ? (order.making?.includes(kind) ? ('done' as const) : ('yes' as const)) : undefined,
+    onSample: () => flash('prototype: your file downloads here'),
+  })
   const thumb = { template, draft, theme, link: live ? `${siteLink}/${order.slug ?? ''}` : null }
 
   return (
@@ -245,7 +270,7 @@ function Delivered({
           {ready}, <em className="text-primary">{title}!</em>
         </h1>
         <ul className="mt-4 flex flex-wrap justify-center gap-2 text-sm font-semibold">
-          {['paid', live ? 'invitation live' : null, files.length ? 'files delivered' : null].filter(Boolean).map((c) => (
+          {['paid', live && open ? 'invitation live' : null, files.length && !order.remaking ? 'files delivered' : null].filter(Boolean).map((c) => (
             <li key={c} className="inline-flex items-center gap-1.5 rounded-full bg-leaf/12 px-3 py-1 text-leaf ring-1 ring-leaf/25">
               <Check className="size-4" aria-hidden="true" /> {c}
             </li>
@@ -258,35 +283,48 @@ function Delivered({
           <button
             type="button"
             onClick={() => copy(orderUrl(order), 'order link copied')}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 font-semibold text-paper"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 font-semibold text-paper"
           >
             <Copy className="size-4" aria-hidden="true" /> copy link
           </button>
         </div>
       </section>
 
-      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 md:mt-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10">
+      {order.open && <OpenExtra open={order.open} />}
+
+      <div className={cn('mt-10 grid grid-cols-[minmax(0,1fr)] gap-6 md:mt-14 lg:gap-10', files.length ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'mx-auto w-full max-w-xl')}>
         {/* left: share kit (or upgrade), dashboard, fixes */}
         <div className="flex flex-col gap-6">
-          {live && order.slug ? (
+          {live && order.slug && !open ? (
+            <LinkKept slug={order.slug} />
+          ) : live && order.slug ? (
             <ShareKit order={order} slug={order.slug} title={title} draft={draft} template={template} theme={theme} copy={copy} />
-          ) : (
-            <Upgrade order={order} />
+          ) : order.open?.kind === 'upgrade' ? null : (
+            <Upgrade order={order} real={real} template={template} draft={draft} />
           )}
-          {live && <DashboardCard order={order} />}
-          <FixCard order={order} template={template} live={live} />
-          {order.product === 'live' && <Upgrade order={order} />}
+          {live && open && <DashboardCard order={order} />}
+          {!(real && !files.length) && <FixCard order={order} template={template} live={live && open} real={real} />}
+          {order.product === 'live' && order.open?.kind !== 'upgrade' && <Upgrade order={order} real={real} template={template} draft={draft} />}
         </div>
 
         {/* right: the files (first on phones for file-only orders: downloading is the job there) */}
-        <div className={cn('flex flex-col gap-5', !live && 'order-first lg:order-none')}>
+        <div className={cn('flex flex-col gap-5', (!live || !open) && 'order-first lg:order-none')}>
           {files.length > 0 && (
             <>
               <h2 className="font-serif text-3xl">
                 your <em className="text-primary">files.</em>
               </h2>
+              {order.remaking && (
+                <p role="status" className={cn('flex items-start gap-3 rounded-2xl p-4 text-sm', order.late ? 'bg-kraft/70' : 'bg-foil/15')}>
+                  <Loader2 className="mt-0.5 size-5 shrink-0 text-primary motion-safe:animate-spin" aria-hidden="true" />
+                  <span>
+                    <span className="font-semibold">{order.late ? 'Taking longer than usual.' : `Making your new files: ${order.making?.length ?? 0} of ${fileKinds(order.product).length} ready.`}</span>{' '}
+                    {order.late ? 'You don’t need to do anything. We’ll message you on Messenger when they’re ready.' : 'About 3 minutes. They show up here by themselves.'}
+                  </span>
+                </p>
+              )}
               {files.map((f) => (
-                <FileCard key={f} kind={f} thumb={thumb} withQr={live} onDownload={(what) => flash(`prototype: ${what} downloads here`)} />
+                <FileCard key={f} kind={f} thumb={thumb} withQr={live} get={get} gone={gone} />
               ))}
               <p className="text-xs text-muted-foreground">Files stay ready to download for 90 days.</p>
             </>
@@ -500,7 +538,7 @@ function DashboardCard({ order }: { order: Order }) {
   )
 }
 
-function FixCard({ order, template, live }: { order: Order; template: Template; live: boolean }) {
+function FixCard({ order, template, live, real }: { order: Order; template: Template; live: boolean; real: boolean }) {
   const { prices } = useCatalog()
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -510,7 +548,8 @@ function FixCard({ order, template, live }: { order: Order; template: Template; 
   const { msLeft, left, free } = freeFixStatus(order, now)
   const h = Math.floor(msLeft / 36e5)
   const m = Math.floor((msLeft % 36e5) / 6e4)
-  const rerender = `${messengerUrl}?text=${encodeURIComponent(`Hi Starlit Invites! I’d like a re-render (₱${prices.rerender}) for order ${order.code}.`)}`
+  const change = real ? `${orderPath(order)}/fix` : `/ph/create/${template.slug}`
+  const rerender = real ? change : `${messengerUrl}?text=${encodeURIComponent(`Hi Starlit Invites! I’d like a re-render (₱${prices.rerender}) for order ${order.code}.`)}`
 
   return (
     <section aria-labelledby="fix-title" className="rounded-[1.5rem] border border-dashed border-foil bg-card p-5">
@@ -528,7 +567,9 @@ function FixCard({ order, template, live }: { order: Order; template: Template; 
                 Spotted a typo? Fix it and we’ll remake the files. <span className="font-semibold text-ink tabular-nums">{h} h {m} m</span> left to use them.
               </>
             ) : (
-              <>Your free fixes are used up. A re-render with new details is ₱{prices.rerender}.</>
+              <>
+                {left === 0 ? 'Your free fixes are used up.' : `The ${freeFixHours} hours for free fixes are over.`} New files with new details are ₱{prices.rerender}.
+              </>
             )}
           </p>
           {free && (
@@ -537,12 +578,14 @@ function FixCard({ order, template, live }: { order: Order; template: Template; 
             </div>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            {free ? (
-              <a href={`/ph/create/${template.slug}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-4 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper">
+            {order.remaking ? (
+              <p className="text-sm font-semibold">You can change them again when the new files are ready.</p>
+            ) : free ? (
+              <a href={change} className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-4 text-sm font-semibold transition-colors hover:bg-ink hover:text-paper">
                 <Pencil className="size-4" aria-hidden="true" /> fix a typo
               </a>
             ) : (
-              <a href={rerender} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
+              <a href={rerender} {...(!real && { target: '_blank', rel: 'noopener' })} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
                 re-render · ₱{prices.rerender}
               </a>
             )}
@@ -554,8 +597,9 @@ function FixCard({ order, template, live }: { order: Order; template: Template; 
   )
 }
 
-function Upgrade({ order }: { order: Order }) {
+function Upgrade({ order, real, template, draft }: { order: Order; real: boolean; template: Template; draft: Draft }) {
   const { prices } = useCatalog()
+  const [picking, setPicking] = useState(false)
   const diff = upgradePrice(order, prices)
   if (order.product === 'complete') return null
   const gets =
@@ -576,12 +620,23 @@ function Upgrade({ order }: { order: Order }) {
       <p className="mt-2 text-paper/75">
         Upgrade to the complete set for just ₱{diff}: you also get {gets}, from the same design.
       </p>
-      <a
-        href={`/ph/pay/${order.code}?upgrade=complete`}
-        className="mt-5 inline-flex min-h-13 items-center gap-2 rounded-full bg-paper px-6 font-semibold text-ink shadow-[0_3px_0_0_var(--foil)]"
-      >
-        upgrade for ₱{diff} <ArrowRight className="size-5" aria-hidden="true" />
-      </a>
+      {real && order.photosGone ? (
+        <a href={`${messengerUrl}?text=${encodeURIComponent(`Hi Starlit Invites! I’d like to upgrade ${order.code} to the complete set.`)}`} target="_blank" rel="noopener" className="mt-5 inline-flex min-h-13 items-center gap-2 rounded-full bg-paper px-6 font-semibold text-ink shadow-[0_3px_0_0_var(--foil)]">
+          <MessageCircle className="size-5" aria-hidden="true" /> upgrade on Messenger
+        </a>
+      ) : real ? (
+        <button type="button" onClick={() => setPicking(true)} className="mt-5 inline-flex min-h-13 items-center gap-2 rounded-full bg-paper px-6 font-semibold text-ink shadow-[0_3px_0_0_var(--foil)]">
+          upgrade for ₱{diff} <ArrowRight className="size-5" aria-hidden="true" />
+        </button>
+      ) : (
+        <a
+          href={`/ph/pay/${order.code}?upgrade=complete`}
+          className="mt-5 inline-flex min-h-13 items-center gap-2 rounded-full bg-paper px-6 font-semibold text-ink shadow-[0_3px_0_0_var(--foil)]"
+        >
+          upgrade for ₱{diff} <ArrowRight className="size-5" aria-hidden="true" />
+        </a>
+      )}
+      {real && <UpgradeSheet open={picking} onClose={() => setPicking(false)} order={order} template={template} draft={draft} diff={diff} />}
       {order.product !== 'live' && (
         <div className="mt-6 border-t border-paper/15 pt-5">
           <p className="text-sm font-semibold">sending your {order.product === 'image' ? 'image' : 'reel'}</p>
@@ -604,16 +659,41 @@ function Upgrade({ order }: { order: Order }) {
 
 type Thumb = { template: Template; draft: Draft; theme: ReturnType<typeof paletteOf>['theme']; link: string | null }
 
-function DownloadButton({ label, meta, onClick }: { label: string; meta: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-12 w-full items-center gap-3 rounded-full bg-ink px-4 text-left text-paper transition-transform active:scale-[0.98]"
-    >
-      <Download className="size-4 shrink-0" aria-hidden="true" />
+type Get = { href?: string; bytes?: number; making?: 'yes' | 'done'; onSample: () => void }
+
+const fileUrl = (o: Order, kind: FileKind) => `/api/shop/orders/${o.id}-${o.token}/files/${kind}`
+const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 95_000 ? 2 : 1)} MB`
+
+/** `size`: what the sample says; a real file says its own. */
+function DownloadButton({ label, type, size, get }: { label: string; type: string; size: string; get: Get }) {
+  const look = 'flex min-h-12 w-full items-center gap-3 rounded-full px-4 text-left'
+  const words = (
+    <>
       <span className="flex-1 text-sm font-semibold">{label}</span>
-      <span className="text-xs text-paper/60">{meta}</span>
+      <span className="text-xs opacity-60">
+        {type} · {get.bytes ? mb(get.bytes) : size}
+      </span>
+    </>
+  )
+  if (get.making)
+    return (
+      <span className={cn(look, 'bg-muted text-ink/70')}>
+        {get.making === 'done' ? <Check className="size-4 shrink-0 text-leaf" aria-hidden="true" /> : <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />}
+        <span className="flex-1 text-sm font-semibold">{label}</span>
+        <span className="text-xs">{get.making === 'done' ? 'almost there' : 'being made'}</span>
+      </span>
+    )
+  const button = cn(look, 'bg-ink text-paper transition-transform active:scale-[0.98]')
+  // a plain link: the phone's own download, which goes on after a lost connection
+  return get.href ? (
+    <a href={get.href} download className={button}>
+      <Download className="size-4 shrink-0" aria-hidden="true" />
+      {words}
+    </a>
+  ) : (
+    <button type="button" onClick={get.onSample} className={button}>
+      <Download className="size-4 shrink-0" aria-hidden="true" />
+      {words}
     </button>
   )
 }
@@ -629,7 +709,8 @@ function FileFrame({ thumb, className, children }: { thumb: Thumb; className?: s
   )
 }
 
-function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' | 'print'; thumb: Thumb; withQr: boolean; onDownload: (what: string) => void }) {
+/** `gone`: their photos were deleted, so the drawing would miss them; the finished file is shown instead. */
+function FileCard({ kind, thumb, withQr, get, gone }: { kind: 'image' | 'reel' | 'print'; thumb: Thumb; withQr: boolean; get: (kind: FileKind) => Get; gone?: (kind: FileKind) => string }) {
   const [playing, setPlaying] = useState(false)
 
   if (kind === 'image') {
@@ -640,16 +721,27 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
           <h3 className="font-serif text-xl">invitation image</h3>
         </header>
         <div className="mt-4 flex items-end justify-center gap-4 rounded-2xl bg-kraft/50 p-5">
-          <FileFrame thumb={thumb} className="w-[44%]">
-            <ImageFace template={thumb.template} draft={thumb.draft} />
-          </FileFrame>
-          <FileFrame thumb={thumb} className="w-[30%]">
-            <ImageFace template={thumb.template} draft={thumb.draft} story />
-          </FileFrame>
+          {gone ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a private file */}
+              <img src={gone('feed')} alt="Your feed image" loading="lazy" className="w-[44%] rounded-lg shadow-md" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- a private file */}
+              <img src={gone('story')} alt="Your story image" loading="lazy" className="w-[30%] rounded-lg shadow-md" />
+            </>
+          ) : (
+            <>
+              <FileFrame thumb={thumb} className="w-[44%]">
+                <ImageFace template={thumb.template} draft={thumb.draft} />
+              </FileFrame>
+              <FileFrame thumb={thumb} className="w-[30%]">
+                <ImageFace template={thumb.template} draft={thumb.draft} story />
+              </FileFrame>
+            </>
+          )}
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <DownloadButton label="feed · 4:5" meta="PNG · 0.8 MB" onClick={() => onDownload('the feed image')} />
-          <DownloadButton label="story · 9:16" meta="PNG · 1.3 MB" onClick={() => onDownload('the story image')} />
+          <DownloadButton label="feed · 4:5" type="PNG" size="0.8 MB" get={get('feed')} />
+          <DownloadButton label="story · 9:16" type="PNG" size="1.3 MB" get={get('story')} />
         </div>
         {!withQr && <p className="mt-3 text-xs text-muted-foreground">With a small “made with starlitinvites.com” credit in the corner.</p>}
       </article>
@@ -664,6 +756,9 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
           <h3 className="font-serif text-xl">vertical reel</h3>
         </header>
         <div className="mt-4 flex gap-4">
+          {gone ? (
+            <video src={gone('reel')} controls playsInline preload="metadata" aria-label="Your reel" className="w-[38%] shrink-0 rounded-xl bg-ink" />
+          ) : (
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
@@ -684,6 +779,7 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
               )}
             </FileFrame>
           </button>
+          )}
           <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
             <div className="rounded-2xl bg-foil/15 p-3 text-sm">
               <p className="font-semibold">send it as a video, not a link</p>
@@ -693,7 +789,7 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
           </div>
         </div>
         <div className="mt-4">
-          <DownloadButton label="reel" meta="MP4 · 6 MB" onClick={() => onDownload('the reel')} />
+          <DownloadButton label="reel" type="MP4" size="6 MB" get={get('reel')} />
         </div>
       </article>
     )
@@ -716,7 +812,7 @@ function FileCard({ kind, thumb, withQr, onDownload }: { kind: 'image' | 'reel' 
         </div>
       </div>
       <div className="mt-4">
-        <DownloadButton label="5×7 in, with bleed" meta="PDF · 0.3 MB" onClick={() => onDownload('the print PDF')} />
+        <DownloadButton label="5×7 in, with bleed" type="PDF" size="0.3 MB" get={get('print')} />
       </div>
       <details className="group mt-4 rounded-2xl bg-muted/50 px-4 open:pb-4">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-semibold">
@@ -758,11 +854,13 @@ function Rendering({
   copy: (text: string, msg: string) => void
 }) {
   const steps = [
-    hasLiveInvitation(order.product) && { label: 'publishing your Live Invitation', icon: Globe },
-    (order.product === 'complete' || order.product === 'image') && { label: 'invitation image · feed + story', icon: ImageIcon },
-    (order.product === 'complete' || order.product === 'reel') && { label: 'vertical reel with music', icon: Film },
-    order.product === 'complete' && { label: 'print-ready PDF', icon: FileText },
-  ].filter(Boolean) as { label: string; icon: typeof Globe }[]
+    hasLiveInvitation(order.product) && order.published !== false && { label: 'publishing your Live Invitation', icon: Globe, needs: [] },
+    (order.product === 'complete' || order.product === 'image') && { label: 'invitation image · feed + story', icon: ImageIcon, needs: ['feed', 'story'] },
+    order.product === 'complete' && { label: 'print-ready PDF', icon: FileText, needs: ['print'] },
+    (order.product === 'complete' || order.product === 'reel') && { label: 'vertical reel with music', icon: Film, needs: ['reel'] },
+  ].filter(Boolean) as { label: string; icon: typeof Globe; needs: FileKind[] }[]
+  const isDone = (needs: FileKind[]) => needs.every((k) => order.making?.includes(k))
+  const now = steps.findIndex((s) => !isDone(s.needs))
   const [progress, setProgress] = useState(0)
 
   // Prototype pacing: each piece takes ~2 s (the real render takes about 3 minutes).
@@ -799,7 +897,7 @@ function Rendering({
 
       <ol className="mt-8 flex flex-col gap-3">
         {steps.map((s, i) => {
-          const p = slow ? (i === 0 ? 1 : i === 1 ? 0.6 : 0) : Math.min(1, Math.max(0, progress - i))
+          const p = real ? (isDone(s.needs) ? 1 : 0) : slow ? (i === 0 ? 1 : i === 1 ? 0.6 : 0) : Math.min(1, Math.max(0, progress - i))
           const done = p >= 1
           return (
             <li key={s.label} className="rounded-2xl border border-ink/10 bg-card p-4">
@@ -808,10 +906,14 @@ function Rendering({
                   {done ? <Check className="size-5" aria-hidden="true" /> : <s.icon className="size-5" aria-hidden="true" />}
                 </span>
                 <span className="flex-1 text-sm font-semibold">{s.label}</span>
-                <span className="text-xs text-muted-foreground">{done ? 'ready' : p > 0 || (real && i === 0) ? (slow ? 'still working' : 'making') : 'waiting'}</span>
+                <span className="text-xs text-muted-foreground">{done ? 'ready' : p > 0 || (real && i === now) ? (slow ? 'still working' : 'making') : 'waiting'}</span>
               </div>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                <span className={cn('block h-full origin-left rounded-full transition-transform duration-200', done ? 'bg-leaf' : 'bg-foil')} style={{ transform: `scaleX(${p})` }} />
+                {real && i === now && !slow ? (
+                  <span className="block h-full w-1/3 rounded-full bg-foil animate-working" />
+                ) : (
+                  <span className={cn('block h-full origin-left rounded-full transition-transform duration-200', done ? 'bg-leaf' : 'bg-foil')} style={{ transform: `scaleX(${p})` }} />
+                )}
               </div>
             </li>
           )
@@ -836,9 +938,67 @@ function Rendering({
         <span className="min-w-0 flex-1 leading-tight">
           <span className="font-semibold">bookmark this page</span> <span className="block text-xs text-muted-foreground sm:inline sm:text-sm">it’s your order link</span>
         </span>
-        <button type="button" onClick={() => copy(orderUrl(order), 'order link copied')} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 font-semibold text-paper">
+        <button type="button" onClick={() => copy(orderUrl(order), 'order link copied')} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 font-semibold text-paper">
           <Copy className="size-4" aria-hidden="true" /> copy link
         </button>
+      </div>
+    </main>
+  )
+}
+
+const extraWords: Record<ExtraKind, string> = { rerender: 'your new files', upgrade: 'your upgrade to the complete set' }
+
+/** A re-render or upgrade they started but that isn't paid or checked yet. */
+function OpenExtra({ open }: { open: NonNullable<Order['open']> }) {
+  const checking = open.status === 'awaiting-verification'
+  return (
+    <div role="status" className="mx-auto mt-6 flex max-w-xl flex-wrap items-center gap-x-4 gap-y-2 rounded-[1.5rem] border border-foil bg-foil/10 p-4 text-sm">
+      <p className="min-w-0 flex-1 basis-52">
+        <span className="font-semibold">{checking ? 'We’re checking your payment' : open.status === 'rejected' ? 'Something about your payment isn’t right' : 'Not paid yet'}</span>
+        <span className="block text-muted-foreground">
+          ₱{open.total} for {extraWords[open.kind]}
+        </span>
+      </p>
+      <a href={`/ph/pay/${open.link}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-ink px-4 font-semibold text-paper">
+        {checking ? 'see the payment' : 'go to the payment'} <ArrowRight className="size-4" aria-hidden="true" />
+      </a>
+    </div>
+  )
+}
+
+/** Until guests can open real invitations (Section 5): the link is theirs, but not something to send yet. */
+function LinkKept({ slug }: { slug: string }) {
+  return (
+    <section aria-labelledby="kept-title" className="rounded-[1.75rem] bg-ink p-6 text-paper md:p-8">
+      <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-foil">
+        <Sparkle /> your Live Invitation
+      </p>
+      <h2 id="kept-title" className="mt-2 font-serif text-3xl leading-tight">
+        your link is <em className="text-foil">yours.</em>
+      </h2>
+      <p className="mt-3 break-words font-serif text-xl">
+        {siteHost}/<wbr />
+        <span className="text-foil">{slug}</span>
+      </p>
+      <p className="mt-3 text-sm text-paper/75">It isn’t open for guests yet. We’ll message you on Messenger when it is; then you can share it from here.</p>
+    </section>
+  )
+}
+
+function Refunded({ order }: { order: Order }) {
+  return (
+    <main className="mx-auto max-w-xl px-5 pt-12 text-center md:pt-20">
+      <h1 className="font-serif text-[2.3rem] leading-[1.05] md:text-5xl">
+        this order was <em className="text-primary">refunded.</em>
+      </h1>
+      <p className="mx-auto mt-3 max-w-sm text-muted-foreground">We sent your money for {order.code} back to your GCash. Its files and link don’t work anymore.</p>
+      <div className="mt-7 flex flex-col items-center gap-3">
+        <a href="/ph/templates" className="inline-flex min-h-13 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)]">
+          see the designs <ArrowRight className="size-5" aria-hidden="true" />
+        </a>
+        <a href={`${messengerUrl}?text=${encodeURIComponent(`Hi Starlit Invites! A question about the refund for ${order.code}.`)}`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline decoration-foil decoration-2 underline-offset-4">
+          <MessageCircle className="size-4" aria-hidden="true" /> message us
+        </a>
       </div>
     </main>
   )
@@ -880,7 +1040,7 @@ function Unpaid({ order, template, draft, theme }: { order: Order; template: Tem
             <NameText name={draft.fields.name.trim() || 'Your Name'} style={template.look.name} />
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {productName[order.product]} · ₱{order.total}
+            {orderWhat(order)} · ₱{order.total}
             <span className="block text-xs">order {order.code}</span>
           </p>
         </div>

@@ -1,32 +1,15 @@
-import { execFileSync } from 'node:child_process'
 import { expect, request, test, type APIRequestContext, type Browser, type BrowserContext, type Page } from '@playwright/test'
-import { codeFor, stepAt } from '@/cms/totp'
 import { newDraft, templates, type Draft } from '@/lib/templates'
+import { db, day, draft, headers, n, offline, order, phone, post, reference, signIn, site } from './helpers'
 
 // Section 3 for real, on the practice database: Kat orders on her phone, the partner checks GCash on
 // hers. Both are at 390 px, because that is where it happens.
 test.describe.configure({ mode: 'serial' })
 
-const site = 'http://localhost:3100'
-const headers = { Origin: site }
-const phone = { baseURL: site, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] }
 let kat: BrowserContext
 let desk: BrowserContext
 let visitor: APIRequestContext
 
-const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
-/** A finished invitation, in the host's own words. */
-function draft(name = 'Trina & Jom', design = 'pina-and-promise'): Draft {
-  const d = newDraft(templates[design])
-  return {
-    ...d, secondOn: false, dressColors: [], lists: Object.fromEntries(Object.entries(d.lists).map(([k, l]) => [k, { ...l, names: [] }])),
-    fields: { ...d.fields, name, line: 'are saying yes', hosts: '', hosts2: '', date: day(133), rsvpBy: day(113), time: '14:30', endTime: '', venue: 'San Agustin Church, Intramuros', message: '', dressCode: '' },
-  }
-}
-const n = () => Math.random().toString(36).slice(2, 8)
-const reference = () => String(Math.floor(Math.random() * 9e12) + 1e12)
-const order = (patch: object = {}) => ({ design: 'pina-and-promise', draft: draft(), product: 'complete', rsvpPlus: false, slug: `kat-${n()}`, name: 'Katrina Ramos', mobile: '9175550101', email: '', consent: true, seen: 499, ...patch })
-const post = (api: APIRequestContext, path: string, data: object = {}) => api.post(`/api${path}`, { headers, data })
 const place = async (patch: object = {}) => {
   const res = await post(visitor, '/shop/orders', order(patch))
   expect(res.status(), await res.text()).toBe(200)
@@ -35,21 +18,13 @@ const place = async (patch: object = {}) => {
 }
 const look = async (link: string) => (await (await visitor.get(`/api/shop/orders/${link}`)).json()).order
 const inAdmin = async (code: string) => (await (await desk.request.get(`/api/orders?where[code][equals]=${code}`, { headers })).json()).docs[0]
-const db = (q: string) => execFileSync('psql', [process.env.DATABASE_URL!, '-v', 'ON_ERROR_STOP=1', '-Atc', q]).toString().trim()
-
-async function offline(c: BrowserContext) {
-  await c.route((u) => u.hostname !== 'localhost', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>outside</p>' }))
-}
 
 test.beforeAll(async ({ browser }: { browser: Browser }) => {
   kat = await browser.newContext(phone)
   desk = await browser.newContext(phone)
   visitor = await request.newContext({ baseURL: site })
   await Promise.all([offline(kat), offline(desk)])
-  const api = desk.request
-  expect((await post(api, '/staff/login', { email: 'desk@test.invalid', password: 'practice desk password' })).status()).toBe(200)
-  const { secret } = await (await post(api, '/staff/two-step/start')).json()
-  expect((await post(api, '/staff/two-step/confirm', { code: codeFor(secret, stepAt(Date.now())) })).status()).toBe(200)
+  await signIn(desk.request, 'desk')
 })
 test.afterAll(async () => {
   await Promise.all([kat.close(), desk.close(), visitor.dispose()])

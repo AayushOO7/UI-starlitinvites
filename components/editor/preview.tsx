@@ -36,7 +36,7 @@ type PreviewProps = {
   tab: PreviewTab
   activeField: string | null
   onEdit: (target: EditTarget) => void
-  fullPreviewHref: string
+  fullPreviewHref?: string
   /** Landing pages: the Live Invitation scrolls by itself (stops when touched; off with reduced motion). */
   autoplay?: boolean
 }

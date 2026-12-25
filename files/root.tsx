@@ -5,7 +5,7 @@ import { ReelFrame, reelSeconds } from '@/components/files/reel'
 import { scrub } from '@/components/files/scrub'
 import { FileModeContext } from '@/components/files/shared'
 import { themeStyle } from '@/lib/invitations'
-import { getTemplate, newDraft, normalizeDraft, paletteOf, type Draft } from '@/lib/templates'
+import { getTemplate, newDraft, normalizeDraft, paletteOf, type Draft, type Template } from '@/lib/templates'
 
 export type FileOrder = {
   design: string
@@ -13,6 +13,8 @@ export type FileOrder = {
   draft: Draft | null
   /** The invitation's address for the QR code; `null` when the order has no Live Invitation. */
   link: string | null
+  /** The design as it was on the day of the order. Without it: the design as it is now. */
+  template?: Template
 }
 
 type Kind = 'feed' | 'story' | 'reel' | 'print'
@@ -20,8 +22,8 @@ type Kind = 'feed' | 'story' | 'reel' | 'print'
 const fps = 30
 const fonts = ['italic 400 40px Fraunces', '400 40px Fraunces', '900 40px Fraunces', '400 40px "Pinyon Script"', '400 40px "Hanken Grotesk"', '600 40px "Hanken Grotesk"']
 
-function File({ kind, design, draft, link }: FileOrder & { kind: Kind }) {
-  const template = getTemplate(design)
+function File({ kind, design, draft, link, template: ordered }: FileOrder & { kind: Kind }) {
+  const template = ordered ?? getTemplate(design)
   if (!template) throw new Error(`No design called "${design}"`)
   const d = draft ? normalizeDraft(template, draft) : newDraft(template)
   const face = { template, draft: d }

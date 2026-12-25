@@ -14,7 +14,7 @@ Update this table at the end of every task. It is the one place to look.
 | 1 | Prove the files | Download a real image, reel and PDF of one design | 7 Jan | **Built** 2026-12-24. Waiting for the phone test (founder) and the print test (partner) |
 | 2 | Database and admin | Log in and change a price or hide a design without code | 17 Jan | **Built** 2026-12-24, on our own machine. It goes online when the founder has chosen where the test site lives |
 | 3 | Orders and payment | Place a real order and approve it from the admin | 31 Jan | **Built** 2026-12-25, on our own machine. Waiting for the partner's one-hour trial and the real GCash QR |
-| 4 | Files for every design | Approve an order and get its files within 3 minutes | 14 Feb | Not started |
+| 4 | Files for every design | Approve an order and get its files within 3 minutes | 14 Feb | **Built** 2026-12-25, on our own machine. The reel in Messenger and the print still wait for the founder's and partner's tests (Section 1) |
 | 5 | Live Invitations and replies | Send a real link, get real replies in the dashboard | 28 Feb | Not started |
 | 6 | Ready for strangers | Run on our own server, tested on real phones | 7 Mar | Not started |
 | 7 | Launch | Friends and family first, then the ad test | soft launch 8 Mar, ads 22 Mar | Not started |
@@ -35,9 +35,10 @@ Update this table at the end of every task. It is the one place to look.
 | Screens | All customer pages built and checked at 390 px and 1440 px |
 | Data | Designs, occasions, prices, orders, payments, photos, draft links and Custom Touch requests are in the database (when one is connected). Published invitations and replies are still only a sample in the browser |
 | Payment | Real, checked by hand in `/admin/payments`. The GCash QR, account name and Viber number are placeholders |
-| Files, published links, replies | Pretend, on the sample order. A real order stops at “making your files” until Section 4 |
+| Files | Real: made by the file maker (`pnpm worker`) after the payment is confirmed, about 2 minutes for a set |
+| Published links, replies | Pretend, on the sample order. A real order says its link “isn’t open for guests yet” until Section 5 |
 | Admin | `/admin`: designs, occasions, prices, pictures, people, change log, payments, orders, Custom Touch requests |
-| Automated tests | 254 rule tests, 358 browser tests and 34 admin tests (orders and payments included), on GitHub at every push. Type errors stop a build |
+| Automated tests | 288 rule tests, 364 browser tests and 47 admin tests (orders, payments and the real file maker included), on GitHub at every push. Type errors stop a build |
 | Dashboard settings | Password, "RSVPs off", deadline, party limit and custom questions don't reach the guest page yet |
 | Real phones | Not tested. All checks so far were in a desktop browser at phone size |
 
@@ -179,11 +180,13 @@ Each of these is a permanent test (`tests/admin/admin.spec.ts`).
 - Retry twice on failure, then show it to the admin.
 
 **Done when**
-- [ ] All 9 designs, all palettes, long names and photos come out right
-- [ ] Files are ready within 3 minutes while the site stays fast
-- [ ] Clean files can't be downloaded without a paid order
-- [ ] Stopping the worker halfway doesn't lose the order
-- [ ] A re-made old order still looks the same after the design changes
+- [x] All 9 designs, all palettes, long names and photos come out right (all 36 colour versions as feed, story and print, and the longest words each box takes; two overfull prints fixed)
+- [x] Files are ready within 3 minutes while the site stays fast (a full set in 78 s with visitors on the site; pages answered in 18 ms, as fast as when idle)
+- [x] Clean files can't be downloaded without a paid order
+- [x] Stopping the worker halfway doesn't lose the order (tested by pulling the plug on it)
+- [x] A re-made old order still looks the same after the design changes (byte for byte)
+
+**What was built (2026-12-25):** see "Files for real orders" in `CLAUDE.md`. A real server may be slower than our machine: measure again in Section 6.
 
 ## Section 5: Live Invitations and replies
 

@@ -49,3 +49,7 @@
 .desk-nav { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-bottom: 0.75rem; font-weight: 700; color: inherit; }
 .desk-home { display: flex; flex-direction: column; gap: 0.15rem; margin-bottom: 2rem; padding: 1.25rem 1.5rem; border-radius: 1.25rem; background: #291817; color: #f6f0e6; text-decoration: none; }
 .desk-home strong { font: italic 1.6rem/1.2 Georgia, serif; }
+.desk-alarm { margin-bottom: 1rem; background: #a33420; }
+.desk-line { display: block; }
+.desk-rest summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.desk-tabs { overflow-x: auto; scrollbar-width: none; }

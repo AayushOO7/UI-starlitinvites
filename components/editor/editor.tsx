@@ -11,6 +11,9 @@ import type { Draft, DraftError, EditorStep, FieldKey, Template } from '@/lib/te
 import { decodeDraft, draftKey, encodeDraft, newDraft, normalizeDraft, validateDraft } from '@/lib/templates'
 import { cn } from '@/lib/utils'
 import { sampleLeft, type SampleLeft } from '@/lib/samples'
+import { freeFixStatus, orderPath, siteHost, type RealOrder } from '@/lib/orders'
+import { FixSheet } from './fix-sheet'
+import { FileModeContext } from '@/components/files/shared'
 import { SampleCheck } from './sample-check'
 import { StepChips, StepPanel } from './controls'
 import { Preview, previewTabs, type PreviewTab } from './preview'
@@ -23,22 +26,25 @@ import { SnapSheet, type Snap } from './snap-sheet'
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'saved-no-photos'
 
-export function Editor({ template }: { template: Template }) {
+/** `fix`: the words of an order that is already paid. They go to our server, not to checkout. */
+export function Editor({ template, fix }: { template: Template; fix?: RealOrder }) {
+  const key = fix ? `starlit:fix:${fix.order.id}:${fix.order.fixesUsed ?? 0}` : draftKey(template.slug)
   const { prices } = useCatalog()
   const ordering = useOrdering()
   const [copying, setCopying] = useState(false)
   const [opening, setOpening] = useState(false) // a draft link is on its way: typing now would be lost
-  const [draft, setDraft] = useState<Draft>(() => newDraft(template))
+  const [draft, setDraft] = useState<Draft>(() => (fix ? normalizeDraft(template, fix.draft) : newDraft(template)))
   const [loaded, setLoaded] = useState(false)
   const [step, setStep] = useState<EditorStep>('details')
   const [snap, setSnap] = useState<Snap>('half')
-  const [tab, setTab] = useState<PreviewTab>('live')
+  const [tab, setTab] = useState<PreviewTab>(() => (fix?.order.product === 'image' || fix?.order.product === 'reel' ? fix.order.product : 'live'))
   const [activeField, setActiveField] = useState<string | null>(null)
   const [errors, setErrors] = useState<DraftError[]>([])
   const [showErrors, setShowErrors] = useState(false)
   const [save, setSave] = useState<SaveState>('idle')
   const [toast, setToast] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const flash = useCallback((msg: string) => {
@@ -48,7 +54,7 @@ export function Editor({ template }: { template: Template }) {
 
   // Load: a shared draft link wins, then this device's draft, then the template's sample.
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get('draft')
+    const code = fix ? null : new URLSearchParams(window.location.search).get('draft')
     // A link to a draft we keep ("d_…"): words and photos come from the server.
     if (code?.startsWith('d_')) {
       let current = true
@@ -64,7 +70,7 @@ export function Editor({ template }: { template: Template }) {
           flash('Draft opened, photos too. Changes stay on this device.')
         } else {
           try {
-            const raw = localStorage.getItem(draftKey(template.slug))
+            const raw = localStorage.getItem(key)
             if (raw) setDraft(normalizeDraft(template, JSON.parse(raw)))
           } catch {}
           flash(res.ok || res.status === 404 ? 'This draft link doesn’t work anymore. Ask for a new one.' : res.message)
@@ -81,29 +87,30 @@ export function Editor({ template }: { template: Template }) {
       window.history.replaceState(null, '', window.location.pathname)
     } else {
       try {
-        const raw = localStorage.getItem(draftKey(template.slug))
+        const raw = localStorage.getItem(key)
         if (raw) next = normalizeDraft(template, JSON.parse(raw))
       } catch {}
     }
     // A page kept in a cache for a while still says its old "today": start the sample from the real one.
-    if (!next && document.documentElement.dataset.today !== phToday()) {
+    if (!fix && !next && document.documentElement.dataset.today !== phToday()) {
       document.documentElement.dataset.today = phToday()
       next = newDraft(template)
     }
     // Coming from a design's detail page with a palette picked there.
-    const pal = new URLSearchParams(window.location.search).get('palette')
+    const pal = fix ? null : new URLSearchParams(window.location.search).get('palette')
     if (pal && template.palettes.some((p) => p.id === pal)) {
       next = { ...(next ?? newDraft(template)), palette: pal }
       window.history.replaceState(null, '', window.location.pathname)
     }
     if (next) setDraft(next)
+    if (fix?.order.photosGone && !next) flash('We deleted your photos 30 days after delivery. Add them again in “photos”.')
     // sent back from checkout: show what is still ours
     if (new URLSearchParams(window.location.search).get('check')) {
       setChecking(true)
       window.history.replaceState(null, '', window.location.pathname)
     }
     setLoaded(true)
-  }, [template, flash])
+  }, [template, flash, key, fix])
 
   // Autosave on the device, a moment after each change (FR-14).
   useEffect(() => {
@@ -112,13 +119,13 @@ export function Editor({ template }: { template: Template }) {
     if (saveTimer.current) clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(() => {
       try {
-        localStorage.setItem(draftKey(template.slug), JSON.stringify(draft))
+        localStorage.setItem(key, JSON.stringify(draft))
         setSave('saved')
       } catch {
         // Too big for this phone's storage (photos): keep the words, photos stay until the tab closes.
         try {
           const photos = Object.fromEntries(Object.entries(draft.photos).map(([k, p]) => [k, p?.src ? (template.art[k] ? { src: '', art: template.art[k], zoom: 1, x: 0, y: 0 } : null) : p]))
-          localStorage.setItem(draftKey(template.slug), JSON.stringify({ ...draft, photos }))
+          localStorage.setItem(key, JSON.stringify({ ...draft, photos }))
           setSave('saved-no-photos')
         } catch {
           setSave('idle')
@@ -128,7 +135,7 @@ export function Editor({ template }: { template: Template }) {
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current)
     }
-  }, [draft, loaded, template.slug])
+  }, [draft, loaded, template, key])
 
   // Once the customer has tried to continue, keep the error list live as they fix things.
   useEffect(() => {
@@ -190,8 +197,12 @@ export function Editor({ template }: { template: Template }) {
     }
     // none of our sample words may reach a real invitation unseen
     if (sampleLeft(template, draft).length) return setChecking(true)
+    if (fix) {
+      setChecking(false)
+      return setConfirming(true)
+    }
     try {
-      localStorage.setItem(draftKey(template.slug), JSON.stringify(draft))
+      localStorage.setItem(key, JSON.stringify(draft))
     } catch {}
     window.location.href = `/ph/checkout?template=${template.slug}`
   }
@@ -225,6 +236,8 @@ export function Editor({ template }: { template: Template }) {
     setCopying(false)
   }
 
+  const fixes = freeFixStatus(fix?.order ?? {})
+  const free = !!fix && fixes.free
   const customTouch = `/ph/custom?template=${template.slug}`
   const errorCount = showErrors ? errors.length : 0
 
@@ -244,7 +257,7 @@ export function Editor({ template }: { template: Template }) {
     <div className="min-h-dvh bg-paper lg:bg-kraft/40">
       {/* header */}
       <header className="sticky top-0 z-50 flex h-14 items-center gap-2 border-b border-ink/10 bg-paper/95 px-3 backdrop-blur-md lg:px-6">
-        <a href={`/ph/templates/${template.slug}`} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label="Back to the designs">
+        <a href={fix ? orderPath(fix.order) : `/ph/templates/${template.slug}`} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-muted" aria-label={fix ? 'Back to my order' : 'Back to the designs'}>
           <ArrowLeft className="size-5" aria-hidden="true" />
         </a>
         <div className="min-w-0 flex-1 leading-tight">
@@ -252,9 +265,9 @@ export function Editor({ template }: { template: Template }) {
           <p className="truncate font-serif text-lg italic" style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>
             {template.name}
           </p>
-          <p className="truncate text-[0.7rem] uppercase tracking-[0.18em] text-muted-foreground">{template.mood}</p>
+          <p className="truncate text-[0.7rem] uppercase tracking-[0.18em] text-muted-foreground">{fix ? `changing order ${fix.order.code}` : template.mood}</p>
         </div>
-        <button
+        {!fix && <button
           type="button"
           onClick={copyDraftLink}
           aria-busy={copying}
@@ -263,14 +276,14 @@ export function Editor({ template }: { template: Template }) {
           <Link2 className="size-4" aria-hidden="true" />
           <span className="hidden sm:inline">copy draft link</span>
           <span className="sm:hidden">draft link</span>
-        </button>
+        </button>}
       </header>
 
       <div inert={opening} className="lg:mx-auto lg:grid lg:max-w-[90rem] lg:grid-cols-[minmax(0,1fr)_30rem] lg:gap-10 lg:px-8">
         {/* preview */}
         <div className="flex h-[calc(100dvh-3.5rem-4.75rem-150px)] min-h-[18rem] flex-col px-4 pb-3 pt-3 lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:px-0 lg:py-6">
           <div role="tablist" aria-label="Preview" className="no-scrollbar mx-auto flex max-w-full gap-1 overflow-x-auto rounded-full bg-card p-1 ring-1 ring-ink/10">
-            {previewTabs.map((t) => (
+            {previewTabs.filter((t) => !fix || fix.order.product === 'complete' || t.id === fix.order.product).map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -288,14 +301,17 @@ export function Editor({ template }: { template: Template }) {
             ))}
           </div>
           <div className="mt-3 min-h-0 flex-1 lg:mt-5">
-            <Preview
-              template={template}
-              draft={draft}
-              tab={tab}
-              activeField={activeField}
-              onEdit={edit}
-              fullPreviewHref={`/ph/create/${template.slug}/preview`}
-            />
+            {/* a fix shows exactly what its file gets: the order's own QR code, or our small credit without a link */}
+            <FileModeContext.Provider value={fix ? { link: fix.order.slug ? `https://${siteHost}/${fix.order.slug}` : null } : {}}>
+              <Preview
+                template={template}
+                draft={draft}
+                tab={tab}
+                activeField={activeField}
+                onEdit={edit}
+                fullPreviewHref={fix ? undefined : `/ph/create/${template.slug}/preview`}
+              />
+            </FileModeContext.Provider>
           </div>
           <p className="mt-2 hidden text-center text-sm text-muted-foreground lg:block">Tap any text on the preview to edit it.</p>
         </div>
@@ -308,7 +324,7 @@ export function Editor({ template }: { template: Template }) {
             className="lg:rounded-[1.75rem] lg:bg-card lg:p-6 lg:ring-1 lg:ring-ink/10"
             header={
               <div id="editor-panel-top" className="scroll-mt-20">
-                <StepChips template={template} step={step} onStep={goStep} errors={showErrors ? errors : []} />
+                <StepChips only={fix?.order.product} template={template} step={step} onStep={goStep} errors={showErrors ? errors : []} />
                 {errorCount > 0 && (
                   <p role="alert" className="mt-2 rounded-xl bg-primary/10 px-3 py-2 text-sm text-primary">
                     {errorCount === 1 ? 'One thing' : `${errorCount} things`} to fill in before you continue.
@@ -318,6 +334,7 @@ export function Editor({ template }: { template: Template }) {
             }
           >
             <StepPanel
+              only={fix?.order.product}
               template={template}
               draft={draft}
               step={step}
@@ -332,7 +349,7 @@ export function Editor({ template }: { template: Template }) {
               onUpdate={update}
             />
 
-            <div className="mt-10 flex flex-col gap-3 border-t border-ink/10 pt-6 text-sm">
+            {!fix && <div className="mt-10 flex flex-col gap-3 border-t border-ink/10 pt-6 text-sm">
               <a
                 href={customTouch}
                 className="inline-flex min-h-11 items-center gap-2 font-semibold underline decoration-foil decoration-2 underline-offset-[6px]"
@@ -344,7 +361,7 @@ export function Editor({ template }: { template: Template }) {
                 <button
                   type="button"
                   onClick={() => {
-                    localStorage.removeItem(draftKey(template.slug))
+                    localStorage.removeItem(key)
                     setDraft(newDraft(template))
                     setErrors([])
                     setShowErrors(false)
@@ -355,7 +372,7 @@ export function Editor({ template }: { template: Template }) {
                   <RotateCcw className="size-3.5" aria-hidden="true" /> dev: reset draft
                 </button>
               )}
-            </div>
+            </div>}
           </SnapSheet>
 
           {/* bottom bar: fixed on phones, sticky under the panel on desktop */}
@@ -363,8 +380,8 @@ export function Editor({ template }: { template: Template }) {
             <div className="flex items-center gap-3">
               {/* fixed width, so the save status changing never resizes the button */}
               <div className="w-[8rem] shrink-0 leading-none">
-                <p className="font-serif text-xl">₱{prices.complete}</p>
-                <p className="mt-1 text-[0.7rem] text-muted-foreground">complete set</p>
+                <p className="font-serif text-xl">{free ? 'free fix' : `₱${fix ? prices.rerender : prices.complete}`}</p>
+                <p className="mt-1 text-[0.7rem] text-muted-foreground">{fix ? (free ? `${fixes.left} left` : 'new files') : 'complete set'}</p>
                 <p className="mt-1 h-3 truncate text-[0.65rem] text-muted-foreground" aria-live="polite">
                   {saveLabel}
                 </p>
@@ -374,7 +391,7 @@ export function Editor({ template }: { template: Template }) {
                 onClick={continueToCheckout}
                 className="group inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)] transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
               >
-                preview & continue
+                {fix ? 'make my new files' : 'preview & continue'}
                 <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </button>
             </div>
@@ -382,7 +399,8 @@ export function Editor({ template }: { template: Template }) {
         </div>
       </div>
 
-      <SampleCheck template={template} left={sampleLeft(template, draft)} open={checking} onClose={() => setChecking(false)} onUpdate={update} onChange={changeSample} onContinue={continueToCheckout} />
+      <SampleCheck template={template} left={sampleLeft(template, draft)} open={checking} onClose={() => setChecking(false)} onUpdate={update} onChange={changeSample} onContinue={continueToCheckout} continueLabel={fix && 'continue'} />
+      {fix && <FixSheet open={confirming} onClose={() => setConfirming(false)} fix={fix} template={template} draft={draft} storageKey={key} />}
 
       {toast && (
         <div role="status" className="animate-rise fixed inset-x-4 top-16 z-[60] mx-auto w-fit max-w-sm rounded-full bg-ink px-4 py-2.5 text-center text-sm text-paper shadow-lg">

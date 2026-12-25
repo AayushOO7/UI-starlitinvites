@@ -140,7 +140,10 @@ function Film({ template, draft, ...edit }: FaceProps) {
           <WordShade />
           <Kicker s={3.4}>you’re invited</Kicker>
           <Editable field="name" label="the name" {...edit} className="reel-up mt-[2.4cqw] block">
-            <FileName {...common} script={18} other={12} />
+            {/* party letters on a dark scene: a lighter green, red and blue, or they disappear */}
+            <span className="block" style={template.look.name === 'party' ? ({ '--leaf': 'var(--reel-leaf)', '--primary': 'var(--reel-red)' } as React.CSSProperties) : undefined}>
+              <FileName {...common} script={18} other={12} />
+            </span>
           </Editable>
           <div className="reel-up mt-[1.5cqw]" style={at(4.4)}>
             <Editable field="line" label="the line" {...edit}>
@@ -293,6 +296,8 @@ function reelShade(template: FaceProps['template'], draft: FaceProps['draft']) {
   return {
     '--reel-shade': light ? theme.paper : `color-mix(in oklab, ${theme.ink} 88%, black)`,
     '--reel-words': light ? theme.ink : 'oklch(0.975 0.012 85)',
+    '--reel-leaf': light ? 'var(--leaf)' : 'oklch(0.76 0.12 155)',
+    '--reel-red': light ? theme.primary : 'oklch(0.72 0.15 35)',
     '--reel-kicker': light ? 'var(--primary)' : 'color-mix(in oklab, var(--foil) 70%, white)',
   } as React.CSSProperties
 }

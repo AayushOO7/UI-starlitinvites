@@ -75,6 +75,8 @@ export interface Config {
     requests: Request;
     invitations: Invitation;
     replies: Reply;
+    files: File;
+    jobs: Job;
     photos: Photo;
     drafts: Draft;
     staff: Staff;
@@ -96,6 +98,8 @@ export interface Config {
     requests: RequestsSelect<false> | RequestsSelect<true>;
     invitations: InvitationsSelect<false> | InvitationsSelect<true>;
     replies: RepliesSelect<false> | RepliesSelect<true>;
+    files: FilesSelect<false> | FilesSelect<true>;
+    jobs: JobsSelect<false> | JobsSelect<true>;
     photos: PhotosSelect<false> | PhotosSelect<true>;
     drafts: DraftsSelect<false> | DraftsSelect<true>;
     staff: StaffSelect<false> | StaffSelect<true>;
@@ -340,6 +344,18 @@ export interface Order {
   paidAt?: string | null;
   deliveredAt?: string | null;
   fixesUsed?: number | null;
+  extra?: ('rerender' | 'upgrade') | null;
+  parent?: (number | null) | Order;
+  look?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  photosGone?: boolean | null;
   /**
    * The ad or invitation that brought them.
    */
@@ -356,7 +372,7 @@ export interface Order {
 export interface Payment {
   id: number;
   order: number | Order;
-  status: 'to check' | 'confirmed' | 'too little' | 'not found' | 'other problem';
+  status: 'to check' | 'confirmed' | 'too little' | 'not found' | 'other problem' | 'sent back';
   due: number;
   received?: number | null;
   reference?: string | null;
@@ -462,6 +478,52 @@ export interface Reply {
   message?: string | null;
   consentAt: string;
   addedByHost?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * The images, reels and PDFs we made.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "files".
+ */
+export interface File {
+  id: number;
+  order: number | Order;
+  job: number | Job;
+  kind: 'feed' | 'story' | 'reel' | 'print';
+  current?: boolean | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Every time files were made, and what went wrong if it did.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "jobs".
+ */
+export interface Job {
+  id: number;
+  order: number | Order;
+  why: 'paid' | 'fix' | 'rerender' | 'upgrade' | 'again';
+  status: 'waiting' | 'working' | 'done' | 'failed' | 'replaced';
+  tries?: number | null;
+  runAt?: string | null;
+  lockedUntil?: string | null;
+  worker?: string | null;
+  problem?: string | null;
+  finishedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -621,6 +683,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'replies';
         value: number | Reply;
+      } | null)
+    | ({
+        relationTo: 'files';
+        value: number | File;
+      } | null)
+    | ({
+        relationTo: 'jobs';
+        value: number | Job;
       } | null)
     | ({
         relationTo: 'photos';
@@ -798,6 +868,10 @@ export interface OrdersSelect<T extends boolean = true> {
   paidAt?: T;
   deliveredAt?: T;
   fixesUsed?: T;
+  extra?: T;
+  parent?: T;
+  look?: T;
+  photosGone?: T;
   cameFrom?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -866,6 +940,46 @@ export interface RepliesSelect<T extends boolean = true> {
   message?: T;
   consentAt?: T;
   addedByHost?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "files_select".
+ */
+export interface FilesSelect<T extends boolean = true> {
+  order?: T;
+  job?: T;
+  kind?: T;
+  current?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "jobs_select".
+ */
+export interface JobsSelect<T extends boolean = true> {
+  order?: T;
+  why?: T;
+  status?: T;
+  tries?: T;
+  runAt?: T;
+  lockedUntil?: T;
+  worker?: T;
+  problem?: T;
+  finishedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

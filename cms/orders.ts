@@ -55,6 +55,12 @@ export const Orders: CollectionConfig = {
     f('paidAt', 'date', { label: 'payment confirmed at' }),
     f('deliveredAt', 'date'),
     f('fixesUsed', 'number', { defaultValue: 0, min: 0 }),
+    // A ₱49 re-render or an upgrade is a small order of its own, with its own code and payment.
+    { name: 'extra', type: 'select', options: ['rerender', 'upgrade'], label: 'extra for an earlier order' },
+    { name: 'parent', type: 'relationship', relationTo: 'orders', index: true, label: 'the earlier order' },
+    // The design as it was when they ordered (colours, words, artwork), so files made again look the same.
+    f('look', 'json', raw),
+    f('photosGone', 'checkbox', { defaultValue: false, label: 'their photos were deleted (30 days after delivery)' }),
     f('cameFrom', 'text', { admin: { description: 'The ad or invitation that brought them.' } }),
   ],
 }
@@ -68,12 +74,48 @@ export const Payments: CollectionConfig = {
   access: closed,
   fields: [
     { name: 'order', type: 'relationship', relationTo: 'orders', required: true, index: true },
-    { name: 'status', type: 'select', required: true, defaultValue: 'to check', options: ['to check', 'confirmed', 'too little', 'not found', 'other problem'] },
+    { name: 'status', type: 'select', required: true, defaultValue: 'to check', options: ['to check', 'confirmed', 'too little', 'not found', 'other problem', 'sent back'] },
     f('due', 'number', { required: true, min: 0, label: 'amount to pay' }),
     f('received', 'number', { min: 0, label: 'amount received' }),
     f('reference', 'text', { unique: true, label: 'GCash reference number' }),
     f('checkedAt', 'date'),
     f('checkedBy', 'text'),
+  ],
+}
+
+/** The file maker's to-do list (cms/queue.ts). One open line per order at most. */
+export const Jobs: CollectionConfig = {
+  slug: 'jobs',
+  labels: { singular: 'file job', plural: 'file jobs' },
+  admin: { group: 'orders', useAsTitle: 'id', defaultColumns: ['createdAt', 'order', 'why', 'status', 'tries', 'problem'], description: 'Every time files were made, and what went wrong if it did.', hideAPIURL: true },
+  defaultSort: '-createdAt',
+  access: closed,
+  fields: [
+    { name: 'order', type: 'relationship', relationTo: 'orders', required: true, index: true },
+    { name: 'why', type: 'select', required: true, options: ['paid', 'fix', 'rerender', 'upgrade', 'again'] },
+    { name: 'status', type: 'select', required: true, defaultValue: 'waiting', index: true, options: ['waiting', 'working', 'done', 'failed', 'replaced'] },
+    f('tries', 'number', { defaultValue: 0, min: 0 }),
+    f('runAt', 'date', { label: 'not before' }),
+    f('lockedUntil', 'date', { label: 'the file maker has it until' }),
+    f('worker', 'text', { label: 'file maker' }),
+    f('problem', 'textarea', { label: 'what went wrong' }),
+    f('finishedAt', 'date'),
+  ],
+}
+
+/** The finished files. Customers get them only through /api/shop/orders/<private link>/files/<kind>. */
+export const Files: CollectionConfig = {
+  slug: 'files',
+  labels: { singular: 'finished file', plural: 'finished files' },
+  admin: { group: 'orders', useAsTitle: 'filename', defaultColumns: ['filename', 'order', 'kind', 'filesize', 'createdAt'], description: 'The images, reels and PDFs we made.', hideAPIURL: true },
+  defaultSort: '-createdAt',
+  access: closed,
+  upload: { staticDir: process.env.FILES_DIR ?? '.data/files', mimeTypes: ['image/png', 'video/mp4', 'application/pdf'] },
+  fields: [
+    { name: 'order', type: 'relationship', relationTo: 'orders', required: true, index: true },
+    { name: 'job', type: 'relationship', relationTo: 'jobs', required: true, index: true },
+    { name: 'kind', type: 'select', required: true, options: ['feed', 'story', 'reel', 'print'] },
+    f('current', 'checkbox', { defaultValue: false, index: true, label: 'the one the customer gets' }),
   ],
 }
 

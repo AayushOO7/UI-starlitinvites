@@ -15,6 +15,7 @@ const env = {
   SITE_URL: 'http://localhost:3100',
   PICTURES_DIR: '.data/test-pictures',
   PHOTOS_DIR: '.data/test-photos',
+  FILES_DIR: '.data/test-files',
   R2_BUCKET: '',
   SEASONS: 'off', // every design on sale, so the checks pass in any month
 }

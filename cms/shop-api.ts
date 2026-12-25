@@ -3,12 +3,14 @@ import type { Endpoint, Payload, PayloadRequest } from 'payload'
 import { changeOptions } from '@/lib/custom'
 import { phToday } from '@/lib/dates'
 import { cleanDraft, isPhotoUrl, photoName } from '@/lib/draft-clean'
-import { hasLiveInvitation, isValidEmail, isValidMobile, normalizeMobile, orderTotal, productName, type ProductKey } from '@/lib/orders'
+import { fileKinds, hasLiveInvitation, isValidEmail, isValidMobile, normalizeMobile, orderTotal, productName, slugify, type FileKind, type ProductKey } from '@/lib/orders'
 import type { Prices } from '@/lib/pricing'
 import { sampleLeft } from '@/lib/samples'
-import { validateDraft } from '@/lib/templates'
+import { validateDraft, type Draft, type Template } from '@/lib/templates'
 import { passed } from './access'
-import { approve, checkLink, expireOld, forCustomer, linkOf, orderByLink, placeOrder, randomText, reject, Refusal, sayPaid, startAgain } from './till'
+import { openFile } from './storage'
+import { approve, checkLink, customerView, expireOld, forCustomer, forgetPhotos, linkOf, makeAgain, orderByLink, placeExtra, placeOrder, randomText, refund, reject, Refusal, sayPaid, startAgain, useFix } from './till'
+import type { Order } from './types'
 import { address, allowed, forgive } from './tries'
 
 // What the site asks the server, at /api/shop/…: photos, drafts, links, orders and Custom Touch
@@ -16,12 +18,13 @@ import { address, allowed, forgive } from './tries'
 
 const say = (body: object, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
-const on = (method: 'get' | 'post', path: string, work: (req: PayloadRequest) => Promise<object>): Endpoint => ({
+const on = (method: 'get' | 'post', path: string, work: (req: PayloadRequest) => Promise<object | Response>): Endpoint => ({
   path,
   method,
   handler: async (req) => {
     try {
-      return say(await work(req))
+      const answer = await work(req)
+      return answer instanceof Response ? answer : say(answer)
     } catch (e) {
       if (e instanceof Refusal) return say({ message: e.message, ...e.more }, e.status)
       req.payload.logger.error(e)
@@ -72,6 +75,22 @@ export async function designOf(payload: Payload, o: { design: number | { id: num
   return (await payload.findByID({ collection: 'designs', id, depth: 0, overrideAccess: true })).slug
 }
 
+/** The design an order was made with: as it was that day, whatever changed in the admin since. */
+export async function lookOf(payload: Payload, o: Order): Promise<Template> {
+  if (o.look) return o.look as unknown as Template
+  const { getCatalog } = await import('@/lib/catalog-server')
+  return (await getCatalog()).getTemplate(await designOf(payload, o))!
+}
+
+/** A draft from the browser, checked the same way everywhere. */
+function goodDraft(template: Template, raw: unknown): Draft {
+  const details = cleanDraft(template, raw)
+  if (!details) throw new Refusal('We couldn’t read your invitation.', 400)
+  if (validateDraft(template, details).length) throw new Refusal('Something on your invitation is still missing. Go back to edit it.', 400, { design: true })
+  if (sampleLeft(template, details).length) throw new Refusal('Some words on your invitation are still our samples. Go back to check them.', 400, { design: true })
+  return details
+}
+
 async function theirs(req: PayloadRequest) {
   await expireOld(req.payload)
   const o = await orderByLink(req.payload, param(req, 'link'))
@@ -80,7 +99,7 @@ async function theirs(req: PayloadRequest) {
 }
 const answer = async (req: PayloadRequest) => {
   const o = await theirs(req)
-  return { order: forCustomer(o, await designOf(req.payload, o)) }
+  return { order: await customerView(req.payload, o, await designOf(req.payload, o)) }
 }
 
 /** The Monday this week began, Philippine time. */
@@ -106,6 +125,7 @@ async function tidyUp(payload: Payload) {
   await payload.delete({ collection: 'photos', where: { and: [old, { inUse: { not_equals: true } }] }, overrideAccess: true })
   await payload.delete({ collection: 'drafts', where: old, overrideAccess: true })
   await payload.db.drizzle.execute(sql`delete from tries where until < now()`)
+  await forgetPhotos(payload)
 }
 
 export const shopEndpoints: Endpoint[] = [
@@ -154,10 +174,7 @@ export const shopEndpoints: Endpoint[] = [
     const product = body.product as ProductKey
     if (typeof body.product !== 'string' || !Object.hasOwn(productName, body.product)) throw new Refusal('Pick what you’d like to order.', 400)
 
-    const details = cleanDraft(template, body.draft)
-    if (!details) throw new Refusal('We couldn’t read your invitation.', 400)
-    if (validateDraft(template, details).length) throw new Refusal('Something on your invitation is still missing. Go back to edit it.', 400, { design: true })
-    if (sampleLeft(template, details).length) throw new Refusal('Some words on your invitation are still our samples. Go back to check them.', 400, { design: true })
+    const details = goodDraft(template, body.draft)
 
     // The price is ours, never the browser's. What they saw only tells us if it changed meanwhile.
     const live = hasLiveInvitation(product)
@@ -170,7 +187,7 @@ export const shopEndpoints: Endpoint[] = [
       if (state.kind !== 'available') throw new Refusal('This link is taken. Pick another one.', 409, state.kind === 'taken' ? { slug: state.suggestion } : {})
     }
     const order = await placeOrder(req.payload, {
-      design: id, product, rsvpPlus, slug, total, prices: { ...prices } as Prices, customerName: who.name, mobile: who.mobile, email, details, cameFrom: who.cameFrom,
+      design: id, product, rsvpPlus, slug, total, prices: { ...prices } as Prices, customerName: who.name, mobile: who.mobile, email, details, look: template, cameFrom: who.cameFrom,
       replaces: typeof body.replaces === 'string' ? body.replaces : undefined,
     })
     return { order: forCustomer(order, template.slug) }
@@ -183,6 +200,46 @@ export const shopEndpoints: Endpoint[] = [
   on('post', '/shop/orders/:link/again', async (req) => {
     await startAgain(req.payload, (await theirs(req)).id)
     return answer(req)
+  }),
+
+  // One finished file. Only with the private link, only when it is paid and ready (FR-74), and always
+  // the newest one. Works in pieces too, so a phone can go on after a lost connection.
+  on('get', '/shop/orders/:link/files/:kind', async (req) => {
+    const o = await theirs(req)
+    const kind = param(req, 'kind') as FileKind
+    if (o.status !== 'delivered' || !fileKinds(o.product).includes(kind)) throw new Refusal('This file isn’t ready.', 404)
+    const { docs } = await req.payload.find({ collection: 'files', where: { and: [{ order: { equals: o.id } }, { kind: { equals: kind } }, { current: { equals: true } }] }, sort: '-id', limit: 1, depth: 0, pagination: false, overrideAccess: true })
+    if (!docs[0]) throw new Refusal('This file isn’t ready.', 404)
+    const party = slugify(String((o.details as { fields?: { name?: string } }).fields?.name ?? '')).slice(0, 40) || o.code.toLowerCase()
+    const name = `${party}-${{ feed: 'feed', story: 'story', reel: 'reel', print: 'print-5x7' }[kind]}.${docs[0].filename!.split('.').pop()}`
+    return openFile(req, 'files', docs[0], { 'Content-Disposition': `${req.searchParams.get('show') ? 'inline' : 'attachment'}; filename="${name}"` })
+  }),
+
+  // Changing a finished order: a free fix, a ₱49 re-render, or the complete set for the difference.
+  on('post', '/shop/orders/:link/fix', async (req) => {
+    await slowDown(req, 'fixes', 60)
+    const o = await theirs(req)
+    await useFix(req.payload, o.id, goodDraft(await lookOf(req.payload, o), (await read(req)).draft))
+    return answer(req)
+  }),
+  on('post', '/shop/orders/:link/rerender', async (req) => {
+    await slowDown(req, 'fixes', 60)
+    const [o, body] = [await theirs(req), await read(req)]
+    const { getCatalog } = await import('@/lib/catalog-server')
+    const extra = await placeExtra(req.payload, o.id, { kind: 'rerender', details: goodDraft(await lookOf(req.payload, o), body.draft), price: (await getCatalog()).prices.rerender, seen: body.seen })
+    return { order: forCustomer(extra, await designOf(req.payload, o)) }
+  }),
+  on('post', '/shop/orders/:link/upgrade', async (req) => {
+    await slowDown(req, 'orders', 60)
+    const [o, body] = [await theirs(req), await read(req)]
+    const slug = typeof body.slug === 'string' ? body.slug : null
+    if (slug !== null) {
+      const { docs } = await req.payload.find({ collection: 'orders', where: { and: [{ parent: { equals: o.id } }, { extra: { equals: 'upgrade' } }] }, sort: '-id', limit: 1, depth: 0, overrideAccess: true, showHiddenFields: true })
+      const state = await checkLink(req.payload, slug, docs[0] && linkOf(docs[0]))
+      if (state.kind !== 'available') throw new Refusal('This link is taken. Pick another one.', 409, state.kind === 'taken' ? { slug: state.suggestion } : {})
+    }
+    const extra = await placeExtra(req.payload, o.id, { kind: 'upgrade', slug, price: 0, seen: body.seen })
+    return { order: forCustomer(extra, await designOf(req.payload, o)) }
   }),
 
   // Find my order (FR-39). Five tries an hour for one code and for one number, whoever asks, so a code
@@ -232,8 +289,10 @@ const asStaff = (work: (req: PayloadRequest, id: number, body: Record<string, un
   return work(req, id, await read(req))
 }
 
-/** The partner's two buttons (cms/admin/desk.tsx). */
+/** The partner's buttons (cms/admin/desk.tsx). */
 export const deskEndpoints: Endpoint[] = [
   on('post', '/desk/:id/confirm', asStaff((req, id, body) => approve(req.payload, req, id, body))),
   on('post', '/desk/:id/reject', asStaff((req, id, body) => reject(req.payload, req, id, body))),
+  on('post', '/desk/:id/again', asStaff((req, id) => makeAgain(req.payload, req, id))),
+  on('post', '/desk/:id/refund', asStaff((req, id, body) => refund(req.payload, req, id, body))),
 ]

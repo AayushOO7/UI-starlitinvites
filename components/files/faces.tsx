@@ -23,11 +23,15 @@ export function Backdrop({ template, draft, className }: FaceProps & { className
 }
 
 /** Many words (two places, two sets of parents, long names): everything gets a little smaller so it fits calmly. */
-function isFull(template: FaceProps['template'], draft: FaceProps['draft']) {
+function fullness(template: FaceProps['template'], draft: FaceProps['draft']) {
   const second = secondStop(template, draft)
   const long = [draft.fields.name.length > 16, draft.fields.venue.length > 34, (second?.venue.length ?? 0) > 34].filter(Boolean).length
-  return (second ? 2 : 0) + hostNames(draft).length + long >= 3
+  // a name this long needs the space on its own: it would take three lines at full size
+  return Math.max(draft.fields.name.length > 21 ? 3 : 0, (second ? 2 : 0) + hostNames(draft).length + long)
 }
+
+/** Smaller lettering for a card with a lot on it. */
+const isFull = (template: FaceProps['template'], draft: FaceProps['draft']) => fullness(template, draft) >= 3
 
 /**
  * The image, for the feed (4:5) and for stories (9:16): the design's picture edge to edge, with the
@@ -87,20 +91,21 @@ export function PrintFace({ template, draft, className, ...edit }: FaceProps & {
   const second = secondStop(template, draft)
   const hosts = hostNames(draft)
   const full = isFull(template, draft)
+  const packed = fullness(template, draft) >= 6 // every line in use and long: the photo makes room
   const common = { template, draft, ...edit }
   const trim = (
     <div className={cn('@container relative aspect-[5/7] bg-card text-center text-ink', bleed ? 'w-full' : className)}>
       <span className="pointer-events-none absolute inset-[5cqw] border border-foil/80" />
       <span className="pointer-events-none absolute inset-[6.2cqw] border border-foil/40" />
       <div className="absolute inset-[7cqw] flex flex-col items-center justify-center px-[5cqw]">
-        <Editable field="photos" label="the main photo" {...edit} className={cn('px-0', full ? 'w-[21%]' : 'w-[33%]')}>
+        <Editable field="photos" label="the main photo" {...edit} className={cn('px-0', packed ? 'w-[14%]' : full ? 'w-[21%]' : 'w-[33%]')}>
           <ShapedPhoto shape="arch" photo={draft.photos.hero} initial={initialsOf(f.name)} className="w-full" />
         </Editable>
         <p className={cn('text-[2.4cqw] font-semibold uppercase leading-tight tracking-[0.28em] text-primary', full ? 'mt-[2.5cqw]' : 'mt-[4cqw]')}>
           {template.occasion === 'wedding' && hosts.length ? 'you’re invited' : template.wording.kicker}
         </p>
         <Editable field="name" label="the name" {...edit} className="mt-[1.8cqw]">
-          <FileName {...common} script={full ? 11 : 13.5} other={9} />
+          <FileName {...common} script={packed ? 9 : full ? 11 : 13.5} other={packed ? 8 : 9} />
         </Editable>
         <Editable field="line" label="the line" {...edit}>
           <span className="block text-balance font-serif text-[4.4cqw] leading-tight">{f.line}</span>
@@ -123,7 +128,7 @@ export function PrintFace({ template, draft, className, ...edit }: FaceProps & {
           <LinkMark creditClass="mt-[4cqw] text-muted-foreground" />
         ) : (
           <>
-            <LinkMark className={cn('p-[0.8cqw] shadow-none', full ? 'mt-[2cqw] w-[17cqw]' : 'mt-[4cqw] w-[18cqw]')} />
+            <LinkMark className={cn('p-[0.8cqw] shadow-none', packed ? 'mt-[1.4cqw] w-[16cqw]' : full ? 'mt-[2cqw] w-[17cqw]' : 'mt-[4cqw] w-[18cqw]')} />
             <p className="mt-[0.8cqw] text-[2.1cqw] leading-tight text-muted-foreground">scan for the map{draft.schedule.some((x) => x.title.trim()) ? ', the program' : ''} and to RSVP</p>
           </>
         )}

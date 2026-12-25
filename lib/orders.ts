@@ -49,12 +49,42 @@ export type Order = {
   /** Real orders only: when it expires if nothing happens, and where the site runs. */
   expiresAt?: string | null
   origin?: string
+  /** A ₱49 re-render or an upgrade: a small order of its own that belongs to an earlier one. */
+  extra?: { kind: ExtraKind; code: string; link: string }
+  /** The finished files, ready to download. */
+  files?: { kind: FileKind; bytes: number }[]
+  /** Files being made right now, and which of them are done. */
+  making?: FileKind[]
+  /** New files are being made for an order that already had some. */
+  remaking?: boolean
+  /** It takes longer than it should: we tell them, and the partner sees it too. */
+  late?: boolean
+  /** Can guests open the invitation? (Section 5; the sample always says yes.) */
+  published?: boolean
+  /** A re-render or upgrade that isn't paid yet. */
+  open?: { kind: ExtraKind; link: string; status: OrderStatus; total: number }
+  photosGone?: boolean
 }
 
-/** An order from the server with the invitation it was made with. */
-export type RealOrder = { order: Order; draft: Draft }
+export type ExtraKind = 'rerender' | 'upgrade'
+export type FileKind = 'feed' | 'story' | 'reel' | 'print'
 
-export type OrderStatus = 'awaiting-payment' | 'awaiting-verification' | 'rejected' | 'expired' | 'rendering' | 'delivered'
+/** Which files an order gets. The small ones come first: they are ready in seconds, the reel takes a minute or two. */
+export const fileKinds = (p: ProductKey): FileKind[] => (p === 'complete' ? ['feed', 'story', 'print', 'reel'] : p === 'image' ? ['feed', 'story'] : p === 'reel' ? ['reel'] : [])
+
+/** What was ordered, in words: "complete set + RSVP Plus", "new files for INV-AB12". */
+export const orderWhat = (o: Pick<Order, 'product' | 'rsvpPlus' | 'extra'>) =>
+  o.extra?.kind === 'rerender' ? `new files for ${o.extra.code}` : o.extra ? `upgrade to the complete set for ${o.extra.code}` : productName[o.product] + (o.rsvpPlus && hasLiveInvitation(o.product) ? ' + RSVP Plus' : '')
+
+/** An order from the server with the invitation it was made with. */
+export type RealOrder = {
+  order: Order
+  draft: Draft
+  /** The design as it was on the day of the order. */
+  template: Template
+}
+
+export type OrderStatus = 'awaiting-payment' | 'awaiting-verification' | 'rejected' | 'expired' | 'rendering' | 'delivered' | 'refunded'
 
 export function orderTotal(prices: Prices, product: ProductKey, rsvpPlus: boolean) {
   return prices[product] + (rsvpPlus && hasLiveInvitation(product) ? prices.rsvpPlus : 0)
@@ -192,7 +222,7 @@ export function paidMessage(o: Order, amount = o.total) {
     'Hi Starlit Invites! I’ve paid for my order.',
     `Order code: ${o.code}`,
     `Name: ${o.name}`,
-    `Order: ${productName[o.product]}${o.rsvpPlus && hasLiveInvitation(o.product) ? ' + RSVP Plus' : ''}`,
+    `Order: ${orderWhat(o)}`,
     `Amount: ₱${amount}`,
     `Order link: ${orderUrl(o)}`,
     'Attaching my GCash screenshot.',

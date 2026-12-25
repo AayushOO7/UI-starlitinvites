@@ -11,7 +11,7 @@ const payload = await getPayload({ config })
 await payload.db.migrateFresh({ forceAcceptWarning: true })
 await seed(payload, { seasons: false })
 const options = { overrideAccess: true, context: { script: true } }
-for (const [role, person] of [['owner', 'Test Owner'], ['admin', 'Test Partner'], ['desk', 'Test Cashier']] as const) {
+for (const [role, person] of [['owner', 'Test Owner'], ['admin', 'Test Partner'], ['desk', 'Test Cashier'], ['files', 'Test Helper']] as const) {
   await payload.create({ collection: 'staff', data: { email: `${role}@test.invalid`, name: person, password: `practice ${role} password`, role: role === 'owner' ? 'owner' : 'admin' }, ...options })
 }
 console.log('The practice database is ready.')

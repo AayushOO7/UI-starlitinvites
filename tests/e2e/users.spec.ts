@@ -291,3 +291,30 @@ for (const [design, long] of [['pina-and-promise', 'Maria Katrina & Jose Fernand
     }
   })
 }
+
+for (const design of ['pina-and-promise', 'sampaguita-morning', 'golden-hour']) {
+  test(`long names, four parents and two places stay inside the print’s frame: ${design}`, async ({ page }) => {
+    await page.goto(`/ph/create/${design}`)
+    await expect.poll(() => page.evaluate((d) => !!localStorage.getItem(`starlit:draft:${d}`), design)).toBe(true)
+    await page.evaluate((d) => {
+      const key = `starlit:draft:${d}`
+      const draft = JSON.parse(localStorage.getItem(key)!)
+      const venue = 'The Glass Garden Events Venue, 32 Evangelista Avenue, Pasig'
+      Object.assign(draft.fields, { name: 'Bernadette & Maria Christina', line: 'are finally getting married', hosts: 'Maximiliano & Guadalupe Villanueva-Dela Cruz', hosts2: 'Bartholomew & Concepcion Evangelista-Santos', venue, secondVenue: venue, secondTime: '18:00' })
+      draft.secondOn = true
+      localStorage.setItem(key, JSON.stringify(draft))
+    }, design)
+    await page.reload()
+    await page.getByRole('tab', { name: 'Print' }).click()
+    const caption = page.getByText(/scan for the map/).last()
+    await expect(caption).toBeVisible()
+    const room = await caption.evaluate((p) => {
+      const card = p.closest('[class*="aspect-[5/7]"]')!
+      const frame = card.querySelector(':scope > span')!.getBoundingClientRect()
+      const photo = p.parentElement!.firstElementChild!.getBoundingClientRect()
+      return { under: frame.bottom - p.getBoundingClientRect().bottom, over: photo.top - frame.top }
+    })
+    expect(room.under).toBeGreaterThan(4)
+    expect(room.over).toBeGreaterThan(4)
+  })
+}

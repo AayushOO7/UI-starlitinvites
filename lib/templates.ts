@@ -25,7 +25,8 @@ export const editorSteps: { id: EditorStep; label: string }[] = [
 ]
 
 /** Every design has every step: extras holds the program and the good-to-know notes, plus the lists of designs that have them. */
-export const stepsFor = (_t: Template) => editorSteps
+/** An image has no music and no guest page; a reel has no guest page. Only matters when fixing an order. */
+export const stepsFor = (_t: Template, only?: string) => editorSteps.filter((s) => !(only === 'image' && s.id === 'music') && !((only === 'image' || only === 'reel') && s.id === 'extras'))
 
 export type FieldKey =
   | 'name' | 'line' | 'hosts' | 'hosts2' | 'date' | 'time' | 'endTime' | 'venue' | 'mapLink'

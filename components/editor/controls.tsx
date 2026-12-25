@@ -21,6 +21,8 @@ type Props = {
   step: EditorStep
   errors: DraftError[]
   activeField: string | null
+  /** The one piece this order has, when an order is being fixed. */
+  only?: string
   onStep: (s: EditorStep) => void
   onField: (key: FieldKey, value: string) => void
   onFocusField: (key: string | null) => void
@@ -31,10 +33,10 @@ type Props = {
   onUpdate: (fn: (d: Draft) => Draft) => void
 }
 
-export function StepChips({ template, step, onStep, errors }: Pick<Props, 'template' | 'step' | 'onStep' | 'errors'>) {
+export function StepChips({ template, step, onStep, errors, only }: Pick<Props, 'template' | 'step' | 'onStep' | 'errors' | 'only'>) {
   return (
     <nav aria-label="Editor steps" className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:px-0">
-      {stepsFor(template).map((s, i) => {
+      {stepsFor(template, only).map((s, i) => {
         const bad = errors.some((e) => e.step === s.id)
         return (
           <button
@@ -162,8 +164,8 @@ function Field({
   )
 }
 
-function NextStep({ template, step, onStep }: { template: Template; step: EditorStep; onStep: (s: EditorStep) => void }) {
-  const steps = stepsFor(template)
+function NextStep({ template, step, onStep, only }: { template: Template; only?: string; step: EditorStep; onStep: (s: EditorStep) => void }) {
+  const steps = stepsFor(template, only)
   const i = steps.findIndex((s) => s.id === step)
   const next = steps[i + 1]
   if (!next) return null
@@ -491,7 +493,7 @@ function DressColors({ draft, onUpdate }: Pick<Props, 'draft' | 'onUpdate'>) {
 }
 
 export function StepPanel(props: Props) {
-  const { template, draft, step, errors, activeField, onStep, onField, onFocusField, onPhoto, onPalette, onMusic, onUpdate } = props
+  const { template, draft, step, errors, activeField, onStep, onField, onFocusField, onPhoto, onPalette, onMusic, onUpdate, only } = props
   const music = useTrackPreview()
   const errorFor = (key: string) => errors.find((e) => e.key === key)?.message
 
@@ -669,7 +671,7 @@ export function StepPanel(props: Props) {
         </div>
       )}
 
-      <NextStep template={template} step={step} onStep={onStep} />
+      <NextStep only={only} template={template} step={step} onStep={onStep} />
     </div>
   )
 }

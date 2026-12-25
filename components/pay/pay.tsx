@@ -13,14 +13,13 @@ import {
   confirmHours,
   expiryHours,
   heldUntil,
-  hasLiveInvitation,
   isExpired,
   isWithinHours,
   loadOrder,
   orderPath,
   orderUrl,
   paidMessage,
-  productName,
+  orderWhat,
   sampleOrder,
   upgradePrice,
   saveOrder,
@@ -57,7 +56,7 @@ export function Pay({ code, upgrade, addon, real }: { code: string; upgrade?: bo
 
   // Opened on another phone: the design comes along, so "edit my design" shows it there too.
   useEffect(() => {
-    if (real) bringDraft(real)
+    if (real && !real.order.extra) bringDraft(real)
   }, [real])
 
   useEffect(() => {
@@ -136,7 +135,7 @@ export function Pay({ code, upgrade, addon, real }: { code: string; upgrade?: bo
 
   return (
     <div className="min-h-dvh pb-16">
-      <FlowHeader step="pay" back={view === 'pay' ? { href: `/ph/checkout?template=${order.template}`, label: 'back to details', short: 'back' } : undefined} />
+      <FlowHeader step="pay" back={view === 'pay' && order.extra ? { href: `/o/${order.extra.link}`, label: 'back to my order', short: 'back' } : view === 'pay' ? { href: `/ph/checkout?template=${order.template}`, label: 'back to details', short: 'back' } : undefined} />
 
       {view === 'pay' && <PayView order={order} amount={amount} note={due?.note} message={message} copy={copy} onPaid={paid} />}
       {view === 'waiting' && (
@@ -256,7 +255,7 @@ function PayView({
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
-  const items = [productName[order.product], order.rsvpPlus && hasLiveInvitation(order.product) ? 'RSVP Plus' : null].filter(Boolean).join(' + ')
+  const items = orderWhat(order)
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-6 md:px-8 md:pt-10">
@@ -288,8 +287,8 @@ function PayView({
                 <p className="mt-2 text-sm text-muted-foreground">{note ? 'the amount still to pay' : items}</p>
               </div>
               <div className="text-right">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">order code</p>
-                <p className="mt-1 font-mono text-xl font-bold tracking-wider">{order.code}</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground whitespace-nowrap">order code</p>
+                <p className="mt-1 whitespace-nowrap font-mono text-xl font-bold tracking-wider">{order.code}</p>
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-2">
@@ -623,8 +622,8 @@ function ExpiredView({ order, onRestart }: { order: Order; onRestart: () => void
         >
           <RefreshCw className="size-5" aria-hidden="true" /> start payment again · ₱{order.total}
         </button>
-        <a href={`/ph/create/${order.template}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-foil decoration-2 underline-offset-[6px]">
-          edit my design first
+        <a href={order.extra ? `/o/${order.extra.link}` : `/ph/create/${order.template}`} className="inline-flex min-h-11 items-center text-sm font-semibold underline decoration-foil decoration-2 underline-offset-[6px]">
+          {order.extra ? 'back to my order' : 'edit my design first'}
         </a>
       </div>
       {order.slug && <p className="mt-6 text-xs text-muted-foreground">Your link starlitinvites.com/{order.slug} is open to others again. If someone takes it first, we give you one close to it.</p>}

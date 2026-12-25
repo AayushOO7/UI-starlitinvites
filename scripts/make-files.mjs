@@ -3,7 +3,7 @@
 //   pnpm files --draft my-draft.json        → for a saved draft (its own words and photos)
 //   pnpm files --design little-star --only feed,print --out out/test --link https://…  (--link none)
 //   pnpm files --quick                      → a small reel, three times faster, to check the timing
-// Section 4's worker will call makeFiles() the same way.
+// The file maker (scripts/worker.mts) makes the files of real orders with the same makeFiles().
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { cpus } from 'node:os'
 import path from 'node:path'
@@ -37,7 +37,8 @@ const kinds = {
   print: { file: 'print-5x7.pdf', scale: 1 },
 }
 
-export async function makeFiles({ serveUrl, order, out, only = Object.keys(kinds), quick = false, log = () => {} }) {
+/** The same settings every time, so files made again are the same files. `stop`: Remotion's cancel signal. */
+export async function makeFiles({ serveUrl, order, out, only = Object.keys(kinds), quick = false, cores = Math.min(4, cpus().length), stop, log = () => {} }) {
   mkdirSync(out, { recursive: true })
   const browserExecutable = existsSync(cloudBrowser) ? cloudBrowser : undefined
   const puppeteerInstance = await openBrowser('chrome', { browserExecutable })
@@ -51,12 +52,12 @@ export async function makeFiles({ serveUrl, order, out, only = Object.keys(kinds
       const composition = await selectComposition({ ...shared, id })
       if (id === 'reel') {
         // Quality 19 and AAC sound in a normal MP4: what Messenger, Viber and Instagram play inline.
-        await renderMedia({ ...shared, composition, scale: quick ? 1 : scale, codec: 'h264', crf: 19, pixelFormat: 'yuv420p', colorSpace: 'bt709', imageFormat: 'jpeg', jpegQuality: 92, audioBitrate: '160k', concurrency: Math.min(4, cpus().length), outputLocation: output })
+        await renderMedia({ ...shared, composition, scale: quick ? 1 : scale, codec: 'h264', crf: 19, pixelFormat: 'yuv420p', colorSpace: 'bt709', imageFormat: 'jpeg', jpegQuality: 92, audioBitrate: '160k', concurrency: cores, cancelSignal: stop, outputLocation: output, ...(quick === 'very' && { frameRange: [0, 44] }) })
       } else {
-        await renderStill({ ...shared, composition, scale, output, imageFormat: id === 'print' ? 'pdf' : 'png' })
+        await renderStill({ ...shared, composition, scale, output, cancelSignal: stop, imageFormat: id === 'print' ? 'pdf' : 'png' })
       }
       made.push({ id, output, bytes: statSync(output).size, seconds: (Date.now() - started) / 1000 })
-      log(made.at(-1))
+      await log(made.at(-1))
     }
   } finally {
     await puppeteerInstance.close({ silent: true })

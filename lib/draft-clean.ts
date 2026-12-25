@@ -49,3 +49,18 @@ export function cleanDraft(t: Template, raw: unknown): Draft | null {
     updatedAt: num(d.updatedAt, 0, 9e15, 0),
   }
 }
+
+const sorted = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)])) : v
+
+/** Do two drafts say and show the same? (When it was saved, and which sample words were kept, doesn't count.) */
+export function sameDraft(a: Draft, b: Draft) {
+  const words = ({ updatedAt: _u, started: _s, kept: _k, ...d }: Draft) => JSON.stringify(sorted(d))
+  return words(a) === words(b)
+}
+
+/** The draft of an order whose photos were deleted after 30 days: the design's own artwork takes their place. */
+export const withoutPhotos = (t: Template, d: Draft): Draft => ({
+  ...d,
+  photos: Object.fromEntries(Object.entries(d.photos).map(([k, p]) => [k, p?.src ? (t.art[k] ? { src: '', art: t.art[k], zoom: 1, x: 0, y: 0 } : null) : p])) as Draft['photos'],
+})

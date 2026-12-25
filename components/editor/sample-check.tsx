@@ -15,6 +15,7 @@ export function SampleCheck({
   onUpdate,
   onChange,
   onContinue,
+  continueLabel = 'continue to checkout',
 }: {
   template: Template
   left: SampleLeft[]
@@ -24,6 +25,7 @@ export function SampleCheck({
   /** Take the host to the field. */
   onChange: (item: SampleLeft) => void
   onContinue: () => void
+  continueLabel?: string
 }) {
   const dev = useDevTools()
   const extra = left.filter((x) => x.removable)
@@ -76,7 +78,7 @@ export function SampleCheck({
         disabled={left.length > 0}
         className="mt-5 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-[0_3px_0_0_var(--ink)] disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
       >
-        {left.length ? `${left.length} left to check` : 'continue to checkout'}
+        {left.length ? `${left.length} left to check` : continueLabel}
         {!left.length && <ArrowRight className="size-5" aria-hidden="true" />}
       </button>
     </BottomSheet>
